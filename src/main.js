@@ -41,6 +41,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 // No real-time shadows from flashlight initially
 renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.domElement.style.touchAction = 'none';
 
 viewport.appendChild(renderer.domElement);
 
@@ -60,6 +61,7 @@ const flashlight = createFlashlight(camera);
 let shadowsEnabled = false;
 let autoQualityEnabled = true;
 let lowFpsDurationMs = 0;
+let gameStarted = false;
 
 function applyPixelRatio(dpr) {
   activePixelRatio = dpr;
@@ -97,6 +99,11 @@ const ui = createUI(viewport, {
   onJoystickMove(nx, ny) {
     player.setJoystickInput(nx, ny);
   },
+  onStart() {
+    gameStarted = true;
+    lowFpsDurationMs = 0;
+    clock.getDelta();
+  },
 });
 
 if (!isSoftwareGl) {
@@ -114,6 +121,7 @@ function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
 }
 window.addEventListener('resize', onResize);
+window.addEventListener('contextmenu', (e) => e.preventDefault());
 
 renderer.domElement.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
@@ -158,15 +166,17 @@ function tick() {
   const dt = Math.min(clock.getDelta(), 0.1);
   const elapsed = clock.elapsedTime;
 
-  player.update(dt, world.colliders);
-  flashlight.update(dt);
+  if (gameStarted) {
+    player.update(dt, world.colliders);
+    flashlight.update(dt);
+  }
   world.update(elapsed);
 
   const flState = flashlight.getState();
   ui.updateFlashlightState(flState.isOn, flState.battery);
 
   const fpsSample = ui.recordFrame(performance.now());
-  if (fpsSample && autoQualityEnabled) {
+  if (gameStarted && fpsSample && autoQualityEnabled) {
     if (fpsSample.currentFps < 30) {
       lowFpsDurationMs += fpsSample.elapsedMs;
       if (lowFpsDurationMs >= 3000) {

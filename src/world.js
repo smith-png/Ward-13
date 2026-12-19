@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
-const BG_COLOR = 0x101826;
+const SKY_COLOR = 0x0b121e;
+const FOG_COLOR = 0x1e2b3f;
 const INITIAL_FOG_DENSITY = 0.03;
 const AREA_HALF = 94;
 const PATH_WIDTH = 5.5;
@@ -21,8 +22,8 @@ function createGroundNoiseTexture(maxAnisotropy) {
   canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  // Dark grey-green base
-  ctx.fillStyle = '#18221b';
+  // Dark grey-green base (~18% sRGB brightness with strong grain for motion clarity)
+  ctx.fillStyle = '#2d3c31';
   ctx.fillRect(0, 0, size, size);
 
   const img = ctx.getImageData(0, 0, size, size);
@@ -30,12 +31,12 @@ function createGroundNoiseTexture(maxAnisotropy) {
   const rng = createRng(42);
 
   for (let i = 0; i < data.length; i += 4) {
-    const n = (rng() - 0.5) * 18;
-    const coarse = (rng() > 0.92 ? (rng() - 0.5) * 16 : 0);
+    const n = (rng() - 0.5) * 28;
+    const coarse = rng() > 0.88 ? (rng() - 0.5) * 24 : 0;
     const delta = n + coarse;
-    data[i] = THREE.MathUtils.clamp(24 + delta * 0.85, 10, 48);     // R
-    data[i + 1] = THREE.MathUtils.clamp(34 + delta * 1.05, 14, 58); // G
-    data[i + 2] = THREE.MathUtils.clamp(27 + delta * 0.85, 12, 46); // B
+    data[i] = THREE.MathUtils.clamp(45 + delta * 0.85, 22, 78);     // R
+    data[i + 1] = THREE.MathUtils.clamp(62 + delta * 1.05, 30, 96); // G
+    data[i + 2] = THREE.MathUtils.clamp(49 + delta * 0.85, 24, 78); // B
     data[i + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
@@ -56,8 +57,8 @@ function createDirtPathTexture(maxAnisotropy) {
   canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  // Lighter muted earth/dirt tone
-  ctx.fillStyle = '#3b3329';
+  // Lighter muted earth/dirt tone clearly distinct from grass
+  ctx.fillStyle = '#685947';
   ctx.fillRect(0, 0, size, size);
 
   const img = ctx.getImageData(0, 0, size, size);
@@ -68,14 +69,14 @@ function createDirtPathTexture(maxAnisotropy) {
     for (let x = 0; x < size; x++) {
       const idx = (y * size + x) * 4;
       const u = x / size;
-      // Softly darken edges of the path so it blends into grass
+      // Softly blend edges toward ground tone
       const edgeDist = Math.abs(u - 0.5) * 2;
-      const edgeShade = 1 - Math.pow(edgeDist, 3) * 0.42;
-      const n = (rng() - 0.5) * 22;
+      const edgeShade = 1 - Math.pow(edgeDist, 3) * 0.35;
+      const n = (rng() - 0.5) * 30;
 
-      data[idx] = THREE.MathUtils.clamp((62 + n) * edgeShade, 18, 95);
-      data[idx + 1] = THREE.MathUtils.clamp((53 + n * 0.9) * edgeShade, 16, 82);
-      data[idx + 2] = THREE.MathUtils.clamp((42 + n * 0.75) * edgeShade, 14, 68);
+      data[idx] = THREE.MathUtils.clamp((104 + n) * edgeShade, 38, 142);
+      data[idx + 1] = THREE.MathUtils.clamp((89 + n * 0.9) * edgeShade, 34, 124);
+      data[idx + 2] = THREE.MathUtils.clamp((71 + n * 0.75) * edgeShade, 28, 102);
       data[idx + 3] = 255;
     }
   }
@@ -91,14 +92,17 @@ function createDirtPathTexture(maxAnisotropy) {
 }
 
 export function createWorld(scene, renderer) {
-  scene.background = new THREE.Color(BG_COLOR);
-  scene.fog = new THREE.FogExp2(BG_COLOR, INITIAL_FOG_DENSITY);
+  scene.background = new THREE.Color(SKY_COLOR);
+  scene.fog = new THREE.FogExp2(FOG_COLOR, INITIAL_FOG_DENSITY);
 
-  // Low hemisphere fill + very dim cool moonlight (no shadows) so building shapes read clearly
-  const hemiLight = new THREE.HemisphereLight(0x283856, 0x0c1118, 0.35);
+  // Low hemisphere fill + very dim cool moonlight (no shadows) + faint ground-level ambient fill
+  const hemiLight = new THREE.HemisphereLight(0x32466a, 0x1a2620, 0.45);
   scene.add(hemiLight);
 
-  const moonLight = new THREE.DirectionalLight(0x88a8dc, 0.34);
+  const groundFillLight = new THREE.AmbientLight(0x28362e, 0.28);
+  scene.add(groundFillLight);
+
+  const moonLight = new THREE.DirectionalLight(0x88a8dc, 0.36);
   moonLight.position.set(42, 68, -36);
   moonLight.castShadow = false;
   scene.add(moonLight);
@@ -110,8 +114,9 @@ export function createWorld(scene, renderer) {
   const groundGeo = new THREE.PlaneGeometry(240, 240);
   groundGeo.rotateX(-Math.PI / 2);
   const groundMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
     map: groundTexture,
-    roughness: 0.94,
+    roughness: 0.86,
     metalness: 0.04,
   });
   const groundMesh = new THREE.Mesh(groundGeo, groundMat);

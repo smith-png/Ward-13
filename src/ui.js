@@ -10,16 +10,38 @@ export function createUI(container, handlers) {
     onToggleAutoQuality,
     onToggleFlashlight,
     onJoystickMove,
+    onStart,
   } = handlers;
 
   const root = document.createElement('div');
-  root.className = 'pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-3 sm:p-4';
+  root.className =
+    'pointer-events-none fixed inset-0 z-10 hidden flex-col justify-between pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:p-4';
 
-  // Top-left small Debug Panel
+  // Top-left gear toggle + collapsible Debug Panel (hidden by default)
+  const topLeftWrap = document.createElement('div');
+  topLeftWrap.className = 'flex flex-col items-start gap-2';
+
+  const gearBtn = document.createElement('button');
+  gearBtn.type = 'button';
+  gearBtn.setAttribute('data-ui-interactive', 'true');
+  gearBtn.setAttribute('aria-label', 'Toggle debug panel');
+  gearBtn.setAttribute('aria-expanded', 'false');
+  gearBtn.className =
+    'pointer-events-auto flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#070b18]/55 text-slate-300 active:bg-slate-800/80';
+  gearBtn.innerHTML =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
+
   const debugPanel = document.createElement('div');
   debugPanel.setAttribute('data-ui-interactive', 'true');
   debugPanel.className =
-    'pointer-events-auto w-fit max-w-[260px] rounded-lg border border-white/15 bg-[#070b18]/85 p-2.5 text-xs text-slate-100 shadow-lg';
+    'pointer-events-auto hidden w-fit max-w-[260px] rounded-lg border border-white/15 bg-[#070b18]/85 p-2.5 text-xs text-slate-100 shadow-lg';
+
+  gearBtn.addEventListener('click', () => {
+    const isHidden = debugPanel.classList.toggle('hidden');
+    gearBtn.setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  topLeftWrap.append(gearBtn, debugPanel);
 
   // FPS row: current + 5s average
   const fpsRow = document.createElement('div');
@@ -306,8 +328,35 @@ export function createUI(container, handlers) {
   lightBox.append(lightBtn, batteryMeta, batteryTrack);
   bottomRow.append(joystickZone, lightBox);
 
-  root.append(debugPanel, bottomRow);
+  root.append(topLeftWrap, bottomRow);
   container.appendChild(root);
+
+  // Title screen overlay
+  const titleOverlay = document.createElement('div');
+  titleOverlay.setAttribute('data-ui-interactive', 'true');
+  titleOverlay.className =
+    'fixed inset-0 z-20 flex flex-col items-center justify-center gap-6 bg-[#050814]/80 px-6 text-center';
+
+  const titleHeading = document.createElement('h1');
+  titleHeading.className =
+    'text-4xl font-semibold tracking-[0.22em] text-slate-100 sm:text-5xl';
+  titleHeading.textContent = 'WARD 13';
+
+  const startBtn = document.createElement('button');
+  startBtn.type = 'button';
+  startBtn.className =
+    'min-h-[48px] rounded-lg border border-white/25 bg-slate-900/90 px-8 py-3 text-sm font-medium tracking-wide text-slate-100 active:bg-slate-800';
+  startBtn.textContent = 'Tap to start';
+
+  startBtn.addEventListener('click', () => {
+    titleOverlay.remove();
+    root.classList.remove('hidden');
+    root.classList.add('flex');
+    if (onStart) onStart();
+  });
+
+  titleOverlay.append(titleHeading, startBtn);
+  container.appendChild(titleOverlay);
 
   // FPS tracking: current (~250ms window) + trailing 5-second average
   const startTime = performance.now();
