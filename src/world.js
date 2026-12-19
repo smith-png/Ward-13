@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 
-const SKY_COLOR = 0x0b121e;
-const FOG_COLOR = 0x1e2b3f;
-const INITIAL_FOG_DENSITY = 0.03;
+const FOG_COLOR = 0x0d1522;
+const INITIAL_FOG_DENSITY = 0.11;
 const AREA_HALF = 94;
 const PATH_WIDTH = 5.5;
 const PATH_ANGLE = 0.28; // Slight diagonal crossing the map
@@ -22,8 +21,8 @@ function createGroundNoiseTexture(maxAnisotropy) {
   canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  // Dark grey-green base (~18% sRGB brightness with strong grain for motion clarity)
-  ctx.fillStyle = '#2d3c31';
+  // Dark grey-green base with crisp grain visible under flashlight
+  ctx.fillStyle = '#222d25';
   ctx.fillRect(0, 0, size, size);
 
   const img = ctx.getImageData(0, 0, size, size);
@@ -31,12 +30,12 @@ function createGroundNoiseTexture(maxAnisotropy) {
   const rng = createRng(42);
 
   for (let i = 0; i < data.length; i += 4) {
-    const n = (rng() - 0.5) * 28;
-    const coarse = rng() > 0.88 ? (rng() - 0.5) * 24 : 0;
+    const n = (rng() - 0.5) * 24;
+    const coarse = rng() > 0.88 ? (rng() - 0.5) * 20 : 0;
     const delta = n + coarse;
-    data[i] = THREE.MathUtils.clamp(45 + delta * 0.85, 22, 78);     // R
-    data[i + 1] = THREE.MathUtils.clamp(62 + delta * 1.05, 30, 96); // G
-    data[i + 2] = THREE.MathUtils.clamp(49 + delta * 0.85, 24, 78); // B
+    data[i] = THREE.MathUtils.clamp(34 + delta * 0.85, 16, 62);     // R
+    data[i + 1] = THREE.MathUtils.clamp(46 + delta * 1.05, 22, 78); // G
+    data[i + 2] = THREE.MathUtils.clamp(37 + delta * 0.85, 18, 62); // B
     data[i + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
@@ -45,7 +44,7 @@ function createGroundNoiseTexture(maxAnisotropy) {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(48, 48);
+  texture.repeat.set(64, 64);
   texture.anisotropy = Math.min(4, maxAnisotropy);
   return texture;
 }
@@ -57,8 +56,8 @@ function createDirtPathTexture(maxAnisotropy) {
   canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  // Lighter muted earth/dirt tone clearly distinct from grass
-  ctx.fillStyle = '#685947';
+  // Muted earth/dirt tone distinct under flashlight without glowing in distance
+  ctx.fillStyle = '#4e4235';
   ctx.fillRect(0, 0, size, size);
 
   const img = ctx.getImageData(0, 0, size, size);
@@ -72,11 +71,11 @@ function createDirtPathTexture(maxAnisotropy) {
       // Softly blend edges toward ground tone
       const edgeDist = Math.abs(u - 0.5) * 2;
       const edgeShade = 1 - Math.pow(edgeDist, 3) * 0.35;
-      const n = (rng() - 0.5) * 30;
+      const n = (rng() - 0.5) * 24;
 
-      data[idx] = THREE.MathUtils.clamp((104 + n) * edgeShade, 38, 142);
-      data[idx + 1] = THREE.MathUtils.clamp((89 + n * 0.9) * edgeShade, 34, 124);
-      data[idx + 2] = THREE.MathUtils.clamp((71 + n * 0.75) * edgeShade, 28, 102);
+      data[idx] = THREE.MathUtils.clamp((78 + n) * edgeShade, 28, 110);
+      data[idx + 1] = THREE.MathUtils.clamp((66 + n * 0.9) * edgeShade, 24, 94);
+      data[idx + 2] = THREE.MathUtils.clamp((53 + n * 0.75) * edgeShade, 20, 78);
       data[idx + 3] = 255;
     }
   }
@@ -86,37 +85,38 @@ function createDirtPathTexture(maxAnisotropy) {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.ClampToEdgeWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(1, 36);
+  texture.repeat.set(1, 48);
   texture.anisotropy = Math.min(4, maxAnisotropy);
   return texture;
 }
 
 export function createWorld(scene, renderer) {
-  scene.background = new THREE.Color(SKY_COLOR);
+  // Match background and fog exactly so distant objects and horizon blend seamlessly
+  scene.background = new THREE.Color(FOG_COLOR);
   scene.fog = new THREE.FogExp2(FOG_COLOR, INITIAL_FOG_DENSITY);
 
-  // Low hemisphere fill + very dim cool moonlight (no shadows) + faint ground-level ambient fill
-  const hemiLight = new THREE.HemisphereLight(0x32466a, 0x1a2620, 0.45);
+  // Very faint ambient/moonlight so buildings & trees stay dark until lit by flashlight or lamps
+  const hemiLight = new THREE.HemisphereLight(0x162236, 0x0b1014, 0.16);
   scene.add(hemiLight);
 
-  const groundFillLight = new THREE.AmbientLight(0x28362e, 0.28);
+  const groundFillLight = new THREE.AmbientLight(0x141d18, 0.14);
   scene.add(groundFillLight);
 
-  const moonLight = new THREE.DirectionalLight(0x88a8dc, 0.36);
+  const moonLight = new THREE.DirectionalLight(0x6c88b8, 0.12);
   moonLight.position.set(42, 68, -36);
   moonLight.castShadow = false;
   scene.add(moonLight);
 
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-  // Flat ground with procedural dark grey-green noise texture
+  // Large flat ground extending well past fog horizon
   const groundTexture = createGroundNoiseTexture(maxAniso);
-  const groundGeo = new THREE.PlaneGeometry(240, 240);
+  const groundGeo = new THREE.PlaneGeometry(320, 320);
   groundGeo.rotateX(-Math.PI / 2);
   const groundMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: groundTexture,
-    roughness: 0.86,
+    roughness: 0.88,
     metalness: 0.04,
   });
   const groundMesh = new THREE.Mesh(groundGeo, groundMat);
@@ -126,7 +126,7 @@ export function createWorld(scene, renderer) {
 
   // Lighter dirt path crossing the map (offset on Y + polygonOffset to prevent Z-fighting)
   const pathTexture = createDirtPathTexture(maxAniso);
-  const pathGeo = new THREE.PlaneGeometry(PATH_WIDTH, 240);
+  const pathGeo = new THREE.PlaneGeometry(PATH_WIDTH, 320);
   pathGeo.rotateX(-Math.PI / 2);
   pathGeo.rotateY(PATH_ANGLE);
   const pathMat = new THREE.MeshStandardMaterial({
@@ -226,7 +226,7 @@ export function createWorld(scene, renderer) {
     dummy.updateMatrix();
     buildings.setMatrixAt(i, dummy.matrix);
 
-    const shade = 0.16 + rng() * 0.11;
+    const shade = 0.045 + rng() * 0.035;
     color.setRGB(shade * 0.85, shade * 0.95, shade * 1.15);
     buildings.setColorAt(i, color);
 
@@ -256,7 +256,7 @@ export function createWorld(scene, renderer) {
 
   const trunkGeo = new THREE.CylinderGeometry(0.18, 0.26, 1, 6);
   const trunkMat = new THREE.MeshStandardMaterial({
-    color: 0x2a1f18,
+    color: 0x16100c,
     roughness: 0.95,
     metalness: 0.02,
   });
@@ -276,7 +276,7 @@ export function createWorld(scene, renderer) {
     dummy.updateMatrix();
     treeCones.setMatrixAt(i, dummy.matrix);
 
-    const g = 0.15 + rng() * 0.1;
+    const g = 0.045 + rng() * 0.035;
     color.setRGB(g * 0.45, g * 0.95, g * 0.55);
     treeCones.setColorAt(i, color);
 
@@ -402,7 +402,7 @@ export function createWorld(scene, renderer) {
   scene.add(lampHeads);
 
   function setFogDensity(nextDensity) {
-    const clamped = THREE.MathUtils.clamp(nextDensity, 0.005, 0.16);
+    const clamped = THREE.MathUtils.clamp(nextDensity, 0.005, 0.25);
     scene.fog.density = Number(clamped.toFixed(3));
     return scene.fog.density;
   }

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 
 const DEFAULT_BATTERY_SECONDS = 180; // 3 minutes full to empty
-const BASE_INTENSITY = 72;
-const LIGHT_DISTANCE = 72;
+const BASE_INTENSITY = 82;
+const LIGHT_DISTANCE = 54;
 const SPOT_ANGLE = Math.PI / 5.4;
 const SPOT_PENUMBRA = 0.85;
-const BEAM_LENGTH = 20;
-const BEAM_BASE_OPACITY = 0.11;
+const BEAM_LENGTH = 15;
+const BEAM_BASE_OPACITY = 0.16;
 
 function createBeamTexture() {
   const canvas = document.createElement('canvas');
@@ -16,9 +16,9 @@ function createBeamTexture() {
 
   // v=1 (top) = near lens, v=0 (bottom) = far end fading smoothly into fog
   const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  grad.addColorStop(0.0, 'rgba(255, 244, 220, 0.42)');
-  grad.addColorStop(0.22, 'rgba(255, 244, 220, 0.22)');
-  grad.addColorStop(0.65, 'rgba(255, 244, 220, 0.06)');
+  grad.addColorStop(0.0, 'rgba(255, 244, 220, 0.5)');
+  grad.addColorStop(0.25, 'rgba(255, 244, 220, 0.26)');
+  grad.addColorStop(0.68, 'rgba(255, 244, 220, 0.08)');
   grad.addColorStop(0.95, 'rgba(255, 244, 220, 0.0)');
   grad.addColorStop(1.0, 'rgba(255, 244, 220, 0.0)');
 

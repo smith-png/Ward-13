@@ -302,15 +302,16 @@ export function createUI(container, handlers) {
   const lightBtn = document.createElement('button');
   lightBtn.type = 'button';
   lightBtn.className =
-    'min-h-[44px] w-full rounded border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-semibold text-amber-100 active:bg-amber-500/30';
+    'font-horror-ui min-h-[44px] w-full rounded border border-amber-400/40 bg-amber-500/15 px-3 text-[11px] tracking-wider text-amber-100/75 active:bg-amber-500/25';
   lightBtn.textContent = 'Light: ON';
 
   const batteryMeta = document.createElement('div');
-  batteryMeta.className = 'flex items-center justify-between text-[11px] text-slate-300';
+  batteryMeta.className =
+    'font-horror-ui flex items-center justify-between text-[10px] tracking-wider text-slate-300/65';
   const batLabel = document.createElement('span');
   batLabel.textContent = 'Battery';
   const batPct = document.createElement('span');
-  batPct.className = 'font-mono tabular-nums';
+  batPct.className = 'tabular-nums';
   batPct.textContent = '100%';
   batteryMeta.append(batLabel, batPct);
 
@@ -335,17 +336,17 @@ export function createUI(container, handlers) {
   const titleOverlay = document.createElement('div');
   titleOverlay.setAttribute('data-ui-interactive', 'true');
   titleOverlay.className =
-    'fixed inset-0 z-20 flex flex-col items-center justify-center gap-6 bg-[#050814]/80 px-6 text-center';
+    'ward-vignette fixed inset-0 z-20 flex flex-col items-center justify-center gap-8 px-6 text-center';
 
   const titleHeading = document.createElement('h1');
   titleHeading.className =
-    'text-4xl font-semibold tracking-[0.22em] text-slate-100 sm:text-5xl';
+    'font-horror-title ward-title-glow text-5xl tracking-[0.28em] sm:text-6xl';
   titleHeading.textContent = 'WARD 13';
 
   const startBtn = document.createElement('button');
   startBtn.type = 'button';
   startBtn.className =
-    'min-h-[48px] rounded-lg border border-white/25 bg-slate-900/90 px-8 py-3 text-sm font-medium tracking-wide text-slate-100 active:bg-slate-800';
+    'font-horror-ui start-btn-pulse min-h-[52px] rounded border border-slate-300/20 bg-slate-950/40 px-10 py-3.5 text-sm tracking-[0.14em] text-slate-300/75 active:bg-slate-900/70';
   startBtn.textContent = 'Tap to start';
 
   startBtn.addEventListener('click', () => {
@@ -423,17 +424,17 @@ export function createUI(container, handlers) {
       if (isEmpty) {
         lightBtn.textContent = 'Recharge';
         lightBtn.className =
-          'min-h-[44px] w-full rounded border border-rose-400/50 bg-rose-500/20 px-3 text-xs font-semibold text-rose-200 active:bg-rose-500/30';
+          'font-horror-ui min-h-[44px] w-full rounded border border-rose-400/40 bg-rose-500/15 px-3 text-[11px] tracking-wider text-rose-200/80 active:bg-rose-500/25';
         batteryFill.className = 'h-full bg-rose-500';
       } else if (isOn) {
         lightBtn.textContent = 'Light: ON';
         lightBtn.className =
-          'min-h-[44px] w-full rounded border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-semibold text-amber-100 active:bg-amber-500/30';
+          'font-horror-ui min-h-[44px] w-full rounded border border-amber-400/40 bg-amber-500/15 px-3 text-[11px] tracking-wider text-amber-100/75 active:bg-amber-500/25';
         batteryFill.className = isLow ? 'h-full bg-rose-400' : 'h-full bg-amber-400';
       } else {
         lightBtn.textContent = 'Light: OFF';
         lightBtn.className =
-          'min-h-[44px] w-full rounded border border-white/15 bg-slate-900 px-3 text-xs font-semibold text-slate-300 active:bg-slate-700';
+          'font-horror-ui min-h-[44px] w-full rounded border border-white/15 bg-slate-900/80 px-3 text-[11px] tracking-wider text-slate-300/70 active:bg-slate-700';
         batteryFill.className = isLow ? 'h-full bg-rose-400' : 'h-full bg-slate-400';
       }
       lastIsOn = isOn;

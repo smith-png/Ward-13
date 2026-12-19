@@ -1,4 +1,6 @@
 import './index.css';
+import '@fontsource/im-fell-english-sc';
+import '@fontsource/special-elite';
 import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { createPlayer } from './player.js';
