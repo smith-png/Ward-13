@@ -1,6 +1,6 @@
 {
-  "name": "Night Fog & Flashlight Benchmark",
-  "description": "Mobile-first Three.js 3D night test scene for measuring dense exponential fog and flashlight performance.",
+  "name": "Ward 13",
+  "description": "Ward 13",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
