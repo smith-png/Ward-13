@@ -144,6 +144,7 @@ export async function startGame() {
     initialShowLabels: showLabels,
     initialVisibilityMarkers: world.getVisibilityMarkersVisible(),
     initialMinimapVisible: minimap.isVisible(),
+    initialMinimapLabels: minimap.areLabelsVisible(),
     dprOptions: DPR_STEPS,
     fastTravelTargets: world.fastTravelTargets,
     labelTargets: world.labelTargets,
@@ -176,6 +177,9 @@ export async function startGame() {
     },
     onToggleMinimap() {
       return minimap.setVisible(!minimap.isVisible());
+    },
+    onToggleMinimapLabels() {
+      return minimap.setLabelsVisible(!minimap.areLabelsVisible());
     },
     onFastTravel(target) {
       player.teleportTo(target.x, target.z, target.yaw);

@@ -15,6 +15,7 @@ export function createUI(container, handlers) {
     initialShowLabels,
     initialVisibilityMarkers,
     initialMinimapVisible = true,
+    initialMinimapLabels = true,
     dprOptions,
     fastTravelTargets,
     labelTargets,
@@ -26,6 +27,7 @@ export function createUI(container, handlers) {
     onToggleShowLabels,
     onToggleVisibilityMarkers,
     onToggleMinimap,
+    onToggleMinimapLabels,
     onFastTravel,
     onToggleGameMode,
     onSetGameTime,
@@ -130,7 +132,9 @@ export function createUI(container, handlers) {
   modeQuickBtn.setAttribute('data-ui-interactive', 'true');
 
   function syncModeQuickOffset() {
-    modeQuickBtn.style.marginRight = minimapVisible ? 'calc(22vmin + 0.65rem)' : '0px';
+    modeQuickBtn.style.marginRight = minimapVisible
+      ? 'calc(clamp(110px, 14vmin, 150px) + 0.65rem)'
+      : '0px';
   }
   syncModeQuickOffset();
 
@@ -539,6 +543,24 @@ export function createUI(container, handlers) {
   });
   minimapToggleRow.append(minimapLabel, minimapBtn);
   debugPanel.appendChild(minimapToggleRow);
+
+  const minimapLabelsRow = document.createElement('div');
+  minimapLabelsRow.className = 'mb-2 flex items-center justify-between gap-2';
+  const minimapLabelsText = document.createElement('span');
+  minimapLabelsText.className = 'text-slate-300';
+  minimapLabelsText.textContent = 'Minimap labels';
+  const minimapLabelsBtn = document.createElement('button');
+  minimapLabelsBtn.type = 'button';
+  let minimapLabelsVisible = Boolean(initialMinimapLabels);
+  renderToggleBtn(minimapLabelsBtn, minimapLabelsVisible);
+  minimapLabelsBtn.addEventListener('click', () => {
+    minimapLabelsVisible = onToggleMinimapLabels
+      ? Boolean(onToggleMinimapLabels())
+      : !minimapLabelsVisible;
+    renderToggleBtn(minimapLabelsBtn, minimapLabelsVisible);
+  });
+  minimapLabelsRow.append(minimapLabelsText, minimapLabelsBtn);
+  debugPanel.appendChild(minimapLabelsRow);
 
   const worldQualRow = document.createElement('div');
   worldQualRow.className = 'flex items-center justify-between gap-2';
