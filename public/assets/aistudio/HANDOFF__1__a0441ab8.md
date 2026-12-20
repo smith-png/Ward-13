@@ -1,0 +1,144 @@
+# Ward 13: Project Handoff
+
+**Read this fully before doing anything.** It replaces the earlier planning-only handoff. Items marked **[Decided]** are settled by the project owner. **[Verified]** means it was seen working or checked. **[Assumption]** means recommended but not confirmed. **[Open]** still needs an answer.
+
+Last updated: 2026-12-20 (end of the session that built the stage 1 and stage 2 prototypes).
+
+---
+
+## 1. What this is
+
+**Ward 13** is a horror open-world exploration game set on a fog-covered, faithful replica of the DRGMC college campus (Dr. Rajendra Gode Medical College & Hospital, Amravati) at night. It is a web 3D game (Three.js) packaged as an **Android APK**, shared **with friends only** (not on the Play Store). An unseen presence hunts the player; it is never fully visible and is shown through sound, flickering light and the world changing.
+
+## 2. Working arrangement [Decided]
+
+- **Smit (owner)** is the artist: imagines, tests on devices, pastes prompts.
+- **Claude (planner)** is the brain: plans, organises, writes the AI Studio prompts, guides setup and deploy.
+- **Google AI Studio** is the builder: it writes the code from prompts, and syncs to GitHub.
+- **Two friends** only take tasks delegated by the owner.
+- The owner has **no prior coding background** and works from phone/tablet. Explain steps simply and give exact tap-by-tap instructions.
+- **Budget: free only.** Do not suggest paid tools, paid domains or paid assets.
+- Prompts for AI Studio are written as **one larger batch per round**, not many tiny fixes. Every prompt ends with: "list every file you changed and anything you were unsure about." When asking AI Studio to clean up code, say to remove redundant code **only if it is sure** it is redundant.
+
+## 3. Settled design decisions [Decided]
+
+**Setting and tone**
+- Real campus, layout faithful to reality (built from a satellite screenshot and photos the owner supplies).
+- Dense fog everywhere; fog is also the main performance tool.
+- Mostly dread, with rare well-earned jump scares. Dark stylised low-poly look. No near-realistic graphics.
+- Sound from free CC0 libraries. Title font IM Fell English SC, UI font Special Elite (bundled locally via `@fontsource`, not loaded from Google).
+- Content rules: story, clues and Easter eggs are fictional and tied to places and objects. **No real people's names or real incidents.** Scares stay fun for a friend group: no gore, nothing mocking real people.
+
+**Two modes in one world**
+
+| | Free roam | Story mode |
+|---|---|---|
+| Objectives/timer | None | Yes, night timer |
+| Presence | Active but less often and unpredictable | More aggressive |
+| If caught | Wake at a safe spot, no penalty | Lose progress items |
+| Reward | Hidden Easter eggs at locations | Clues, tasks, ending |
+
+- Story mode has a day/night cycle (day calm, night horror), is endless with rising difficulty.
+- Player tools: flashlight with limited battery, phone camera (photograph clues), map/compass.
+- Story tasks: collect items and keys, restore generators and lights (light pushes fog and the presence back), unlock gates and doors, repair hospital equipment, find clues revealing a hidden mystery with an ending, survive until dawn.
+
+## 4. Tech stack (verified from the repo on 2026-12-20)
+
+- **Three.js 0.174**, plain JavaScript modules in `src/`, built with **Vite 8**. React and Tailwind are installed (AI Studio default template) but the game itself does not use React.
+- **Capacitor 9** (`@capacitor/core`, `@capacitor/android`, `@capacitor/cli`). `capacitor.config.ts`: appId `com.ward13.game`, appName `Ward 13`, webDir `dist`. Vite `base` is `./`.
+- Fonts: `@fontsource/im-fell-english-sc`, `@fontsource/special-elite`.
+- Package manager in the repo: **bun** (`bun.lock`). Cloudflare builds with bun.
+- Current source files: `src/main.js` (renderer, loop, quality), `src/world.js`, `src/player.js`, `src/flashlight.js`, `src/ui.js` (HUD, debug panel, title screen), `src/index.css`.
+- Unused extras from the AI Studio template: `express`, `@google/genai`, `dotenv`, etc. The package is still named `react-example`. [Open] Clean up only if sure it is safe.
+- No Gemini API key is needed by the game.
+
+## 5. Repository, hosting, builds
+
+- **GitHub:** `smit-png/Ward-13`, branch `main`. Currently **public** (made public so the planner could read it; can be set back to private).
+- **AI Studio** project is titled "Night Fog & Flashlight Benchmark" and syncs to `main` through its GitHub button (commit messages look like `feat(mobile): ...`).
+- **Cloudflare Workers Builds** (Workers & Pages, Worker name `play`) deploys from `main` on every push using the auto-detected settings (bun build, `npx wrangler deploy`). There is no wrangler config file in the repo. Live site: **play.ward13.workers.dev** (account workers.dev subdomain was changed to `ward13`). [Verified: build passes]
+- **APK build:** `.github/workflows/build-apk.yml`, created by hand on GitHub (AI Studio does not manage it, so **check it still exists after every sync**). It runs on every push to `main` and manually via Actions > Build APK > Run workflow. Steps: Node **24** (Capacitor 9 requires Node 24+), Java 21, `npm install --legacy-peer-deps`, `npm run build`, `npx cap add android` if missing, force landscape orientation with a `sed` edit to `AndroidManifest.xml`, `npx cap sync android`, `./gradlew assembleDebug`, upload `app-debug.apk` as artifact `ward13-apk`. [Verified: run passes in about 1 minute]
+- **Why `--legacy-peer-deps`:** plain `npm install` fails with an ERESOLVE conflict (repo pins `esbuild ^0.25`, Vite 8 wants 0.27 or 0.28). Reproduced locally. Bun does not have this problem. Do not switch the workflow back to plain `npm install` without fixing the pins.
+- **Getting the APK:** Actions tab > latest Build APK run > Artifacts > `ward13-apk` > unzip > install `app-debug.apk` (allow unknown sources).
+- The `android/` folder is **not** committed; CI generates it every build. It is a debug-signed APK, fine for sideloading to friends.
+
+## 6. Test results so far
+
+| Test | Result |
+|---|---|
+| Stage 1 benchmark in AI Studio preview on OnePlus Pad 2 (8 GB) | About 46-76 FPS depending on view; worst case 39 FPS staring at a large lit wall at DPR 1.5 |
+| Same scene on `workers.dev` on the tablet | 72-76 FPS live, about 87-112 averaged |
+| APK on owner's phone (120 Hz display) | Constant 60 FPS. [Open] Unknown whether this is a graphics limit or a cap: owner was asked to test DPR 0.5, Chrome vs APK, and refresh-rate/battery-saver settings |
+| Friends' tablets | Not yet tested. Owner chose not to wait for them [Decided]. Collect FPS/model/heat reports later |
+
+Weakest device target is not yet known. Keep Auto Quality (drops DPR when FPS stays under 30 for 3 s) and the debug panel (gear button, top-left) in every build.
+
+## 7. Build order and status
+
+| Stage | Goal | Status |
+|---|---|---|
+| 0 | Planning and design decisions | Done |
+| 1 | Fog + flashlight performance scene | **Done** (tablet and phone) |
+| 2 | Package as APK via cloud build | **Done** (APK works on phone) |
+| 3 | Real campus layout | **Next. Blocked on owner supplying map and photos** |
+| 4 | Day/night cycle, camera tool, map/compass, battery pickups | Not started |
+| 5 | Tasks: generators, gates, hospital repairs, collectibles | Not started |
+| 6 | The presence: behaviour, scares, caught logic, free-roam vs story rules | Not started |
+| 7 | Story, clues, Easter eggs, audio pass | Not started |
+
+**Last prompt issued to AI Studio (status unknown, verify in the repo before assuming):** a restructure batch that (1) moves code into `src/core`, `src/world`, `src/player`, `src/ui`; (2) makes the world data-driven via `src/world/campusData.js` (buildings, lamps, trees, paths, placeholder zones); (3) replaces hand-made collision with **Rapier** (`@dimforge/rapier3d-compat`, kinematic character controller, colliders generated from the buildings list); (4) adds a GLB-model placement helper with box fallback; (5) retunes fog (default 0.075, fog colour equals background, no horizon band, darker bases); (6) sets the page title to "Ward 13"; (7) creates `docs/ASSETS.md`. If `src/world/campusData.js` does not exist, that batch has not been applied yet.
+
+## 8. Open items
+
+- **Campus input from owner [Open]:** a top-down satellite screenshot (north up) plus a ruler screenshot for scale, 1-2 photos of each main building (hospital, hostel, academic block, canteen, main gate, other landmarks), and the names the students use for each. Needed before stage 3.
+- **Easter egg ideas [Open]:** owner will supply locations with inside jokes, odd corners, legends (places and objects only).
+- **Team split and PR workflow [Open]:** `CONTRIBUTING.md` and `AGENTS.md` were drafted but are **not yet in the repo**. Friends currently only take delegated tasks, so a light workflow is enough.
+- **Phone FPS cap [Open]:** see section 6.
+- **Repo visibility:** public for now; can be set back to private.
+- Ground and flashlight are visible but the scene is still primitive boxes. Buildings are placeholders until stage 3.
+
+## 9. Free libraries and assets chosen (all free; record each in `docs/ASSETS.md`)
+
+**Use now**
+- **Rapier** (`@dimforge/rapier3d-compat`): player collision and movement. Its kinematic character controller slides along obstacles, handles slopes and climbs small steps. Compat build bundles the WASM inside the JS. [Assumption: works in Vite and the APK; untested]
+- **Three.js `GLTFLoader`**: placing GLB models.
+
+**Use later, when the feature arrives**
+- `recast-navigation-js` (`recast-navigation` + `@recast-navigation/three`): navmesh and crowd pathfinding for the presence (stage 6).
+- `howler.js` or Three `PositionalAudio`: sound (stage 7).
+- `postprocessing` (pmndrs): vignette or film grain, only if performance allows.
+- `nipplejs`: only if the current joystick feels bad.
+- PS1-style look, optional: `playshader-one` (Three.js shader) or the vertex-snapping approach from open-source Three.js PS1 games. Costs performance; test first.
+
+**Models (CC0, no credit required)**
+- Kenney: Graveyard Kit, City Kit (Roads, Commercial, Suburban, Industrial), Retro Medieval Kit.
+- Kay Lousberg: KayKit Halloween Bits.
+- Quaternius: LowPoly Bundle (250+ models), Buildings, Furniture, Universal Animation Library, Fantasy Props MegaKit. Rigged characters and animations are already available from an earlier project.
+
+**Textures and sky:** Poly Haven (CC0 textures, HDRIs, models). Use 1K textures on phones.
+
+**Sound (verify each pack's licence page before using):** liminal-space-dev "53 Free Horror SFX" (CC0), duxmusic "Silent Horror Bundle" (CC0), Phlegmlee "Horror Sound Pack" (CC0). Freesound filtered to CC0 is another source. Some other itch.io packs are paid or use other licences.
+
+**Open-source reference games to study (check licence before copying code):** georgewaraw/seiri (PS1-style horror FPS), R3DHULK/shadow-corridor (flashlight, battery, sanity), Fabio-Moraes/game-fps-joystick (mobile joystick, Three.js + Vite). One horror game found says "all rights reserved": inspiration only.
+
+Mixamo is **not** CC0. Check its licence before any use in a shared APK.
+
+## 10. Performance rules for every change
+
+- Target Android phones and tablets. Keep draw calls, shadows and texture sizes low; fog distance is a performance tool.
+- Real-time shadows only from the flashlight, and only if it holds up on the weakest tested device. Use instancing for repeated props. Merge static geometry where possible. Cap DPR at 1.5.
+- Keep the debug panel and Auto Quality.
+- Never remove an existing feature to fix a bug without saying so.
+
+## 11. What the next agent should do first
+
+1. Read this file and `AGENTS.md`. Confirm with the owner that nothing has changed.
+2. Check the repo state: does `src/world/campusData.js` exist (restructure batch applied)? Does `.github/workflows/build-apk.yml` still exist? Do both the Cloudflare check and Build APK check pass on the latest commit?
+3. If the restructure batch is applied, have the owner test the new APK for collision feel (walls should not stick or let the player clip through).
+4. Ask the owner for the campus screenshot, ruler screenshot, photos and building names. Do not invent a campus layout.
+5. For stage 3, turn the screenshot into coordinates in `campusData.js`, then replace boxes with GLB models from the free kits, one building per round.
+6. Record decisions and problems in the session log below.
+
+## 12. Session log (append new entries at the bottom)
+
+- **2026-12-20:** Stage 0 decisions finalised. Stage 1 fog + flashlight scene built in AI Studio and tested on tablet. Pushed to GitHub (`smit-png/Ward-13`), deployed on Cloudflare Workers (`play.ward13.workers.dev`). Game named **Ward 13**. Capacitor added, horror fonts and title screen added. APK workflow written by hand; first run exposed two bugs (npm peer-dependency error and Capacitor 9 needing Node 24), both fixed. APK installed and ran on owner's phone at 60 FPS. Restructure + Rapier batch issued, status unverified. Next: campus map and photos from the owner.

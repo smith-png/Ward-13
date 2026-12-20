@@ -14,18 +14,39 @@ const AUTOSTEP_MAX_HEIGHT = 0.35;
 const AUTOSTEP_MIN_WIDTH = 0.25;
 const SNAP_TO_GROUND_DIST = 0.35;
 
-export function createPlayer(camera, input, RAPIER, physicsWorld, spawnPoint = { x: 0, z: 14, yaw: 0 }) {
+function resolveSpawn(spawnConfig) {
+  const FACING_YAW = {
+    north: 0,
+    'north-west': Math.PI / 4,
+    west: Math.PI / 2,
+    'south-west': (3 * Math.PI) / 4,
+    south: Math.PI,
+    'south-east': (-3 * Math.PI) / 4,
+    east: -Math.PI / 2,
+    'north-east': -Math.PI / 4,
+  };
+  const x = Array.isArray(spawnConfig?.position) ? spawnConfig.position[0] : (spawnConfig?.x ?? 0);
+  const z = Array.isArray(spawnConfig?.position) ? spawnConfig.position[1] : (spawnConfig?.z ?? 0);
+  const yaw =
+    typeof spawnConfig?.yaw === 'number'
+      ? spawnConfig.yaw
+      : (FACING_YAW[spawnConfig?.facing] ?? 0);
+  return { x, z, yaw };
+}
+
+export function createPlayer(camera, input, RAPIER, physicsWorld, spawnConfig = { position: [0, 0], facing: 'north' }) {
   camera.rotation.order = 'YXZ';
 
-  let yaw = spawnPoint.yaw ?? 0;
+  const initial = resolveSpawn(spawnConfig);
+  let yaw = initial.yaw;
   let pitch = -0.04;
   let verticalVelocity = 0;
 
   // Rapier kinematic character body + capsule collider
   const bodyDesc = RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
-    spawnPoint.x ?? 0,
+    initial.x,
     CAPSULE_CENTER_Y,
-    spawnPoint.z ?? 14,
+    initial.z,
   );
   const body = physicsWorld.createRigidBody(bodyDesc);
   const collider = physicsWorld.createCollider(
@@ -55,6 +76,25 @@ export function createPlayer(camera, input, RAPIER, physicsWorld, spawnPoint = {
     camera.rotation.y = yaw;
     camera.rotation.x = pitch;
     camera.rotation.z = bobRoll;
+  }
+
+  function teleportTo(x, z, nextYaw) {
+    verticalVelocity = 0;
+    bobAmp = 0;
+    if (typeof nextYaw === 'number') {
+      yaw = nextYaw;
+    }
+    pitch = -0.04;
+    const pos = { x, y: CAPSULE_CENTER_Y, z };
+    body.setTranslation(pos, true);
+    body.setNextKinematicTranslation(pos);
+    physicsWorld.step();
+    syncCamera(0, 0);
+  }
+
+  function getPosition() {
+    const t = body.translation();
+    return { x: t.x, z: t.z };
   }
 
   syncCamera(0, 0);
@@ -129,12 +169,19 @@ export function createPlayer(camera, input, RAPIER, physicsWorld, spawnPoint = {
     syncCamera(bobY, bobRoll);
   }
 
+  function getYaw() {
+    return yaw;
+  }
+
   function dispose() {
     physicsWorld.removeCharacterController(controller);
   }
 
   return {
     update,
+    teleportTo,
+    getPosition,
+    getYaw,
     dispose,
   };
 }

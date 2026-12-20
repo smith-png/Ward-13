@@ -8,6 +8,7 @@ Track every external library, font, and asset used in this project along with it
 | --- | --- | --- | --- |
 | `three` | `0.174.0` | 3D rendering engine (`WebGLRenderer`, `FogExp2`, `InstancedMesh`, `GLTFLoader`) | MIT |
 | `@dimforge/rapier3d-compat` | `0.19.3` | 3D physics engine and kinematic character controller (inlined WASM) | Apache-2.0 |
+| `nipplejs` | `0.10.2` | Dynamic left-half virtual touch joystick for movement | MIT |
 | `@capacitor/core` | `^9.2.0` | Native mobile runtime bridge | MIT |
 | `@capacitor/android` | `^9.2.0` | Android platform wrapper | MIT |
 | `@capacitor/cli` | `^9.2.0` (dev) | Capacitor project CLI | MIT |
@@ -25,10 +26,10 @@ Track every external library, font, and asset used in this project along with it
 
 | Asset | Location | Source | Licence |
 | --- | --- | --- | --- |
-| Ground noise texture (256px canvas) | `src/world/world.js` | Procedurally generated in code | Project original |
-| Dirt path texture (256px canvas) | `src/world/world.js` | Procedurally generated in code | Project original |
+| Grass ground noise texture (256px canvas) | `src/world/world.js` | Procedurally generated in code | Project original |
+| Road tarmac noise texture (256px canvas) | `src/world/world.js` | Procedurally generated in code | Project original |
 | Flashlight beam gradient (16×128 canvas) | `src/player/flashlight.js` | Procedurally generated in code | Project original |
-| Campus placeholder geometry (boxes, cones, cylinders) | `src/world/world.js` + `src/world/campusData.js` | Procedurally generated Three.js primitives | Project original |
+| OSM campus buildings, grounds, roads, stream & instanced props | `src/world/world.js` + `src/world/campusData.js` | Procedurally generated Three.js geometry | Project original |
 | Gear icon SVG | `src/ui/ui.js` | Inline Lucide-style settings gear SVG path | ISC (Lucide) |
 
 ## External 3D Models / Audio / Textures
