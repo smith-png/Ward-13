@@ -64,6 +64,7 @@ export function createFlashlight(camera, initialOn = false) {
   spotLight.shadow.camera.near = 0.4;
   spotLight.shadow.camera.far = 52;
   spotLight.shadow.bias = -0.0005;
+  spotLight.shadow.normalBias = 0.03;
 
   spotLight.target.position.set(0, -0.04, -14);
   camera.add(spotLight);

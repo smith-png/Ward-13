@@ -1,36 +1,28 @@
-import {
-  buildings as buildingData,
-  grounds as groundData,
-  roads as roadData,
-  stream as streamData,
-} from '../world/campusData.js';
 import { getUnlockedClues } from '../data/clues.js';
 import { getVisibleMessages } from '../data/messages.js';
 import { phoneState, syncPhoneGlow } from '../player/phoneState.js';
 
 const MAX_PHOTOS = 20;
+const GRID_SLOTS = 9;
 
 const APP_ICONS = {
   camera:
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   gallery:
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
-  map:
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>',
+    '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
   clues:
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+    '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
   messages:
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
   clock:
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
+    '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
   torch:
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="12" y1="12" x2="12" y2="14"/></svg>',
+    '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="12" y1="12" x2="12" y2="14"/></svg>',
 };
 
 const APPS = [
   { id: 'camera', label: 'Camera', accent: 'border-sky-400/35 bg-sky-500/20 text-sky-200' },
   { id: 'gallery', label: 'Gallery', accent: 'border-indigo-400/35 bg-indigo-500/20 text-indigo-200' },
-  { id: 'map', label: 'Map', accent: 'border-emerald-400/35 bg-emerald-500/20 text-emerald-200' },
   { id: 'clues', label: 'Clues', accent: 'border-amber-400/35 bg-amber-500/20 text-amber-200' },
   { id: 'messages', label: 'Messages', accent: 'border-cyan-400/35 bg-cyan-500/20 text-cyan-200' },
   { id: 'clock', label: 'Clock', accent: 'border-slate-400/35 bg-slate-500/20 text-slate-200' },
@@ -43,7 +35,6 @@ export function createPhoneUI(parent, handlers) {
     onRequestPhotoCapture,
     onToggleTorch,
     getFlashlightState,
-    getPlayerPose,
     getClockState,
     onVisibilityChange,
     onFrameSizeChange,
@@ -55,11 +46,6 @@ export function createPhoneUI(parent, handlers) {
   let hideTimer = 0;
   let sizeScale = Math.max(0.6, Math.min(1, Number(initialScale) || 1));
   let isLargeMode = false;
-
-  // Map view state (zero per-frame allocations)
-  let mapZoom = 1.1; // pixels per metre
-  let mapFollowPlayer = true;
-  let lastMapDrawMs = 0;
 
   // Subtle centred 3:4 crop guide over the real 3D world while Camera app is active
   const worldCropGuide = document.createElement('div');
@@ -80,7 +66,7 @@ export function createPhoneUI(parent, handlers) {
     worldCropGuide.classList.toggle('flex', show);
   }
 
-  // Outer bottom-right smartphone frame (9:19.5 aspect ratio, slides up/down)
+  // Outer bottom-right smartphone frame (9:14 aspect ratio, slides up/down)
   const shell = document.createElement('div');
   shell.setAttribute('data-ui-interactive', 'true');
   shell.className =
@@ -95,7 +81,7 @@ export function createPhoneUI(parent, handlers) {
   powerBtnBar.className =
     'pointer-events-none absolute top-[36%] -right-[3px] h-[6.5%] w-[3px] rounded-r-sm bg-slate-300/80';
 
-  // Top-edge Magnify button (left side of top bezel, clear of top-right Day/Night button)
+  // Top-edge Magnify button
   const magnifyBtn = document.createElement('button');
   magnifyBtn.type = 'button';
   magnifyBtn.setAttribute('data-ui-interactive', 'true');
@@ -116,10 +102,6 @@ export function createPhoneUI(parent, handlers) {
     requestAnimationFrame(() => {
       if (onFrameSizeChange) {
         onFrameSizeChange(shell.offsetWidth);
-      }
-      if (phoneState.open && phoneState.activeApp === 'map') {
-        lastMapDrawMs = 0;
-        if (getPlayerPose) drawMap(getPlayerPose());
       }
     });
   }
@@ -146,36 +128,22 @@ export function createPhoneUI(parent, handlers) {
   cameraDot.className =
     'pointer-events-none absolute top-1.5 left-1/2 z-30 h-2 w-2 -translate-x-1/2 rounded-full bg-[#020408] ring-1 ring-slate-600/60';
 
-  // Smaller decorative crack SVG below status bar so status text stays unobstructed
-  const crackSvg = document.createElement('div');
-  crackSvg.className = 'pointer-events-none absolute top-8 right-0 z-20 h-16 w-16 opacity-30';
-  crackSvg.innerHTML =
-    '<svg viewBox="0 0 80 80" width="100%" height="100%" fill="none" aria-hidden="true">' +
-    '<path d="M80 4 L60 20 L51 19 L39 36 L42 46 L26 60" stroke="#dbeafe" stroke-width="1.05" stroke-linecap="round"/>' +
-    '<path d="M60 20 L66 34 L61 48" stroke="#cbd5e1" stroke-width="0.75" stroke-linecap="round"/>' +
-    '<path d="M51 19 L39 11 L30 14" stroke="#cbd5e1" stroke-width="0.65" stroke-linecap="round"/>' +
-    '</svg>';
-
-  // Faint scanlines overlay
-  const scanlines = document.createElement('div');
-  scanlines.className = 'phone-scanlines pointer-events-none absolute inset-0 z-20';
-
   // Brief camera white flash overlay (CSS only, does NOT light the world)
   const flashOverlay = document.createElement('div');
   flashOverlay.className =
     'pointer-events-none absolute inset-0 z-40 bg-white opacity-0 transition-opacity duration-150';
 
-  // 1. Compact Android Status Bar (Time left + Signal right; NO battery icon)
+  // 1. Compact Android Status Bar (Time left + Signal right; clean, no glitch)
   const statusBar = document.createElement('div');
   statusBar.className =
     'relative z-10 flex h-7 shrink-0 items-center justify-between px-3 text-[11px] font-medium text-slate-200';
 
   const statusTime = document.createElement('span');
-  statusTime.className = 'phone-glitch-text tabular-nums tracking-tight';
+  statusTime.className = 'tabular-nums tracking-tight';
   statusTime.textContent = '22:00';
 
   const statusSignalWrap = document.createElement('div');
-  statusSignalWrap.className = 'phone-glitch-text flex items-center gap-1 text-[11px]';
+  statusSignalWrap.className = 'flex items-center gap-1 text-[11px]';
   const statusSignalIcon = document.createElement('span');
   statusSignalIcon.className = 'font-bold text-rose-400';
   statusSignalIcon.textContent = '×';
@@ -228,19 +196,19 @@ export function createPhoneUI(parent, handlers) {
 
   bodyWrap.append(appHeader, appScroll);
 
-  // --- Home Screen (4-column grid, SVG icons, >= 11px labels) ---
+  // --- Home Screen (3x3 Android grid, ~64px SVG icons, 3 reserved empty slots) ---
   const homeView = document.createElement('div');
-  homeView.className = 'grid grid-cols-4 gap-x-1.5 gap-y-3.5 pt-3';
+  homeView.className = 'grid grid-cols-3 place-items-center gap-x-2 gap-y-3 pt-2';
 
   for (let i = 0; i < APPS.length; i++) {
     const app = APPS[i];
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className =
-      'flex flex-col items-center gap-1.5 rounded-xl py-1 active:bg-white/10';
+      'flex w-full flex-col items-center gap-1.5 rounded-2xl py-1 active:bg-white/10';
 
     const badge = document.createElement('span');
-    badge.className = `flex h-11 w-11 items-center justify-center rounded-xl border shadow-sm ${app.accent}`;
+    badge.className = `phone-app-tile flex items-center justify-center rounded-2xl border shadow-sm ${app.accent}`;
     badge.innerHTML = APP_ICONS[app.id] || '';
 
     const lbl = document.createElement('span');
@@ -250,6 +218,19 @@ export function createPhoneUI(parent, handlers) {
     btn.append(badge, lbl);
     btn.addEventListener('click', () => openApp(app.id));
     homeView.appendChild(btn);
+  }
+
+  for (let slot = APPS.length; slot < GRID_SLOTS; slot++) {
+    const emptySlot = document.createElement('div');
+    emptySlot.setAttribute('aria-hidden', 'true');
+    emptySlot.className = 'pointer-events-none flex w-full flex-col items-center gap-1.5 py-1';
+    const placeholderTile = document.createElement('span');
+    placeholderTile.className = 'phone-app-tile opacity-0';
+    const placeholderLabel = document.createElement('span');
+    placeholderLabel.className = 'text-[11px] opacity-0';
+    placeholderLabel.textContent = '\u00a0';
+    emptySlot.append(placeholderTile, placeholderLabel);
+    homeView.appendChild(emptySlot);
   }
 
   // --- App 1: Camera View (portrait 3:4 viewfinder + round shutter) ---
@@ -334,93 +315,6 @@ export function createPhoneUI(parent, handlers) {
 
   galleryView.append(galleryEmpty, galleryGrid, galleryDetail);
 
-  // --- App 3: Map & Compass View (fills vertical portrait space) ---
-  const mapView = document.createElement('div');
-  mapView.className = 'hidden h-full flex-col gap-1.5';
-
-  const mapControls = document.createElement('div');
-  mapControls.className = 'flex shrink-0 items-center justify-between gap-1';
-
-  const zoomGroup = document.createElement('div');
-  zoomGroup.className = 'flex items-center gap-1';
-  const zoomOutBtn = document.createElement('button');
-  zoomOutBtn.type = 'button';
-  zoomOutBtn.className =
-    'h-7 w-7 rounded-md border border-white/20 bg-slate-800 text-xs font-bold text-slate-100 active:bg-slate-700';
-  zoomOutBtn.textContent = '-';
-  zoomOutBtn.addEventListener('click', () => {
-    mapZoom = Math.max(0.35, Number((mapZoom * 0.78).toFixed(2)));
-    lastMapDrawMs = 0;
-  });
-  const zoomInBtn = document.createElement('button');
-  zoomInBtn.type = 'button';
-  zoomInBtn.className =
-    'h-7 w-7 rounded-md border border-white/20 bg-slate-800 text-xs font-bold text-slate-100 active:bg-slate-700';
-  zoomInBtn.textContent = '+';
-  zoomInBtn.addEventListener('click', () => {
-    mapZoom = Math.min(4.0, Number((mapZoom * 1.28).toFixed(2)));
-    lastMapDrawMs = 0;
-  });
-  zoomGroup.append(zoomOutBtn, zoomInBtn);
-
-  const followBtn = document.createElement('button');
-  followBtn.type = 'button';
-  followBtn.className =
-    'h-7 rounded-md border border-emerald-400/50 bg-emerald-500/20 px-2 text-[11px] font-semibold text-emerald-200';
-  followBtn.textContent = 'Follow: ON';
-  followBtn.addEventListener('click', () => {
-    mapFollowPlayer = !mapFollowPlayer;
-    followBtn.textContent = mapFollowPlayer ? 'Follow: ON' : 'Follow: OFF';
-    followBtn.className = mapFollowPlayer
-      ? 'h-7 rounded-md border border-emerald-400/50 bg-emerald-500/20 px-2 text-[11px] font-semibold text-emerald-200'
-      : 'h-7 rounded-md border border-white/20 bg-slate-800 px-2 text-[11px] font-semibold text-slate-300';
-    lastMapDrawMs = 0;
-  });
-
-  // Rotating N compass badge
-  const compassWrap = document.createElement('div');
-  compassWrap.className =
-    'flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-slate-900 text-[11px] font-bold text-amber-300';
-  const compassArrow = document.createElement('span');
-  compassArrow.className = 'inline-block';
-  compassArrow.textContent = 'N▲';
-  compassWrap.appendChild(compassArrow);
-
-  mapControls.append(zoomGroup, followBtn, compassWrap);
-
-  const mapCanvasWrap = document.createElement('div');
-  mapCanvasWrap.className =
-    'relative min-h-0 flex-1 overflow-hidden rounded-lg border border-white/15 bg-[#081018]';
-
-  const mapCanvas = document.createElement('canvas');
-  mapCanvas.width = 240;
-  mapCanvas.height = 360;
-  mapCanvas.className = 'block h-full w-full';
-  const mapCtx = mapCanvas.getContext('2d');
-  mapCanvasWrap.appendChild(mapCanvas);
-
-  // Precompute short labels for named buildings (zero per-frame string splitting)
-  const namedBuildingLabels = [];
-  for (let i = 0; i < buildingData.length; i++) {
-    const b = buildingData[i];
-    if (!b.label || b.label.includes('(unassigned)')) continue;
-    let cx = 0;
-    let cz = 0;
-    for (let j = 0; j < b.footprint.length; j++) {
-      cx += b.footprint[j][0];
-      cz += b.footprint[j][1];
-    }
-    cx /= b.footprint.length;
-    cz /= b.footprint.length;
-    namedBuildingLabels.push({
-      label: b.label.split(' (')[0],
-      x: cx,
-      z: cz,
-    });
-  }
-
-  mapView.append(mapControls, mapCanvasWrap);
-
   // --- App 4: Clue Log View ---
   const cluesView = document.createElement('div');
   cluesView.className = 'hidden flex-col gap-2';
@@ -464,7 +358,6 @@ export function createPhoneUI(parent, handlers) {
     homeView,
     cameraView,
     galleryView,
-    mapView,
     cluesView,
     messagesView,
     clockView,
@@ -491,7 +384,7 @@ export function createPhoneUI(parent, handlers) {
 
   navBar.appendChild(homePillBtn);
 
-  screen.append(cameraDot, crackSvg, scanlines, flashOverlay, statusBar, bodyWrap, navBar);
+  screen.append(cameraDot, flashOverlay, statusBar, bodyWrap, navBar);
   shell.append(volumeBtnBar, powerBtnBar, magnifyBtn, screen);
   parent.appendChild(shell);
 
@@ -503,8 +396,6 @@ export function createPhoneUI(parent, handlers) {
     cameraView.classList.remove('flex');
     galleryView.classList.add('hidden');
     galleryView.classList.remove('flex');
-    mapView.classList.add('hidden');
-    mapView.classList.remove('flex');
     cluesView.classList.add('hidden');
     cluesView.classList.remove('flex');
     messagesView.classList.add('hidden');
@@ -673,178 +564,46 @@ export function createPhoneUI(parent, handlers) {
     }
   }
 
-  function drawMap(pose) {
-    const rectW = Math.round(mapCanvasWrap.clientWidth);
-    const rectH = Math.round(mapCanvasWrap.clientHeight);
-    if (rectW > 40 && rectH > 40) {
-      if (Math.abs(rectW - mapCanvas.width) > 2 || Math.abs(rectH - mapCanvas.height) > 2) {
-        mapCanvas.width = rectW;
-        mapCanvas.height = rectH;
-      }
-    }
-
-    const w = mapCanvas.width;
-    const h = mapCanvas.height;
-    const cx = w * 0.5;
-    const cy = h * 0.5;
-    const viewX = mapFollowPlayer ? pose.x : 0;
-    const viewZ = mapFollowPlayer ? pose.z : -20;
-
-    mapCtx.clearRect(0, 0, w, h);
-    mapCtx.fillStyle = '#081018';
-    mapCtx.fillRect(0, 0, w, h);
-
-    // 1. Grounds
-    mapCtx.fillStyle = 'rgba(72, 130, 72, 0.38)';
-    for (let i = 0; i < groundData.length; i++) {
-      const poly = groundData[i].polygon;
-      mapCtx.beginPath();
-      for (let j = 0; j < poly.length; j++) {
-        const sx = cx + (poly[j][0] - viewX) * mapZoom;
-        const sy = cy + (poly[j][1] - viewZ) * mapZoom;
-        if (j === 0) mapCtx.moveTo(sx, sy);
-        else mapCtx.lineTo(sx, sy);
-      }
-      mapCtx.closePath();
-      mapCtx.fill();
-    }
-
-    // 2. Stream
-    mapCtx.strokeStyle = '#38bdf8';
-    mapCtx.lineWidth = Math.max(1.5, streamData.width * mapZoom);
-    mapCtx.lineCap = 'round';
-    mapCtx.lineJoin = 'round';
-    mapCtx.beginPath();
-    for (let i = 0; i < streamData.points.length; i++) {
-      const pt = streamData.points[i];
-      const sx = cx + (pt[0] - viewX) * mapZoom;
-      const sy = cy + (pt[1] - viewZ) * mapZoom;
-      if (i === 0) mapCtx.moveTo(sx, sy);
-      else mapCtx.lineTo(sx, sy);
-    }
-    mapCtx.stroke();
-
-    // 3. Roads
-    mapCtx.strokeStyle = '#64748b';
-    for (let i = 0; i < roadData.length; i++) {
-      const r = roadData[i];
-      mapCtx.lineWidth = Math.max(1.5, r.width * mapZoom);
-      mapCtx.beginPath();
-      for (let j = 0; j < r.points.length; j++) {
-        const pt = r.points[j];
-        const sx = cx + (pt[0] - viewX) * mapZoom;
-        const sy = cy + (pt[1] - viewZ) * mapZoom;
-        if (j === 0) mapCtx.moveTo(sx, sy);
-        else mapCtx.lineTo(sx, sy);
-      }
-      mapCtx.stroke();
-    }
-
-    // 4. Buildings
-    mapCtx.fillStyle = '#cbd5e1';
-    mapCtx.strokeStyle = '#1e293b';
-    mapCtx.lineWidth = 1;
-    for (let i = 0; i < buildingData.length; i++) {
-      const fp = buildingData[i].footprint;
-      mapCtx.beginPath();
-      for (let j = 0; j < fp.length; j++) {
-        const sx = cx + (fp[j][0] - viewX) * mapZoom;
-        const sy = cy + (fp[j][1] - viewZ) * mapZoom;
-        if (j === 0) mapCtx.moveTo(sx, sy);
-        else mapCtx.lineTo(sx, sy);
-      }
-      mapCtx.closePath();
-      mapCtx.fill();
-      mapCtx.stroke();
-    }
-
-    // 5. Labels for named buildings only
-    mapCtx.font = '11px system-ui, sans-serif';
-    mapCtx.textAlign = 'center';
-    mapCtx.textBaseline = 'middle';
-    for (let i = 0; i < namedBuildingLabels.length; i++) {
-      const nb = namedBuildingLabels[i];
-      const sx = cx + (nb.x - viewX) * mapZoom;
-      const sy = cy + (nb.z - viewZ) * mapZoom;
-      if (sx < -20 || sx > w + 20 || sy < -10 || sy > h + 10) continue;
-      mapCtx.fillStyle = 'rgba(2, 6, 23, 0.78)';
-      const tw = mapCtx.measureText(nb.label).width + 6;
-      mapCtx.fillRect(sx - tw * 0.5, sy - 7, tw, 14);
-      mapCtx.fillStyle = '#f8fafc';
-      mapCtx.fillText(nb.label, sx, sy);
-    }
-
-    // 6. Player position + heading arrow
-    const px = cx + (pose.x - viewX) * mapZoom;
-    const py = cy + (pose.z - viewZ) * mapZoom;
-    const fx = -Math.sin(pose.yaw);
-    const fz = -Math.cos(pose.yaw);
-    const rx = -fz;
-    const rz = fx;
-
-    mapCtx.fillStyle = '#f59e0b';
-    mapCtx.strokeStyle = '#0f172a';
-    mapCtx.lineWidth = 1.5;
-    mapCtx.beginPath();
-    mapCtx.moveTo(px + fx * 8, py + fz * 8);
-    mapCtx.lineTo(px - fx * 5 + rx * 4.5, py - fz * 5 + rz * 4.5);
-    mapCtx.lineTo(px - fx * 2, py - fz * 2);
-    mapCtx.lineTo(px - fx * 5 - rx * 4.5, py - fz * 5 - rz * 4.5);
-    mapCtx.closePath();
-    mapCtx.fill();
-    mapCtx.stroke();
-
-    // Update N compass arrow rotation (radians -> degrees)
-    const compassDeg = Math.round((pose.yaw * 180) / Math.PI);
-    compassArrow.style.transform = `rotate(${compassDeg}deg)`;
-  }
-
   function openApp(appId) {
-    phoneState.activeApp = appId;
+    const resolvedId = APPS.some((a) => a.id === appId) ? appId : 'home';
+    phoneState.activeApp = resolvedId;
     hideAllViews();
     syncWorldCropGuide();
 
-    if (appId === 'home') {
+    if (resolvedId === 'home') {
       appHeader.classList.add('hidden');
       appHeader.classList.remove('flex');
       homeView.classList.remove('hidden');
       return;
     }
 
-    const appMeta = APPS.find((a) => a.id === appId);
-    appTitle.textContent = appMeta ? appMeta.label : appId;
+    const appMeta = APPS.find((a) => a.id === resolvedId);
+    appTitle.textContent = appMeta ? appMeta.label : resolvedId;
     appCounter.textContent = '';
     appHeader.classList.remove('hidden');
     appHeader.classList.add('flex');
 
-    if (appId === 'camera') {
+    if (resolvedId === 'camera') {
       cameraView.classList.remove('hidden');
       cameraView.classList.add('flex');
       camLastInfo.textContent = `${photos.length} / ${MAX_PHOTOS} saved`;
-    } else if (appId === 'gallery') {
+    } else if (resolvedId === 'gallery') {
       galleryView.classList.remove('hidden');
       galleryView.classList.add('flex');
       renderGallery();
-    } else if (appId === 'map') {
-      mapView.classList.remove('hidden');
-      mapView.classList.add('flex');
-      lastMapDrawMs = 0;
-      requestAnimationFrame(() => {
-        if (getPlayerPose) drawMap(getPlayerPose());
-      });
-    } else if (appId === 'clues') {
+    } else if (resolvedId === 'clues') {
       cluesView.classList.remove('hidden');
       cluesView.classList.add('flex');
       renderClues();
-    } else if (appId === 'messages') {
+    } else if (resolvedId === 'messages') {
       messagesView.classList.remove('hidden');
       messagesView.classList.add('flex');
       renderMessages();
-    } else if (appId === 'clock') {
+    } else if (resolvedId === 'clock') {
       clockView.classList.remove('hidden');
       clockView.classList.add('flex');
       if (getClockState) renderClockView(getClockState());
-    } else if (appId === 'torch') {
+    } else if (resolvedId === 'torch') {
       torchView.classList.remove('hidden');
       torchView.classList.add('flex');
       renderTorchView();
@@ -929,7 +688,7 @@ export function createPhoneUI(parent, handlers) {
   let lastBatteryDead = null;
   let lastTorchState = null;
 
-  function update(now, clockState, pose, flState) {
+  function update(_now, clockState, _pose, flState) {
     if (!phoneState.open) return;
 
     if (clockState.timeString !== lastTimeText) {
@@ -958,11 +717,6 @@ export function createPhoneUI(parent, handlers) {
         lastBatteryDead = dead;
         lastTorchState = flState.torchOn;
         renderTorchView();
-      }
-    } else if (phoneState.activeApp === 'map') {
-      if (now - lastMapDrawMs >= 100) {
-        lastMapDrawMs = now;
-        drawMap(pose);
       }
     }
   }

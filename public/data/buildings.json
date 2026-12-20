@@ -1,0 +1,494 @@
+{
+  "buildings": [
+    {
+      "id": "hospital",
+      "name": "Hospital",
+      "kind": "hospital",
+      "floors": 7,
+      "roofType": "flat",
+      "wallColor": "#c2c7cc",
+      "roofColor": "#545e68",
+      "footprint": [
+        [92, -135],
+        [77, -43],
+        [239, -19],
+        [240, -34],
+        [118, -133]
+      ],
+      "wings": [
+        {
+          "footprint": [
+            [116, -96],
+            [112, -62],
+            [168, -54],
+            [171, -82]
+          ],
+          "floors": 5,
+          "roofType": "flat"
+        }
+      ]
+    },
+    {
+      "id": "college",
+      "name": "College",
+      "kind": "academic",
+      "floors": 5,
+      "roofType": "hipped",
+      "wallColor": "#b8a792",
+      "roofColor": "#6b4f44",
+      "footprint": [
+        [97, -273],
+        [137, -266],
+        [187, -194],
+        [196, -164],
+        [171, -162],
+        [126, -224],
+        [93, -228]
+      ],
+      "wings": [
+        {
+          "footprint": [
+            [97, -273],
+            [137, -266],
+            [141, -242],
+            [95, -248]
+          ],
+          "floors": 6,
+          "roofType": "hipped"
+        }
+      ]
+    },
+    {
+      "id": "apex_house",
+      "name": "Apex House (boys hostel)",
+      "kind": "hostel",
+      "floors": 5,
+      "roofType": "flat",
+      "wallColor": "#a87e6e",
+      "roofColor": "#574640",
+      "footprint": [
+        [-66, 175],
+        [-25, 186],
+        [-28, 200],
+        [-55, 193],
+        [-57, 198],
+        [-31, 205],
+        [-34, 218],
+        [-62, 214],
+        [-63, 218],
+        [-36, 225],
+        [-40, 238],
+        [-78, 228]
+      ],
+      "wings": [
+        {
+          "footprint": [
+            [-78, 188],
+            [-66, 191],
+            [-72, 216],
+            [-84, 213]
+          ],
+          "floors": 2,
+          "roofType": "gabled"
+        }
+      ]
+    },
+    {
+      "id": "meridien_house",
+      "name": "Meridien House (girls hostel)",
+      "kind": "hostel",
+      "floors": 5,
+      "roofType": "flat",
+      "wallColor": "#b08a7e",
+      "roofColor": "#5c4a46",
+      "footprint": [
+        [-140, 176],
+        [-102, 182],
+        [-105, 198],
+        [-126, 195],
+        [-130, 222],
+        [-144, 220]
+      ]
+    },
+    {
+      "id": "stp",
+      "name": "Water treatment plant",
+      "kind": "utility",
+      "floors": 1,
+      "roofType": "flat",
+      "wallColor": "#7b858d",
+      "roofColor": "#4c545b",
+      "footprint": [
+        [-118, 105],
+        [-120, 111],
+        [-119, 113],
+        [-121, 116],
+        [-105, 121],
+        [-104, 119],
+        [-103, 117],
+        [-91, 121],
+        [-87, 116]
+      ]
+    },
+    {
+      "id": "engineering_college",
+      "name": "Engineering College",
+      "kind": "academic",
+      "floors": 6,
+      "roofType": "flat",
+      "wallColor": "#b4a38d",
+      "roofColor": "#635449",
+      "footprint": [
+        [-143, 24],
+        [-139, 28],
+        [-165, 51],
+        [-168, 47],
+        [-172, 50],
+        [-170, 52],
+        [-190, 69],
+        [-206, 52],
+        [-186, 35],
+        [-179, 42],
+        [-175, 39],
+        [-187, 26],
+        [-161, 3],
+        [-150, 16],
+        [-145, 13],
+        [-152, 5],
+        [-131, -14],
+        [-115, 5],
+        [-136, 23],
+        [-138, 20]
+      ],
+      "wings": [
+        {
+          "footprint": [
+            [-169, 12],
+            [-158, 2],
+            [-148, 13],
+            [-159, 23]
+          ],
+          "floors": 4,
+          "roofType": "hipped"
+        }
+      ]
+    },
+    {
+      "id": "pharmacy_college_1",
+      "name": "Pharmacy College 1",
+      "kind": "academic",
+      "floors": 4,
+      "roofType": "gabled",
+      "wallColor": "#b9aa96",
+      "roofColor": "#684e43",
+      "footprint": [
+        [122, -3],
+        [109, 29],
+        [119, 35],
+        [125, 38],
+        [162, 49],
+        [172, 18]
+      ],
+      "wings": [
+        {
+          "footprint": [
+            [117, 10],
+            [112, 24],
+            [128, 30],
+            [133, 16]
+          ],
+          "floors": 4,
+          "roofType": "hipped"
+        }
+      ]
+    },
+    {
+      "id": "pharmacy_college_2",
+      "name": "Pharmacy College 2",
+      "kind": "academic",
+      "floors": 4,
+      "roofType": "gabled",
+      "wallColor": "#b5a692",
+      "roofColor": "#664d42",
+      "footprint": [
+        [228, 36],
+        [262, 42],
+        [258, 62],
+        [224, 56]
+      ]
+    },
+    {
+      "id": "dental_college",
+      "name": "Dental College",
+      "kind": "academic",
+      "floors": 3,
+      "roofType": "hipped",
+      "wallColor": "#bfb5a6",
+      "roofColor": "#645349",
+      "footprint": [
+        [-290, 98],
+        [-248, 104],
+        [-252, 122],
+        [-294, 116]
+      ]
+    },
+    {
+      "id": "nursing_college",
+      "name": "Nursing College",
+      "kind": "academic",
+      "floors": 4,
+      "roofType": "hipped",
+      "wallColor": "#d88fa2",
+      "roofColor": "#694c54",
+      "footprint": [
+        [25, -295],
+        [72, -288],
+        [68, -264],
+        [21, -271]
+      ]
+    },
+    {
+      "id": "ayurvedic_college",
+      "name": "Ayurvedic College",
+      "kind": "academic",
+      "floors": 5,
+      "roofType": "flat",
+      "wallColor": "#b3a189",
+      "roofColor": "#5c524a",
+      "footprint": [
+        [210, -214],
+        [254, -206],
+        [248, -176],
+        [204, -184]
+      ]
+    },
+    {
+      "id": "central_canteen",
+      "name": "Central Canteen",
+      "kind": "other",
+      "floors": 1,
+      "roofType": "gabled",
+      "wallColor": "#b8aa98",
+      "roofColor": "#6a5244",
+      "footprint": [
+        [182, 70],
+        [206, 74],
+        [202, 92],
+        [178, 88]
+      ]
+    },
+    {
+      "id": "pulse_cafe",
+      "name": "Pulse Cafe",
+      "kind": "other",
+      "floors": 4,
+      "roofType": "flat",
+      "wallColor": "#a89f94",
+      "roofColor": "#545b62",
+      "footprint": [
+        [44, 114],
+        [66, 118],
+        [62, 134],
+        [40, 130]
+      ]
+    },
+    {
+      "id": "house_d",
+      "name": "Hatkar House (D)",
+      "kind": "other",
+      "floors": 2,
+      "roofType": "gabled",
+      "wallColor": "#9c9488",
+      "roofColor": "#5f4c45",
+      "footprint": [
+        [66, 61],
+        [103, 72],
+        [103, 79],
+        [98, 80],
+        [95, 88],
+        [79, 85],
+        [78, 88],
+        [73, 93],
+        [59, 88]
+      ]
+    },
+    {
+      "id": "bldg_c",
+      "name": "Building C",
+      "kind": "other",
+      "floors": 2,
+      "roofType": "flat",
+      "wallColor": "#959b9e",
+      "roofColor": "#565d63",
+      "footprint": [
+        [102, 78],
+        [114, 70],
+        [127, 90],
+        [116, 97],
+        [89, 116],
+        [88, 116],
+        [87, 117],
+        [73, 98],
+        [85, 90],
+        [90, 97],
+        [107, 85],
+        [103, 79]
+      ]
+    },
+    {
+      "id": "bldg_e",
+      "name": "Building E",
+      "kind": "other",
+      "floors": 2,
+      "roofType": "gabled",
+      "wallColor": "#989e9f",
+      "roofColor": "#5b4e48",
+      "footprint": [
+        [-175, 72],
+        [-133, 79],
+        [-135, 90],
+        [-177, 83]
+      ]
+    },
+    {
+      "id": "bldg_f",
+      "name": "Building F",
+      "kind": "other",
+      "floors": 1,
+      "roofType": "hipped",
+      "wallColor": "#8f969c",
+      "roofColor": "#5a504b",
+      "footprint": [
+        [-142, 63],
+        [-129, 65],
+        [-131, 77],
+        [-144, 75]
+      ]
+    },
+    {
+      "id": "bldg_g",
+      "name": "Building G",
+      "kind": "other",
+      "floors": 2,
+      "roofType": "gabled",
+      "wallColor": "#979c9f",
+      "roofColor": "#585f66",
+      "footprint": [
+        [-300, 51],
+        [-233, 61],
+        [-235, 74],
+        [-302, 64]
+      ]
+    },
+    {
+      "id": "bldg_h",
+      "name": "Building H",
+      "kind": "other",
+      "floors": 2,
+      "roofType": "hipped",
+      "wallColor": "#949aa0",
+      "roofColor": "#5d4e47",
+      "footprint": [
+        [-137, 31],
+        [-117, 34],
+        [-122, 63],
+        [-142, 60]
+      ]
+    },
+    {
+      "id": "bldg_k",
+      "name": "Building K",
+      "kind": "other",
+      "floors": 1,
+      "roofType": "flat",
+      "wallColor": "#8b9298",
+      "roofColor": "#52585e",
+      "footprint": [
+        [88, 3],
+        [95, 18],
+        [93, 19],
+        [84, 16],
+        [83, 13],
+        [85, 5]
+      ]
+    },
+    {
+      "id": "bldg_l",
+      "name": "Building L",
+      "kind": "other",
+      "floors": 3,
+      "roofType": "flat",
+      "wallColor": "#9ea2a6",
+      "roofColor": "#565d63",
+      "footprint": [
+        [-5, -3],
+        [-3, -13],
+        [22, -27],
+        [90, -7],
+        [106, 18],
+        [103, 29],
+        [94, 26],
+        [93, 31],
+        [80, 27],
+        [80, 25],
+        [76, 24],
+        [71, 16],
+        [69, 15],
+        [66, 18],
+        [63, 18],
+        [58, 15],
+        [52, 16],
+        [51, 21],
+        [41, 18],
+        [41, 13],
+        [36, 9],
+        [35, 7],
+        [34, 5],
+        [27, 2],
+        [21, 6],
+        [17, 6],
+        [17, 7],
+        [1, 4],
+        [2, -2]
+      ]
+    },
+    {
+      "id": "bldg_m",
+      "name": "Building M",
+      "kind": "other",
+      "floors": 1,
+      "roofType": "hipped",
+      "wallColor": "#8d9499",
+      "roofColor": "#594f49",
+      "footprint": [
+        [7, -10],
+        [20, -17],
+        [20, -14],
+        [17, -5],
+        [8, -7]
+      ]
+    },
+    {
+      "id": "bldg_n",
+      "name": "Building N (Courtyard)",
+      "kind": "other",
+      "floors": 2,
+      "roofType": "flat",
+      "wallColor": "#9ba0a3",
+      "roofColor": "#565d63",
+      "footprint": [
+        [-124, -67],
+        [-72, -49],
+        [-87, -6],
+        [-108, -13],
+        [-104, -23],
+        [-97, -20],
+        [-92, -33],
+        [-98, -43],
+        [-112, -49],
+        [-115, -41],
+        [-130, -47]
+      ]
+    }
+  ]
+}

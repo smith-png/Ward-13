@@ -1,59 +1,13 @@
 import * as THREE from 'three';
+import { LOOK } from './config.js';
 
 /**
- * Tunable lighting & fog presets for Ward 13.
+ * Tunable lighting & fog presets for Ward 13 (sourced from LOOK in config.js).
  * Switching between 'day' and 'night' updates scene state in place with zero reload.
  */
-export const ENVIRONMENT_PRESETS = {
-  day: {
-    id: 'day',
-    label: 'Day',
-    bgHex: 0xa4cbe8, // Light sky-blue
-    fogDensity: 0.0018, // Gentle light haze far away
-    fogBrightness: 1.0,
-    hemiSky: 0xdff0ff,
-    hemiGround: 0x4b5c42,
-    hemiIntensity: 0.95,
-    ambientColor: 0xffffff,
-    ambientIntensity: 0.14,
-    dirColor: 0xfff3db,
-    dirIntensity: 1.7,
-    dirPosition: [160, 220, 110],
-    groundTint: 0xffffff,
-    groundsTint: 0xffffff,
-    roadTint: 0xffffff,
-    lampHeadHex: 0x3b444f,
-    lampEmissiveHex: 0x000000,
-    lampEmissiveIntensity: 0.0,
-    flashlightDefaultOn: false,
-    allowShadows: false, // No real-time shadows in day mode
-  },
-  night: {
-    id: 'night',
-    label: 'Foggy Night',
-    bgHex: 0x0d1522, // Dark blue-grey matching fog exactly (no horizon band)
-    fogDensity: 0.075,
-    fogBrightness: 1.0,
-    hemiSky: 0x162438,
-    hemiGround: 0x080c10,
-    hemiIntensity: 0.045,
-    ambientColor: 0x12191c,
-    ambientIntensity: 0.035,
-    dirColor: 0x6480b0,
-    dirIntensity: 0.045,
-    dirPosition: [42, 68, -36],
-    groundTint: 0x526056,
-    groundsTint: 0x4c5e4c,
-    roadTint: 0x585c62,
-    lampHeadHex: 0xffe0b2,
-    lampEmissiveHex: 0xffb866,
-    lampEmissiveIntensity: 0.65,
-    flashlightDefaultOn: true,
-    allowShadows: true,
-  },
-};
+export const ENVIRONMENT_PRESETS = LOOK;
 
-export function createEnvironment(scene) {
+export function createEnvironment(scene, renderer = null) {
   let mode = 'day'; // Start in DAYTIME so layout can be inspected
   let sunStrength = 1.0;
   let flashlightStrength = 1.0;
@@ -72,7 +26,7 @@ export function createEnvironment(scene) {
   const bgColor = new THREE.Color(ENVIRONMENT_PRESETS.day.bgHex);
   const baseBgColor = new THREE.Color();
   scene.background = bgColor;
-  scene.fog = new THREE.FogExp2(bgColor.getHex(), modeSettings.day.fogDensity);
+  scene.fog = new THREE.FogExp2(ENVIRONMENT_PRESETS.day.fogColor, modeSettings.day.fogDensity);
 
   const hemiLight = new THREE.HemisphereLight(
     ENVIRONMENT_PRESETS.day.hemiSky,
@@ -93,6 +47,8 @@ export function createEnvironment(scene) {
   );
   dirLight.position.set(...ENVIRONMENT_PRESETS.day.dirPosition);
   dirLight.castShadow = false;
+  dirLight.shadow.bias = -0.0005;
+  dirLight.shadow.normalBias = 0.03;
   scene.add(dirLight);
 
   let boundMaterials = null;
@@ -107,11 +63,15 @@ export function createEnvironment(scene) {
     const settings = modeSettings[mode];
 
     // Keep fog colour strictly identical to background so there is no horizon band
-    baseBgColor.setHex(preset.bgHex);
+    baseBgColor.setHex(preset.fogColor ?? preset.bgHex);
     bgColor.copy(baseBgColor).multiplyScalar(settings.fogBrightness);
     scene.background.copy(bgColor);
     scene.fog.color.copy(bgColor);
     scene.fog.density = settings.fogDensity;
+
+    if (renderer) {
+      renderer.toneMappingExposure = preset.exposure ?? 1.05;
+    }
 
     const dayMul = mode === 'day' ? sunStrength : 1.0;
     const hemiSunMul = mode === 'day' ? 0.45 + 0.55 * sunStrength : 1.0;
@@ -137,6 +97,9 @@ export function createEnvironment(scene) {
       }
       if (boundMaterials.roadMat) {
         boundMaterials.roadMat.color.setHex(preset.roadTint);
+      }
+      if (boundMaterials.footpathMat && preset.footpathTint !== undefined) {
+        boundMaterials.footpathMat.color.setHex(preset.footpathTint);
       }
       if (boundMaterials.lampHeadMat) {
         boundMaterials.lampHeadMat.color.setHex(preset.lampHeadHex);

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
+import { EYE_HEIGHT } from '../world/config.js';
 
-const EYE_HEIGHT = 1.7;
 const PLAYER_RADIUS = 0.42;
 const CAPSULE_HALF_HEIGHT = 0.48; // Total height = 2*0.48 + 2*0.42 = 1.80m
 const CAPSULE_CENTER_Y = CAPSULE_HALF_HEIGHT + PLAYER_RADIUS; // 0.90m (feet at y = 0)
-const EYE_OFFSET_FROM_CENTER = EYE_HEIGHT - CAPSULE_CENTER_Y; // 0.80m
+const EYE_OFFSET_FROM_CENTER = EYE_HEIGHT - CAPSULE_CENTER_Y; // 0.70m
 const MOVE_SPEED = 5.2;
 const GRAVITY = -18.0;
 const MAX_FALL_SPEED = -20.0;

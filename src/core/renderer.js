@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { BUDGET } from '../world/config.js';
 
-export const DPR_STEPS = [1.5, 1, 0.75, 0.5];
+export const DPR_STEPS = [1.5, 1.25, 1.0, 0.75, 0.5];
 
 export function detectSoftwareGl() {
   const probeCanvas = document.createElement('canvas');
@@ -24,10 +25,10 @@ export function createRenderer(container) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
-  // Cap pixel ratio at 1.5 by default and match an exact DPR button step
+  // Cap pixel ratio at BUDGET.maxPixelRatioMobile (1.5) and match an exact DPR button step
   const cappedDeviceDpr = isSoftwareGl
     ? 1
-    : Math.min(window.devicePixelRatio || 1, 1.5);
+    : Math.min(window.devicePixelRatio || 1, BUDGET.maxPixelRatioMobile);
   let activePixelRatio =
     DPR_STEPS.find((step) => step <= cappedDeviceDpr + 0.001) ?? 0.5;
 

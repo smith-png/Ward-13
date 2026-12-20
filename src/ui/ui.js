@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import { BUDGET } from '../world/config.js';
 
 export function createUI(container, handlers) {
   const {
     initialEnvState,
     initialClockState,
+    initialQualityState,
     initialPhoneSize = 100,
     initialLookSensitivity = 1.0,
     initialStickSize = 120,
@@ -12,6 +14,7 @@ export function createUI(container, handlers) {
     initialAutoQuality,
     initialShowLabels,
     initialVisibilityMarkers,
+    initialMinimapVisible = true,
     dprOptions,
     fastTravelTargets,
     labelTargets,
@@ -22,6 +25,7 @@ export function createUI(container, handlers) {
     onSunStrengthChange,
     onToggleShowLabels,
     onToggleVisibilityMarkers,
+    onToggleMinimap,
     onFastTravel,
     onToggleGameMode,
     onSetGameTime,
@@ -36,6 +40,7 @@ export function createUI(container, handlers) {
     onToggleShadows,
     onSelectPixelRatio,
     onToggleAutoQuality,
+    onSelectQualityMode,
     onToggleFlashlight,
     onStart,
   } = handlers;
@@ -75,6 +80,9 @@ export function createUI(container, handlers) {
   const topLeftWrap = document.createElement('div');
   topLeftWrap.className = 'flex flex-col items-start gap-2';
 
+  const gearBtnRow = document.createElement('div');
+  gearBtnRow.className = 'flex items-center gap-2';
+
   const gearBtn = document.createElement('button');
   gearBtn.type = 'button';
   gearBtn.setAttribute('data-ui-interactive', 'true');
@@ -84,6 +92,24 @@ export function createUI(container, handlers) {
     'pointer-events-auto flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-[#070b18]/65 text-slate-200 active:bg-slate-800/85';
   gearBtn.innerHTML =
     '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+  // Compact toggleable debug overlay badge (FPS, Draw Calls, Triangles) - larger font for recordings
+  let debugOverlayVisible = true;
+  const debugOverlay = document.createElement('div');
+  debugOverlay.className =
+    'pointer-events-none flex items-center gap-3 rounded-lg border border-white/25 bg-[#070b18]/85 px-3 py-1.5 font-mono text-[14px] leading-tight font-bold tabular-nums text-slate-100 shadow-lg sm:text-[15px]';
+  const ovFps = document.createElement('span');
+  ovFps.className = 'font-bold text-emerald-400';
+  ovFps.textContent = '-- FPS';
+  const ovCalls = document.createElement('span');
+  ovCalls.className = 'font-bold text-slate-200';
+  ovCalls.textContent = `DC --/${BUDGET.maxDrawCalls}`;
+  const ovTris = document.createElement('span');
+  ovTris.className = 'font-bold text-slate-200';
+  ovTris.textContent = `Tri --/${Math.round(BUDGET.maxTriangles / 1000)}k`;
+  debugOverlay.append(ovFps, ovCalls, ovTris);
+
+  gearBtnRow.append(gearBtn, debugOverlay);
 
   const debugPanel = document.createElement('div');
   debugPanel.setAttribute('data-ui-interactive', 'true');
@@ -95,22 +121,29 @@ export function createUI(container, handlers) {
     gearBtn.setAttribute('aria-expanded', String(!isHidden));
   });
 
-  topLeftWrap.append(gearBtn, debugPanel);
+  topLeftWrap.append(gearBtnRow, debugPanel);
 
-  // Top-right Day / Foggy Night toggle button
+  // Top-right Day / Foggy Night toggle button (positioned clear of the top-right minimap)
+  let minimapVisible = Boolean(initialMinimapVisible);
   const modeQuickBtn = document.createElement('button');
   modeQuickBtn.type = 'button';
   modeQuickBtn.setAttribute('data-ui-interactive', 'true');
-  modeQuickBtn.className =
-    'pointer-events-auto flex min-h-[36px] items-center rounded-lg border border-white/20 bg-[#070b18]/70 px-3 font-mono text-[11px] font-semibold text-slate-100 shadow active:bg-slate-800/85';
+
+  function syncModeQuickOffset() {
+    modeQuickBtn.style.marginRight = minimapVisible ? 'calc(22vmin + 0.65rem)' : '0px';
+  }
+  syncModeQuickOffset();
 
   topBar.append(topLeftWrap, modeQuickBtn);
 
   // --- Debug Panel Rows ---
 
-  // 1. FPS row: current + 5s average
+  // 1. FPS + Budget metrics row
   const fpsRow = document.createElement('div');
-  fpsRow.className = 'mb-2 flex items-center justify-between gap-3 border-b border-white/10 pb-1.5';
+  fpsRow.className = 'mb-2 flex flex-col gap-1 border-b border-white/10 pb-1.5';
+
+  const fpsTopLine = document.createElement('div');
+  fpsTopLine.className = 'flex items-center justify-between gap-3';
   const fpsTitle = document.createElement('span');
   fpsTitle.className = 'font-medium text-slate-300';
   fpsTitle.textContent = 'FPS';
@@ -127,7 +160,17 @@ export function createUI(container, handlers) {
   fpsAvgValue.textContent = '5s: --';
 
   fpsMetrics.append(fpsValue, fpsAvgValue);
-  fpsRow.append(fpsTitle, fpsMetrics);
+  fpsTopLine.append(fpsTitle, fpsMetrics);
+
+  const budgetLine = document.createElement('div');
+  budgetLine.className = 'flex items-center justify-between font-mono text-[10px] tabular-nums text-slate-300';
+  const panelCallsVal = document.createElement('span');
+  panelCallsVal.textContent = `Draw calls: --/${BUDGET.maxDrawCalls}`;
+  const panelTrisVal = document.createElement('span');
+  panelTrisVal.textContent = `Tris: --/${Math.round(BUDGET.maxTriangles / 1000)}k`;
+  budgetLine.append(panelCallsVal, panelTrisVal);
+
+  fpsRow.append(fpsTopLine, budgetLine);
   debugPanel.appendChild(fpsRow);
 
   // 2. Mode row inside debug panel (synced with top-right button)
@@ -182,6 +225,7 @@ export function createUI(container, handlers) {
   labelsBtn.addEventListener('click', () => {
     labelsEnabled = onToggleShowLabels();
     renderToggleBtn(labelsBtn, labelsEnabled);
+    lastLabelUpdate = 0;
     if (!labelsEnabled) {
       for (let i = 0; i < labelItems.length; i++) {
         if (labelItems[i].visible) {
@@ -415,7 +459,7 @@ export function createUI(container, handlers) {
   prLabel.textContent = 'DPR';
 
   const prButtonsWrap = document.createElement('div');
-  prButtonsWrap.className = 'flex items-center gap-1';
+  prButtonsWrap.className = 'flex flex-wrap items-center justify-end gap-1';
 
   const prButtons = new Map();
 
@@ -423,8 +467,8 @@ export function createUI(container, handlers) {
     prButtons.forEach((btn, val) => {
       const isActive = Math.abs(val - activeValue) < 0.01;
       btn.className = isActive
-        ? 'h-7 rounded border border-sky-400/70 bg-sky-500/30 px-2 font-mono text-[11px] font-semibold tabular-nums text-sky-100'
-        : 'h-7 rounded border border-white/15 bg-slate-900 px-2 font-mono text-[11px] font-medium tabular-nums text-slate-300 active:bg-slate-700';
+        ? 'h-7 rounded border border-sky-400/70 bg-sky-500/30 px-1.5 font-mono text-[10px] font-semibold tabular-nums text-sky-100'
+        : 'h-7 rounded border border-white/15 bg-slate-900 px-1.5 font-mono text-[10px] font-medium tabular-nums text-slate-300 active:bg-slate-700';
     });
   }
 
@@ -445,12 +489,12 @@ export function createUI(container, handlers) {
   prRow.append(prLabel, prButtonsWrap);
   debugPanel.appendChild(prRow);
 
-  // 10. Auto Quality row
+  // 10. Auto Quality row + Debug Overlay toggle + World Quality selector
   const autoRow = document.createElement('div');
-  autoRow.className = 'flex items-center justify-between gap-2';
+  autoRow.className = 'mb-2 flex items-center justify-between gap-2';
   const autoLabel = document.createElement('span');
   autoLabel.className = 'text-slate-300';
-  autoLabel.textContent = 'Auto Quality';
+  autoLabel.textContent = 'Auto Quality (DPR)';
 
   const autoBtn = document.createElement('button');
   autoBtn.type = 'button';
@@ -462,6 +506,83 @@ export function createUI(container, handlers) {
 
   autoRow.append(autoLabel, autoBtn);
   debugPanel.appendChild(autoRow);
+
+  const overlayToggleRow = document.createElement('div');
+  overlayToggleRow.className = 'mb-2 flex items-center justify-between gap-2';
+  const overlayLabel = document.createElement('span');
+  overlayLabel.className = 'text-slate-300';
+  overlayLabel.textContent = 'Debug overlay';
+  const overlayBtn = document.createElement('button');
+  overlayBtn.type = 'button';
+  renderToggleBtn(overlayBtn, debugOverlayVisible);
+  overlayBtn.addEventListener('click', () => {
+    debugOverlayVisible = !debugOverlayVisible;
+    debugOverlay.classList.toggle('hidden', !debugOverlayVisible);
+    debugOverlay.classList.toggle('flex', debugOverlayVisible);
+    renderToggleBtn(overlayBtn, debugOverlayVisible);
+  });
+  overlayToggleRow.append(overlayLabel, overlayBtn);
+  debugPanel.appendChild(overlayToggleRow);
+
+  const minimapToggleRow = document.createElement('div');
+  minimapToggleRow.className = 'mb-2 flex items-center justify-between gap-2';
+  const minimapLabel = document.createElement('span');
+  minimapLabel.className = 'text-slate-300';
+  minimapLabel.textContent = 'Minimap';
+  const minimapBtn = document.createElement('button');
+  minimapBtn.type = 'button';
+  renderToggleBtn(minimapBtn, minimapVisible);
+  minimapBtn.addEventListener('click', () => {
+    minimapVisible = onToggleMinimap ? Boolean(onToggleMinimap()) : !minimapVisible;
+    renderToggleBtn(minimapBtn, minimapVisible);
+    syncModeQuickOffset();
+  });
+  minimapToggleRow.append(minimapLabel, minimapBtn);
+  debugPanel.appendChild(minimapToggleRow);
+
+  const worldQualRow = document.createElement('div');
+  worldQualRow.className = 'flex items-center justify-between gap-2';
+  const worldQualLabel = document.createElement('span');
+  worldQualLabel.className = 'text-slate-300';
+  worldQualLabel.textContent = 'World density';
+  const worldQualBtnsWrap = document.createElement('div');
+  worldQualBtnsWrap.className = 'flex items-center gap-1';
+
+  const qualityOptions = [
+    { id: 'auto', label: 'Auto' },
+    { id: 'high', label: 'Hi' },
+    { id: 'medium', label: 'Med' },
+    { id: 'low', label: 'Lo' },
+  ];
+  const worldQualBtns = new Map();
+
+  function setQualityState(qState) {
+    const active = qState?.mode || 'auto';
+    worldQualBtns.forEach((btn, id) => {
+      const isActive = id === active;
+      btn.className = isActive
+        ? 'h-7 rounded border border-emerald-400/70 bg-emerald-500/25 px-1.5 font-mono text-[10px] font-semibold text-emerald-100'
+        : 'h-7 rounded border border-white/15 bg-slate-900 px-1.5 font-mono text-[10px] font-medium text-slate-300 active:bg-slate-700';
+    });
+  }
+
+  for (let i = 0; i < qualityOptions.length; i++) {
+    const opt = qualityOptions[i];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = opt.label;
+    btn.addEventListener('click', () => {
+      if (onSelectQualityMode) {
+        const next = onSelectQualityMode(opt.id);
+        setQualityState(next);
+      }
+    });
+    worldQualBtns.set(opt.id, btn);
+    worldQualBtnsWrap.appendChild(btn);
+  }
+  setQualityState(initialQualityState);
+  worldQualRow.append(worldQualLabel, worldQualBtnsWrap);
+  debugPanel.appendChild(worldQualRow);
 
   // 11. Phone & Clock section
   const phoneClockSection = document.createElement('div');
@@ -762,7 +883,7 @@ export function createUI(container, handlers) {
   let frameTimes = [];
   let frameHead = 0;
 
-  function recordFrame(now) {
+  function recordFrame(now, renderCalls = 0, renderTriangles = 0) {
     intervalFrames++;
     frameTimes.push(now);
 
@@ -787,13 +908,32 @@ export function createUI(container, handlers) {
     fpsValue.textContent = String(currentFps);
     fpsAvgValue.textContent = `5s: ${avgFps5s}`;
 
-    if (currentFps >= 30) {
+    if (currentFps >= 50) {
       fpsValue.className = 'text-sm font-semibold text-emerald-400';
-    } else if (currentFps >= 20) {
+      ovFps.className = 'font-bold text-emerald-400';
+    } else if (currentFps >= 30) {
       fpsValue.className = 'text-sm font-semibold text-amber-400';
+      ovFps.className = 'font-bold text-amber-400';
     } else {
       fpsValue.className = 'text-sm font-semibold text-rose-400';
+      ovFps.className = 'font-bold text-rose-400';
     }
+
+    const triK = Math.round(renderTriangles / 1000);
+    const maxTriK = Math.round(BUDGET.maxTriangles / 1000);
+    const callsOver = renderCalls > BUDGET.maxDrawCalls;
+    const trisOver = renderTriangles > BUDGET.maxTriangles;
+
+    ovFps.textContent = `${currentFps} FPS`;
+    ovCalls.textContent = `DC ${renderCalls}/${BUDGET.maxDrawCalls}`;
+    ovCalls.className = callsOver ? 'font-bold text-rose-400' : 'font-bold text-slate-200';
+    ovTris.textContent = `Tri ${triK}k/${maxTriK}k`;
+    ovTris.className = trisOver ? 'font-bold text-rose-400' : 'font-bold text-slate-200';
+
+    panelCallsVal.textContent = `DC: ${renderCalls}/${BUDGET.maxDrawCalls}`;
+    panelCallsVal.className = callsOver ? 'font-semibold text-rose-400' : 'text-slate-300';
+    panelTrisVal.textContent = `Tri: ${triK}k/${maxTriK}k`;
+    panelTrisVal.className = trisOver ? 'font-semibold text-rose-400' : 'text-slate-300';
 
     intervalFrames = 0;
     lastFpsSample = now;
@@ -810,55 +950,85 @@ export function createUI(container, handlers) {
     posReadout.textContent = `x: ${rx}, z: ${rz}`;
   }
 
-  function updateLabels(camera, isNight) {
+  const MAX_LABEL_DIST_SQ = 50 * 50;
+  const MAX_VISIBLE_LABELS = 6;
+  const LABEL_UPDATE_INTERVAL_MS = 100; // 10 Hz
+  let lastLabelUpdate = 0;
+  const labelScratch = labelItems.map((item) => ({
+    item,
+    distSq: -1,
+    sx: 0,
+    sy: 0,
+    show: false,
+  }));
+
+  function updateLabels(camera, _isNight, now = performance.now()) {
     if (!hasStarted || !labelsEnabled) return;
+    if (now - lastLabelUpdate < LABEL_UPDATE_INTERVAL_MS) return;
+    lastLabelUpdate = now;
 
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const maxDist = isNight ? 130 : 480;
-    const maxDistSq = maxDist * maxDist;
     camPos.copy(camera.position);
 
+    let candidateCount = 0;
     for (let i = 0; i < labelItems.length; i++) {
-      const item = labelItems[i];
-      const t = item.target;
+      const slot = labelScratch[i];
+      slot.show = false;
+      slot.distSq = -1;
+      const t = slot.item.target;
       const dx = t.x - camPos.x;
       const dz = t.z - camPos.z;
       const distSq = dx * dx + dz * dz;
-
-      if (distSq > maxDistSq) {
-        if (item.visible) {
-          item.el.style.display = 'none';
-          item.visible = false;
-        }
-        continue;
-      }
+      if (distSq > MAX_LABEL_DIST_SQ) continue;
 
       projVec.set(t.x, t.y, t.z).project(camera);
-      if (projVec.z >= 1 || projVec.z <= -1) {
-        if (item.visible) {
-          item.el.style.display = 'none';
-          item.visible = false;
-        }
-        continue;
-      }
+      if (projVec.z >= 1 || projVec.z <= -1) continue;
 
       const sx = (projVec.x * 0.5 + 0.5) * w;
       const sy = (-projVec.y * 0.5 + 0.5) * h;
+      if (sx < -60 || sx > w + 60 || sy < -30 || sy > h + 30) continue;
 
-      if (sx < -60 || sx > w + 60 || sy < -30 || sy > h + 30) {
-        if (item.visible) {
-          item.el.style.display = 'none';
-          item.visible = false;
+      slot.distSq = distSq;
+      slot.sx = sx;
+      slot.sy = sy;
+      candidateCount++;
+    }
+
+    // Pick at most MAX_VISIBLE_LABELS (6) closest in-view candidates (zero heap allocation)
+    if (candidateCount > 0) {
+      const limit = Math.min(MAX_VISIBLE_LABELS, candidateCount);
+      for (let pick = 0; pick < limit; pick++) {
+        let bestIdx = -1;
+        let bestDist = Infinity;
+        for (let i = 0; i < labelScratch.length; i++) {
+          const slot = labelScratch[i];
+          if (slot.show || slot.distSq < 0) continue;
+          if (slot.distSq < bestDist) {
+            bestDist = slot.distSq;
+            bestIdx = i;
+          }
         }
-        continue;
+        if (bestIdx >= 0) {
+          labelScratch[bestIdx].show = true;
+        }
       }
+    }
 
-      if (!item.visible) {
-        item.el.style.display = 'block';
-        item.visible = true;
+    for (let i = 0; i < labelScratch.length; i++) {
+      const slot = labelScratch[i];
+      const item = slot.item;
+      if (slot.show) {
+        if (!item.visible) {
+          item.el.style.display = 'block';
+          item.visible = true;
+        }
+        item.el.style.transform = `translate3d(${Math.round(slot.sx)}px, ${Math.round(slot.sy)}px, 0) translate(-50%, -100%)`;
+      } else if (item.visible) {
+        item.el.style.display = 'none';
+        item.visible = false;
       }
-      item.el.style.transform = `translate3d(${Math.round(sx)}px, ${Math.round(sy)}px, 0) translate(-50%, -100%)`;
+      slot.distSq = -1;
     }
   }
 
@@ -932,6 +1102,7 @@ export function createUI(container, handlers) {
   return {
     recordFrame,
     setActivePixelRatio,
+    setQualityState,
     syncEnvState,
     setPhoneOpenState,
     setPhoneFrameWidth,

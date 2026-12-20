@@ -26,10 +26,12 @@ Track every external library, font, and asset used in this project along with it
 
 | Asset | Location | Source | Licence |
 | --- | --- | --- | --- |
-| Grass ground noise texture (256px canvas) | `src/world/world.js` | Procedurally generated in code | Project original |
-| Road tarmac noise texture (256px canvas) | `src/world/world.js` | Procedurally generated in code | Project original |
+| Grass ground noise texture (256px canvas) | `src/world/ground.js` | Procedurally generated in code | Project original |
+| Road tarmac noise texture (256px canvas) | `src/world/ground.js` | Procedurally generated in code | Project original |
 | Flashlight beam gradient (16×128 canvas) | `src/player/flashlight.js` | Procedurally generated in code | Project original |
-| OSM campus buildings, grounds, roads, stream & instanced props | `src/world/world.js` + `src/world/campusData.js` | Procedurally generated Three.js geometry | Project original |
+| Data-driven buildings, roofs, recessed windows, doors & tanks | `src/world/buildings.js` + `public/data/buildings.json` | Procedurally generated Three.js geometry | Project original |
+| 4-species×2-variant stylised trees (60 m chunked InstancedMesh) | `src/world/trees.js` + `public/data/props.json` | Procedurally generated Three.js geometry | Project original |
+| Ground layers (grass, dirt, kerb, road, footpath) & instanced props | `src/world/ground.js` + `src/world/props.js` | Procedurally generated Three.js geometry | Project original |
 | Gear icon SVG | `src/ui/ui.js` | Inline Lucide-style settings gear SVG path | ISC (Lucide) |
 
 ## External 3D Models / Audio / Textures
