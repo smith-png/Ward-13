@@ -1,0 +1,1765 @@
+
+===== FILE: docs/HANDOFF.md =====
+# Ward 13: Project Handoff
+
+**Read this fully before doing anything.** It replaces the earlier planning-only handoff. Items marked **[Decided]** are settled by the project owner. **[Verified]** means it was seen working or checked. **[Assumption]** means recommended but not confirmed. **[Open]** still needs an answer.
+
+Last updated: 2026-12-20 (end of the session that built the stage 1 and stage 2 prototypes).
+
+---
+
+## 1. What this is
+
+**Ward 13** is a horror open-world exploration game set on a fog-covered, faithful replica of the DRGMC college campus (Dr. Rajendra Gode Medical College & Hospital, Amravati) at night. It is a web 3D game (Three.js) packaged as an **Android APK**, shared **with friends only** (not on the Play Store). An unseen presence hunts the player; it is never fully visible and is shown through sound, flickering light and the world changing.
+
+## 2. Working arrangement [Decided]
+
+- **Smit (owner)** is the artist: imagines, tests on devices, pastes prompts.
+- **Claude (planner)** is the brain: plans, organises, writes the AI Studio prompts, guides setup and deploy.
+- **Google AI Studio** is the builder: it writes the code from prompts, and syncs to GitHub.
+- **Two friends** only take tasks delegated by the owner.
+- The owner has **no prior coding background** and works from phone/tablet. Explain steps simply and give exact tap-by-tap instructions.
+- **Budget: free only.** Do not suggest paid tools, paid domains or paid assets.
+- Prompts for AI Studio are written as **one larger batch per round**, not many tiny fixes. Every prompt ends with: "list every file you changed and anything you were unsure about." When asking AI Studio to clean up code, say to remove redundant code **only if it is sure** it is redundant.
+
+## 3. Settled design decisions [Decided]
+
+**Setting and tone**
+- Real campus, layout faithful to reality (built from a satellite screenshot and photos the owner supplies).
+- Dense fog everywhere; fog is also the main performance tool.
+- Mostly dread, with rare well-earned jump scares. Dark stylised low-poly look. No near-realistic graphics.
+- Sound from free CC0 libraries. Title font IM Fell English SC, UI font Special Elite (bundled locally via `@fontsource`, not loaded from Google).
+- Content rules: story, clues and Easter eggs are fictional and tied to places and objects. **No real people's names or real incidents.** Scares stay fun for a friend group: no gore, nothing mocking real people.
+
+**Two modes in one world**
+
+| | Free roam | Story mode |
+|---|---|---|
+| Objectives/timer | None | Yes, night timer |
+| Presence | Active but less often and unpredictable | More aggressive |
+| If caught | Wake at a safe spot, no penalty | Lose progress items |
+| Reward | Hidden Easter eggs at locations | Clues, tasks, ending |
+
+- Story mode has a day/night cycle (day calm, night horror), is endless with rising difficulty.
+- Player tools: flashlight with limited battery, phone camera (photograph clues), map/compass.
+- Story tasks: collect items and keys, restore generators and lights (light pushes fog and the presence back), unlock gates and doors, repair hospital equipment, find clues revealing a hidden mystery with an ending, survive until dawn.
+
+## 4. Tech stack (verified from the repo on 2026-12-20)
+
+- **Three.js 0.174**, plain JavaScript modules in `src/`, built with **Vite 8**. React and Tailwind are installed (AI Studio default template) but the game itself does not use React.
+- **Capacitor 9** (`@capacitor/core`, `@capacitor/android`, `@capacitor/cli`). `capacitor.config.ts`: appId `com.ward13.game`, appName `Ward 13`, webDir `dist`. Vite `base` is `./`.
+- Fonts: `@fontsource/im-fell-english-sc`, `@fontsource/special-elite`.
+- Package manager in the repo: **bun** (`bun.lock`). Cloudflare builds with bun.
+- Current source files: `src/main.js` (renderer, loop, quality), `src/world.js`, `src/player.js`, `src/flashlight.js`, `src/ui.js` (HUD, debug panel, title screen), `src/index.css`.
+- Unused extras from the AI Studio template: `express`, `@google/genai`, `dotenv`, etc. The package is still named `react-example`. [Open] Clean up only if sure it is safe.
+- No Gemini API key is needed by the game.
+
+## 5. Repository, hosting, builds
+
+- **GitHub:** `smit-png/Ward-13`, branch `main`. Currently **public** (made public so the planner could read it; can be set back to private).
+- **AI Studio** project is titled "Night Fog & Flashlight Benchmark" and syncs to `main` through its GitHub button (commit messages look like `feat(mobile): ...`).
+- **Cloudflare Workers Builds** (Workers & Pages, Worker name `play`) deploys from `main` on every push using the auto-detected settings (bun build, `npx wrangler deploy`). There is no wrangler config file in the repo. Live site: **play.ward13.workers.dev** (account workers.dev subdomain was changed to `ward13`). [Verified: build passes]
+- **APK build:** `.github/workflows/build-apk.yml`, created by hand on GitHub (AI Studio does not manage it, so **check it still exists after every sync**). It runs on every push to `main` and manually via Actions > Build APK > Run workflow. Steps: Node **24** (Capacitor 9 requires Node 24+), Java 21, `npm install --legacy-peer-deps`, `npm run build`, `npx cap add android` if missing, force landscape orientation with a `sed` edit to `AndroidManifest.xml`, `npx cap sync android`, `./gradlew assembleDebug`, upload `app-debug.apk` as artifact `ward13-apk`. [Verified: run passes in about 1 minute]
+- **Why `--legacy-peer-deps`:** plain `npm install` fails with an ERESOLVE conflict (repo pins `esbuild ^0.25`, Vite 8 wants 0.27 or 0.28). Reproduced locally. Bun does not have this problem. Do not switch the workflow back to plain `npm install` without fixing the pins.
+- **Getting the APK:** Actions tab > latest Build APK run > Artifacts > `ward13-apk` > unzip > install `app-debug.apk` (allow unknown sources).
+- The `android/` folder is **not** committed; CI generates it every build. It is a debug-signed APK, fine for sideloading to friends.
+
+## 6. Test results so far
+
+| Test | Result |
+|---|---|
+| Stage 1 benchmark in AI Studio preview on OnePlus Pad 2 (8 GB) | About 46-76 FPS depending on view; worst case 39 FPS staring at a large lit wall at DPR 1.5 |
+| Same scene on `workers.dev` on the tablet | 72-76 FPS live, about 87-112 averaged |
+| APK on owner's phone (120 Hz display) | Constant 60 FPS. [Open] Unknown whether this is a graphics limit or a cap: owner was asked to test DPR 0.5, Chrome vs APK, and refresh-rate/battery-saver settings |
+| Friends' tablets | Not yet tested. Owner chose not to wait for them [Decided]. Collect FPS/model/heat reports later |
+
+Weakest device target is not yet known. Keep Auto Quality (drops DPR when FPS stays under 30 for 3 s) and the debug panel (gear button, top-left) in every build.
+
+## 7. Build order and status
+
+| Stage | Goal | Status |
+|---|---|---|
+| 0 | Planning and design decisions | Done |
+| 1 | Fog + flashlight performance scene | **Done** (tablet and phone) |
+| 2 | Package as APK via cloud build | **Done** (APK works on phone) |
+| 3 | Real campus layout | **In progress** (layout from OSM data, 16 buildings, day + foggy night switch) |
+| 4 | Day/night cycle, camera tool, map/compass, battery pickups | **Phone v1 in progress** |
+| 5 | Tasks: generators, gates, hospital repairs, collectibles | Not started |
+| 6 | The presence: behaviour, scares, caught logic, free-roam vs story rules | Not started |
+| 7 | Story, clues, Easter eggs, audio pass | Not started |
+
+**Last prompt issued to AI Studio (status unknown, verify in the repo before assuming):** a restructure batch that (1) moves code into `src/core`, `src/world`, `src/player`, `src/ui`; (2) makes the world data-driven via `src/world/campusData.js` (buildings, lamps, trees, paths, placeholder zones); (3) replaces hand-made collision with **Rapier** (`@dimforge/rapier3d-compat`, kinematic character controller, colliders generated from the buildings list); (4) adds a GLB-model placement helper with box fallback; (5) retunes fog (default 0.075, fog colour equals background, no horizon band, darker bases); (6) sets the page title to "Ward 13"; (7) creates `docs/ASSETS.md`. If `src/world/campusData.js` does not exist, that batch has not been applied yet.
+
+## 8. Open items
+
+- **Campus input from owner [Open]:** a top-down satellite screenshot (north up) plus a ruler screenshot for scale, 1-2 photos of each main building (hospital, hostel, academic block, canteen, main gate, other landmarks), and the names the students use for each. Needed before stage 3.
+- **Easter egg ideas [Open]:** owner will supply locations with inside jokes, odd corners, legends (places and objects only).
+- **Team split and PR workflow [Open]:** `CONTRIBUTING.md` and `AGENTS.md` were drafted but are **not yet in the repo**. Friends currently only take delegated tasks, so a light workflow is enough.
+- **Phone FPS cap [Open]:** see section 6.
+- **Repo visibility:** public for now; can be set back to private.
+- Ground and flashlight are visible but the scene is still primitive boxes. Buildings are placeholders until stage 3.
+
+## 9. Free libraries and assets chosen (all free; record each in `docs/ASSETS.md`)
+
+**Use now**
+- **Rapier** (`@dimforge/rapier3d-compat`): player collision and movement. Its kinematic character controller slides along obstacles, handles slopes and climbs small steps. Compat build bundles the WASM inside the JS. [Assumption: works in Vite and the APK; untested]
+- **Three.js `GLTFLoader`**: placing GLB models.
+- **`nipplejs` (`0.10.2`, MIT)**: dynamic left-half touch joystick for mobile movement.
+
+**Use later, when the feature arrives**
+- `recast-navigation-js` (`recast-navigation` + `@recast-navigation/three`): navmesh and crowd pathfinding for the presence (stage 6).
+- `howler.js` or Three `PositionalAudio`: sound (stage 7).
+- `postprocessing` (pmndrs): vignette or film grain, only if performance allows.
+- PS1-style look, optional: `playshader-one` (Three.js shader) or the vertex-snapping approach from open-source Three.js PS1 games. Costs performance; test first.
+
+**Models (CC0, no credit required)**
+- Kenney: Graveyard Kit, City Kit (Roads, Commercial, Suburban, Industrial), Retro Medieval Kit.
+- Kay Lousberg: KayKit Halloween Bits.
+- Quaternius: LowPoly Bundle (250+ models), Buildings, Furniture, Universal Animation Library, Fantasy Props MegaKit. Rigged characters and animations are already available from an earlier project.
+
+**Textures and sky:** Poly Haven (CC0 textures, HDRIs, models). Use 1K textures on phones.
+
+**Sound (verify each pack's licence page before using):** liminal-space-dev "53 Free Horror SFX" (CC0), duxmusic "Silent Horror Bundle" (CC0), Phlegmlee "Horror Sound Pack" (CC0). Freesound filtered to CC0 is another source. Some other itch.io packs are paid or use other licences.
+
+**Open-source reference games to study (check licence before copying code):** georgewaraw/seiri (PS1-style horror FPS), R3DHULK/shadow-corridor (flashlight, battery, sanity), Fabio-Moraes/game-fps-joystick (mobile joystick, Three.js + Vite). One horror game found says "all rights reserved": inspiration only.
+
+Mixamo is **not** CC0. Check its licence before any use in a shared APK.
+
+## 10. Performance rules for every change
+
+- Target Android phones and tablets. Keep draw calls, shadows and texture sizes low; fog distance is a performance tool.
+- Real-time shadows only from the flashlight, and only if it holds up on the weakest tested device. Use instancing for repeated props. Merge static geometry where possible. Cap DPR at 1.5.
+- Keep the debug panel and Auto Quality.
+- Never remove an existing feature to fix a bug without saying so.
+
+## 11. What the next agent should do first
+
+1. Read this file and `AGENTS.md`. Confirm with the owner that nothing has changed.
+2. Check the repo state: does `src/world/campusData.js` exist (restructure batch applied)? Does `.github/workflows/build-apk.yml` still exist? Do both the Cloudflare check and Build APK check pass on the latest commit?
+3. If the restructure batch is applied, have the owner test the new APK for collision feel (walls should not stick or let the player clip through).
+4. Ask the owner for the campus screenshot, ruler screenshot, photos and building names. Do not invent a campus layout.
+5. For stage 3, turn the screenshot into coordinates in `campusData.js`, then replace boxes with GLB models from the free kits, one building per round.
+6. Record decisions and problems in the session log below.
+
+## 12. Session log (append new entries at the bottom)
+
+- **2026-12-20:** Stage 0 decisions finalised. Stage 1 fog + flashlight scene built in AI Studio and tested on tablet. Pushed to GitHub (`smit-png/Ward-13`), deployed on Cloudflare Workers (`play.ward13.workers.dev`). Game named **Ward 13**. Capacitor added, horror fonts and title screen added. APK workflow written by hand; first run exposed two bugs (npm peer-dependency error and Capacitor 9 needing Node 24), both fixed. APK installed and ran on owner's phone at 60 FPS. Restructure + Rapier batch issued, status unverified. Next: campus map and photos from the owner.
+- **2026-12-20 (Stage 3 + Stage 4 Phone v1):** Replaced placeholder world with the OSM DRGMC campus (`src/world/campusData.js`, `src/world/environment.js`, `src/world/world.js`), added Day / Foggy Night switch, labels, fast travel, position copy, visibility markers, and instanced props. Added Phone v1 (`src/ui/phone.js`), game clock (`src/core/gameClock.js`), shared glow/signal state (`src/player/phoneState.js`), placeholder clues (`src/data/clues.js`), placeholder messages (`src/data/messages.js`), `signalSpots: []` in `src/world/campusData.js`, emergency torch mode in `src/player/flashlight.js`, and Phone/Clock controls in `src/ui/ui.js`.
+- **2026-12-20 (Phone v1 layout & proportions fix):** Rebuilt `src/ui/phone.js`, `src/index.css`, `src/ui/ui.js`, and `src/main.js` photo capture to render a bottom-right 9:19.5 smartphone (capped at 40% screen width, sliding up/down, 3% bezel, 12%/9% corner radii, side buttons, top-edge magnify toggle, punch-hole camera, sans-serif >=11px UI, 4-column SVG home grid, top-left back arrow, bottom home-gesture pill, portrait 3:4 camera crop 360x480 + gallery thumbnails, full-area portrait map canvas, persistent 60%-100% Phone size slider, and icon-only HUD phone toggle).
+- **2026-12-20 (Touch controls + nipplejs):** Replaced the hand-made static joystick in `src/ui/ui.js` with `nipplejs@0.10.2` (MIT) in `src/core/input.js` (`mode: 'dynamic'` on left half, pointerId-tracked right-half touch look, radial dead-zone scaling, focus/orientation/cancel resets, zero per-frame object allocations). Added persisted `Look sensitivity`, `Move stick size`, and `Stick dead zone` debug sliders.
+- **2026-12-20 (World-building foundation upgrade):** Added `src/world/config.js` (`EYE_HEIGHT = 1.6`, `FLOOR_HEIGHT = 3.0`, `PALETTE`, `LOOK`, `BUDGET`, `QUALITY_PRESETS`), `src/world/dataLoader.js` (`public/data/buildings.json`, `public/data/props.json`, optional `public/data/campus.geojson`), `src/world/buildings.js` (per-building merged walls, wings, plinths, floor bands, flat/gabled/hipped roofs, instanced recessed windows, doors, roof tanks), `src/world/trees.js` (4 species × 2 variants, 60 m chunked streaming within 2 chunks / dispose > 3 chunks), `src/world/ground.js` (staggered Y layers: grass, dirt, kerb, road, footpath, stream), `src/world/props.js` (rule-placed instanced props + off-by-default lamp story lights), `src/world/README.md`, and toggleable debug overlay (FPS, draw calls, triangles) + world density quality selector in `src/ui/ui.js`.
+- **2026-12-20 (Building floor counts & Nursing College colour):** Updated `public/data/buildings.json` with exact floor counts (`college` 5, `hospital` 7, `central_canteen` 1, `pulse_cafe` 4, `apex_house` 5, `meridien_house` 5, `engineering_college` 6, `dental_college` 3, `nursing_college` 4, `ayurvedic_college` 5, `pharmacy_college_1` 4, `pharmacy_college_2` 4) and set `nursing_college` wall colour to pink (`#d88fa2`) in `public/data/buildings.json` and `src/world/config.js`.
+- **2026-12-20 (Z-fighting & frame-drop fixes):** Rebuilt building windows (0.06 m dark glass / 0.09 m frame), doors, mitered plinths/bands/parapets (>= 0.05 m protrusion) and wing offsets in `src/world/buildings.js` with zero coplanar quads and `polygonOffset (-1, -1)` on window & trim materials; separated ground layers by >= 0.03 m each in `src/world/ground.js`; set camera `near = 0.3`, `far = 400`, flashlight `shadow.normalBias = 0.03`, pre-compiled scene with `renderer.compile(scene, camera)`, stopped shader recompiles on Day/Night switches, turned labels OFF by default (50 m / max 6 / 10 Hz when enabled), enlarged debug overlay font, and updated Auto Quality to step down DPR by 0.25 then world density when FPS < 50 for 2 s.
+- **2026-12-20 (Circular minimap, phone redesign, phone block page):** Added top-right 2D canvas circular minimap (`src/ui/minimap.js`, `22vmin`, ~120 m radius, offscreen static layer pre-rendered once and rotated with player heading + `"N"` marker at 15 Hz, plus debug `Minimap` toggle in `src/ui/ui.js`). Redesigned `src/ui/phone.js` & `src/index.css` to a clean dark Android 9:14 frame (max 62% screen height), 3×3 grid with ~64 px icons (`Camera`, `Gallery`, `Clues`, `Messages`, `Clock`, `Torch` + 3 empty slots), removing the `Map` app, cracked screen overlay, scanlines, and glitch effects. Split `src/main.js` into a lightweight boot gate (`src/phoneBlock.js` + lazy `src/game.js`) so phones (`touch` + short screen `< 600` CSS px) and `/mob` show the horror block page (`Ward 13` + `"Best played on a tablet or desktop."`, fog backdrop + `./images/ward13-screenshot.jpg` when present) without downloading Three.js or Rapier (`?play=1` skips and saves bypass in `sessionStorage`).
+- **2026-12-20 (Minimap refinement):** Sized minimap to `clamp(110px, 14vmin, 150px)` at top right with DPR-matched canvas scaling (`width/height = CSS * DPR`), seam-free ground/building fill+stroke polygons (ground → roads/footpaths → buildings), smooth circular clip with a 4 px cold metallic layered bezel + inner shadow + rotating `"N"` ring notch + player heading view cone, and 15 Hz upright non-overlapping building labels (up to 5 nearest within radius, edge-faded, `Minimap labels` toggle in `src/ui/ui.js`).
+- **2026-12-20 (Standalone FX assets & `/fx` test page):** Added `src/fx/OrbFX.js` (GPU-morphed particle swarm across `swirl`/`bloom`/`disc`/`dissolve` with 3 quality tiers 800/1500/2500, curved filament `LineSegments`, additive glow sprite, fog influence control, distance pause helper, `<= 3` draw calls), `src/fx/ScopeFX.js` (procedural vintage benchtop CRT oscilloscope with merged body + separate `ScopeScreen` mesh, 256/512 `CanvasTexture` XY vector display with phosphor persistence, 4 morphing patterns `snowflake`/`tiled`/`figure`/`waves`, noise distortion, power/distance gating, `onHum` hook, `<= 3` draw calls), and `src/fx/fxTest.js` routed at `/fx` (plus `#/fx` / `?fx=1` fallback) in `src/main.js` with `OrbitControls` and live controls/telemetry. Existing gameplay, world, fog, flashlight, phone, and minimap were left untouched.
+- **2026-12-21 (Data-driven world foundation, chunk streaming, LOD, cached GLB loader & stats overlay):** Consolidated all 23 buildings, 248 trees, and 239 props (each with `id`, `type`, `position`, `rotation`, `scale`, `floors`, `chunkId`) plus 16 named campus chunks into `public/data/world.json` loaded by `src/world/dataLoader.js` (synthesizing rotated rectangular footprints automatically when new buildings omit `footprint`). Added `src/world/assetLoader.js` (`GLTFLoader` + offline `DRACOLoader` in `public/libs/draco/` + `MeshoptDecoder`, in-memory model caching/prefetch, and placeholder box fallback when a GLB in `public/assets/models/` is missing), replacing `src/world/buildingModels.js`. Added `src/world/chunkManager.js` with look-ahead background loading (1 chunk/frame beyond 48 m), 2-tier LOD (`LOD 0` merged buildings + trims + instanced details vs `LOD 1` merged low-poly building silhouettes), per-chunk static merging & `InstancedMesh` batches with `boundingBox`/`boundingSphere` frustum culling, and clean disposal of far chunks while retaining upfront Rapier colliders. Extended `src/ui/ui.js` stats overlay and debug panel (`src/game.js`) to display active chunks (`Chk active/total`) alongside FPS, draw calls, and triangles. Verified phone UI (no map, 3×3 clean dark Android grid) and `/mob` horror landing page (`./images/ward13-screenshot.jpg` in `public/images/`) remain intact.
+
+===== FILE: src/core/renderer.js =====
+import * as THREE from 'three';
+import { BUDGET } from '../world/config.js';
+
+export const DPR_STEPS = [1.5, 1.25, 1.0, 0.75, 0.5];
+
+export function detectSoftwareGl() {
+  const probeCanvas = document.createElement('canvas');
+  const gl = probeCanvas.getContext('webgl2');
+  if (!gl) return true;
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+  const gpu = String(gl.getParameter(param));
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+}
+
+export function createRenderer(container) {
+  const isSoftwareGl = detectSoftwareGl();
+
+  const renderer = new THREE.WebGLRenderer({
+    antialias: !isSoftwareGl,
+    powerPreference: 'high-performance',
+  });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
+  // Cap pixel ratio at BUDGET.maxPixelRatioMobile (1.5) and match an exact DPR button step
+  const cappedDeviceDpr = isSoftwareGl
+    ? 1
+    : Math.min(window.devicePixelRatio || 1, BUDGET.maxPixelRatioMobile);
+  let activePixelRatio =
+    DPR_STEPS.find((step) => step <= cappedDeviceDpr + 0.001) ?? 0.5;
+
+  renderer.setPixelRatio(activePixelRatio);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  // No real-time shadows from flashlight initially
+  renderer.shadowMap.enabled = false;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.domElement.style.touchAction = 'none';
+
+  container.appendChild(renderer.domElement);
+
+  function setPixelRatioStep(dpr) {
+    activePixelRatio = dpr;
+    renderer.setPixelRatio(activePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  function getPixelRatioStep() {
+    return activePixelRatio;
+  }
+
+  function resize(camera) {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(activePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  return {
+    renderer,
+    isSoftwareGl,
+    setPixelRatioStep,
+    getPixelRatioStep,
+    resize,
+  };
+}
+
+===== FILE: src/world/environment.js =====
+import * as THREE from 'three';
+import { LOOK } from './config.js';
+
+/**
+ * Tunable lighting & fog presets for Ward 13 (sourced from LOOK in config.js).
+ * Switching between 'day' and 'night' updates scene state in place with zero reload.
+ */
+export const ENVIRONMENT_PRESETS = LOOK;
+
+export function createEnvironment(scene, renderer = null) {
+  let mode = 'day'; // Start in DAYTIME so layout can be inspected
+  let sunStrength = 1.0;
+  let flashlightStrength = 1.0;
+
+  const modeSettings = {
+    day: {
+      fogDensity: ENVIRONMENT_PRESETS.day.fogDensity,
+      fogBrightness: ENVIRONMENT_PRESETS.day.fogBrightness,
+    },
+    night: {
+      fogDensity: ENVIRONMENT_PRESETS.night.fogDensity,
+      fogBrightness: ENVIRONMENT_PRESETS.night.fogBrightness,
+    },
+  };
+
+  const bgColor = new THREE.Color(ENVIRONMENT_PRESETS.day.bgHex);
+  const baseBgColor = new THREE.Color();
+  scene.background = bgColor;
+  scene.fog = new THREE.FogExp2(ENVIRONMENT_PRESETS.day.fogColor, modeSettings.day.fogDensity);
+
+  const hemiLight = new THREE.HemisphereLight(
+    ENVIRONMENT_PRESETS.day.hemiSky,
+    ENVIRONMENT_PRESETS.day.hemiGround,
+    ENVIRONMENT_PRESETS.day.hemiIntensity,
+  );
+  scene.add(hemiLight);
+
+  const ambientLight = new THREE.AmbientLight(
+    ENVIRONMENT_PRESETS.day.ambientColor,
+    ENVIRONMENT_PRESETS.day.ambientIntensity,
+  );
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(
+    ENVIRONMENT_PRESETS.day.dirColor,
+    ENVIRONMENT_PRESETS.day.dirIntensity,
+  );
+  dirLight.position.set(...ENVIRONMENT_PRESETS.day.dirPosition);
+  dirLight.castShadow = false;
+  dirLight.shadow.bias = -0.0005;
+  dirLight.shadow.normalBias = 0.03;
+  scene.add(dirLight);
+
+  let boundMaterials = null;
+
+  function bindMaterials(materials) {
+    boundMaterials = materials;
+    apply();
+  }
+
+  function apply() {
+    const preset = ENVIRONMENT_PRESETS[mode];
+    const settings = modeSettings[mode];
+
+    // Keep fog colour strictly identical to background so there is no horizon band
+    baseBgColor.setHex(preset.fogColor ?? preset.bgHex);
+    bgColor.copy(baseBgColor).multiplyScalar(settings.fogBrightness);
+    scene.background.copy(bgColor);
+    scene.fog.color.copy(bgColor);
+    scene.fog.density = settings.fogDensity;
+
+    if (renderer) {
+      renderer.toneMappingExposure = preset.exposure ?? 1.05;
+    }
+
+    const dayMul = mode === 'day' ? sunStrength : 1.0;
+    const hemiSunMul = mode === 'day' ? 0.45 + 0.55 * sunStrength : 1.0;
+
+    hemiLight.color.setHex(preset.hemiSky);
+    hemiLight.groundColor.setHex(preset.hemiGround);
+    hemiLight.intensity = preset.hemiIntensity * hemiSunMul;
+
+    ambientLight.color.setHex(preset.ambientColor);
+    ambientLight.intensity = preset.ambientIntensity * (mode === 'day' ? 0.6 + 0.4 * sunStrength : 1.0);
+
+    dirLight.color.setHex(preset.dirColor);
+    dirLight.intensity = preset.dirIntensity * dayMul;
+    dirLight.position.set(...preset.dirPosition);
+    dirLight.castShadow = false;
+
+    if (boundMaterials) {
+      if (boundMaterials.groundMat) {
+        boundMaterials.groundMat.color.setHex(preset.groundTint);
+      }
+      if (boundMaterials.groundsMat) {
+        boundMaterials.groundsMat.color.setHex(preset.groundsTint);
+      }
+      if (boundMaterials.roadMat) {
+        boundMaterials.roadMat.color.setHex(preset.roadTint);
+      }
+      if (boundMaterials.footpathMat && preset.footpathTint !== undefined) {
+        boundMaterials.footpathMat.color.setHex(preset.footpathTint);
+      }
+      if (boundMaterials.lampHeadMat) {
+        boundMaterials.lampHeadMat.color.setHex(preset.lampHeadHex);
+        boundMaterials.lampHeadMat.emissive.setHex(preset.lampEmissiveHex);
+        boundMaterials.lampHeadMat.emissiveIntensity = preset.lampEmissiveIntensity;
+      }
+    }
+  }
+
+  function setMode(nextMode) {
+    if (nextMode !== 'day' && nextMode !== 'night') return mode;
+    mode = nextMode;
+    apply();
+    return mode;
+  }
+
+  function toggleMode() {
+    return setMode(mode === 'day' ? 'night' : 'day');
+  }
+
+  function setFogDensity(nextDensity) {
+    const clamped = THREE.MathUtils.clamp(Number(nextDensity) || 0, 0, 0.25);
+    modeSettings[mode].fogDensity = Number(clamped.toFixed(4));
+    apply();
+    return modeSettings[mode].fogDensity;
+  }
+
+  function setFogBrightness(nextBrightness) {
+    const clamped = THREE.MathUtils.clamp(Number(nextBrightness) || 1, 0.15, 2.0);
+    modeSettings[mode].fogBrightness = Number(clamped.toFixed(2));
+    apply();
+    return modeSettings[mode].fogBrightness;
+  }
+
+  function setSunStrength(nextStrength) {
+    sunStrength = Number(THREE.MathUtils.clamp(Number(nextStrength) ?? 1, 0, 3.0).toFixed(2));
+    apply();
+    return sunStrength;
+  }
+
+  function setFlashlightStrength(nextStrength) {
+    flashlightStrength = Number(
+      THREE.MathUtils.clamp(Number(nextStrength) ?? 1, 0.2, 2.5).toFixed(2),
+    );
+    return flashlightStrength;
+  }
+
+  function getState() {
+    const preset = ENVIRONMENT_PRESETS[mode];
+    const settings = modeSettings[mode];
+    return {
+      mode,
+      label: preset.label,
+      isNight: mode === 'night',
+      fogDensity: settings.fogDensity,
+      fogBrightness: settings.fogBrightness,
+      sunStrength,
+      flashlightStrength,
+      flashlightDefaultOn: preset.flashlightDefaultOn,
+      allowShadows: preset.allowShadows,
+    };
+  }
+
+  apply();
+
+  return {
+    bindMaterials,
+    setMode,
+    toggleMode,
+    setFogDensity,
+    setFogBrightness,
+    setSunStrength,
+    setFlashlightStrength,
+    getState,
+    apply,
+  };
+}
+
+===== FILE: src/player/flashlight.js =====
+import * as THREE from 'three';
+import { phoneState, syncPhoneGlow } from './phoneState.js';
+
+const DEFAULT_BATTERY_SECONDS = 180; // 3 minutes full to empty
+const BASE_INTENSITY = 82;
+const LIGHT_DISTANCE = 54;
+const SPOT_ANGLE = Math.PI / 5.4;
+const SPOT_PENUMBRA = 0.85;
+const BEAM_LENGTH = 15;
+const BEAM_BASE_OPACITY = 0.16;
+
+// Weak emergency phone torch settings (active ONLY when flashlight battery is 0)
+const TORCH_INTENSITY = BASE_INTENSITY * 0.25;
+const TORCH_DISTANCE = 6.2;
+const TORCH_ANGLE = Math.PI / 6.2;
+const TORCH_PENUMBRA = 0.72;
+const TORCH_DECAY = 2.0;
+
+function createBeamTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 16;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+
+  // v=1 (top) = near lens, v=0 (bottom) = far end fading smoothly into fog
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0.0, 'rgba(255, 244, 220, 0.5)');
+  grad.addColorStop(0.25, 'rgba(255, 244, 220, 0.26)');
+  grad.addColorStop(0.68, 'rgba(255, 244, 220, 0.08)');
+  grad.addColorStop(0.95, 'rgba(255, 244, 220, 0.0)');
+  grad.addColorStop(1.0, 'rgba(255, 244, 220, 0.0)');
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+export function createFlashlight(camera, initialOn = false) {
+  let isOn = Boolean(initialOn);
+  let battery = 1.0; // 0..1
+  let batteryDuration = DEFAULT_BATTERY_SECONDS;
+  let strength = 1.0;
+  let shadowsDesired = false;
+  let torchOn = false;
+
+  // Low-battery random flicker state (< 20%)
+  let flickerTimer = 0;
+  let flickerLevel = 1.0;
+
+  const spotLight = new THREE.SpotLight(
+    0xfff2dc,
+    BASE_INTENSITY,
+    LIGHT_DISTANCE,
+    SPOT_ANGLE,
+    SPOT_PENUMBRA,
+    1.6,
+  );
+  spotLight.position.set(0.16, -0.14, -0.12);
+  spotLight.castShadow = false; // No real-time shadows initially
+  spotLight.shadow.mapSize.set(512, 512);
+  spotLight.shadow.camera.near = 0.4;
+  spotLight.shadow.camera.far = 52;
+  spotLight.shadow.bias = -0.0005;
+  spotLight.shadow.normalBias = 0.03;
+
+  spotLight.target.position.set(0, -0.04, -14);
+  camera.add(spotLight);
+  camera.add(spotLight.target);
+
+  // Cheap transparent additive cone mesh in front of camera for visible fog beam
+  const coneRadius = Math.tan(SPOT_ANGLE * 0.72) * BEAM_LENGTH;
+  const coneGeo = new THREE.ConeGeometry(coneRadius, BEAM_LENGTH, 18, 1, true);
+  coneGeo.translate(0, -BEAM_LENGTH * 0.5, 0);
+  coneGeo.rotateX(Math.PI / 2);
+
+  const beamTexture = createBeamTexture();
+  const coneMat = new THREE.MeshBasicMaterial({
+    color: 0xfff2dc,
+    map: beamTexture,
+    transparent: true,
+    opacity: BEAM_BASE_OPACITY,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    fog: false,
+  });
+
+  const coneMesh = new THREE.Mesh(coneGeo, coneMat);
+  coneMesh.position.copy(spotLight.position);
+  coneMesh.lookAt(spotLight.target.position);
+  coneMesh.frustumCulled = false;
+  camera.add(coneMesh);
+
+  function applyFlashlightIntensity(mul = 1.0) {
+    spotLight.intensity = BASE_INTENSITY * strength * mul;
+    coneMat.opacity = BEAM_BASE_OPACITY * (0.55 + 0.45 * strength) * mul;
+  }
+
+  function syncVisibility() {
+    if (battery > 0 && torchOn) {
+      torchOn = false;
+    }
+    phoneState.torchOn = torchOn && battery <= 0;
+    syncPhoneGlow();
+
+    const flashlightActive = isOn && battery > 0;
+    const torchActive = !flashlightActive && battery <= 0 && torchOn;
+
+    if (flashlightActive) {
+      spotLight.color.setHex(0xfff2dc);
+      spotLight.distance = LIGHT_DISTANCE;
+      spotLight.angle = SPOT_ANGLE;
+      spotLight.penumbra = SPOT_PENUMBRA;
+      spotLight.decay = 1.6;
+      spotLight.castShadow = shadowsDesired;
+      spotLight.visible = true;
+      coneMesh.visible = true;
+      applyFlashlightIntensity(battery < 0.2 ? flickerLevel : 1.0);
+    } else if (torchActive) {
+      spotLight.color.setHex(0xeef6ff);
+      spotLight.intensity = TORCH_INTENSITY;
+      spotLight.distance = TORCH_DISTANCE;
+      spotLight.angle = TORCH_ANGLE;
+      spotLight.penumbra = TORCH_PENUMBRA;
+      spotLight.decay = TORCH_DECAY;
+      spotLight.castShadow = false; // Torch never casts shadows
+      spotLight.visible = true;
+      coneMesh.visible = false; // Weak phone LED must not cut through fog like flashlight
+    } else {
+      spotLight.visible = false;
+      coneMesh.visible = false;
+    }
+  }
+
+  function setOn(enabled) {
+    isOn = Boolean(enabled) && battery > 0;
+    syncVisibility();
+    return { isOn, battery };
+  }
+
+  function setStrength(nextStrength) {
+    strength = THREE.MathUtils.clamp(Number(nextStrength) || 1.0, 0.2, 2.5);
+    if (isOn && battery > 0) {
+      applyFlashlightIntensity(battery < 0.2 ? flickerLevel : 1.0);
+    }
+    return strength;
+  }
+
+  function toggle() {
+    if (battery <= 0) {
+      battery = 1.0;
+      flickerLevel = 1.0;
+      torchOn = false;
+      isOn = true;
+    } else {
+      isOn = !isOn;
+    }
+    syncVisibility();
+    return { isOn, battery };
+  }
+
+  function drain() {
+    battery = 0;
+    isOn = false;
+    syncVisibility();
+    return { isOn, battery };
+  }
+
+  function setTorchOn(enabled) {
+    if (battery > 0) {
+      torchOn = false;
+      syncVisibility();
+      return { allowed: false, torchOn: false, battery };
+    }
+    torchOn = Boolean(enabled);
+    syncVisibility();
+    return { allowed: true, torchOn, battery };
+  }
+
+  function toggleTorch() {
+    if (battery > 0) {
+      torchOn = false;
+      syncVisibility();
+      return { allowed: false, torchOn: false, battery };
+    }
+    return setTorchOn(!torchOn);
+  }
+
+  function setBatteryDuration(seconds) {
+    batteryDuration = Math.max(5, Number(seconds) || DEFAULT_BATTERY_SECONDS);
+  }
+
+  function getBatteryDuration() {
+    return batteryDuration;
+  }
+
+  function recharge() {
+    battery = 1.0;
+    flickerLevel = 1.0;
+    torchOn = false;
+    syncVisibility();
+  }
+
+  function setShadowsEnabled(enabled) {
+    shadowsDesired = Boolean(enabled);
+    if (isOn && battery > 0) {
+      spotLight.castShadow = shadowsDesired;
+    } else {
+      spotLight.castShadow = false;
+    }
+  }
+
+  function update(dt) {
+    if (isOn && battery > 0) {
+      battery = Math.max(0, battery - dt / batteryDuration);
+      if (battery <= 0) {
+        isOn = false;
+        syncVisibility();
+        return;
+      }
+
+      if (battery < 0.2) {
+        flickerTimer -= dt;
+        if (flickerTimer <= 0) {
+          flickerTimer = 0.04 + Math.random() * 0.11;
+          const severity = 1 - battery / 0.2;
+          if (Math.random() < 0.22 + severity * 0.28) {
+            flickerLevel = 0.12 + Math.random() * 0.28;
+          } else {
+            flickerLevel = 0.65 + Math.random() * 0.35;
+          }
+        }
+        applyFlashlightIntensity(flickerLevel);
+      } else {
+        applyFlashlightIntensity(1.0);
+      }
+    }
+  }
+
+  function getState() {
+    return {
+      isOn,
+      battery,
+      shadowsEnabled: shadowsDesired,
+      batteryDuration,
+      strength,
+      torchOn: phoneState.torchOn,
+    };
+  }
+
+  function dispose() {
+    coneGeo.dispose();
+    coneMat.dispose();
+    beamTexture.dispose();
+  }
+
+  syncVisibility();
+
+  return {
+    setOn,
+    setStrength,
+    toggle,
+    drain,
+    setTorchOn,
+    toggleTorch,
+    setBatteryDuration,
+    getBatteryDuration,
+    recharge,
+    setShadowsEnabled,
+    update,
+    getState,
+    dispose,
+  };
+}
+
+===== FILE: src/world/config.js =====
+/**
+ * Ward 13 — World Standards (Single Source of Truth)
+ * Units: 1 unit = 1 metre.
+ */
+
+export const UNIT_SCALE = 1.0;
+export const EYE_HEIGHT = 1.6;
+export const FLOOR_HEIGHT = 3.0;
+
+export const PALETTE = {
+  wall: 0xb8b2a6,
+  roof: 0x5d646b,
+  grass: 0x536f41,
+  grassGround: 0x64884c,
+  road: 0x4e5258,
+  footpath: 0x7b7870,
+  kerb: 0x909499,
+  dirt: 0x5b4d3c,
+  foliage: 0x3d5f35,
+  trunk: 0x4f3b2c,
+  plinth: 0x595e63,
+  trim: 0x958f84,
+  windowGlass: 0x131d27,
+  windowFrame: 0x6d747c,
+  door: 0x3b2d23,
+  doorFrame: 0x545b63,
+  roofTank: 0x687683,
+  streamBank: 0x3b352c,
+  water: 0x2f6b8f,
+  lampPole: 0x353d47,
+  lampHeadOff: 0x3b444f,
+  lampHeadOn: 0xffe0b2,
+  benchWood: 0x6e4e37,
+  benchFrame: 0x363d45,
+  boundaryWall: 0x8b857b,
+  gatePillar: 0x777268,
+  gateMetal: 0x2e353d,
+  signPost: 0x3b434d,
+  signBoard: 0x1f3b4d,
+  waterTankBody: 0x2f4f66,
+  waterTankStand: 0x3a4046,
+  hedge: 0x35542e,
+  bikeFrame: 0x475569,
+  carColors: [0x5a6470, 0x70443c, 0x3c5468, 0x686248, 0x464a4f],
+  bin: 0x2f5a42,
+  flagpole: 0xd0d6dc,
+  flag: 0xc24938,
+  buildingOverrides: {
+    hospital: { wall: 0xc2c7cc, roof: 0x55606b },
+    academic: { wall: 0xb7a690, roof: 0x6a554b },
+    hostel: { wall: 0xa67c6c, roof: 0x5e4942 },
+    utility: { wall: 0x7b858d, roof: 0x495158 },
+    other: { wall: 0x9299a1, roof: 0x575d64 },
+    nursing_college: { wall: 0xd88fa2, roof: 0x694c54 },
+  },
+};
+
+/**
+ * Switching between DAY and FOGGY NIGHT updates only these lighting & fog settings,
+ * never the world geometry or assets.
+ */
+export const LOOK = {
+  day: {
+    id: 'day',
+    label: 'Day',
+    bgHex: 0xa4cbe8,
+    fogColor: 0xa4cbe8,
+    fogDensity: 0.0036,
+    fogBrightness: 1.0,
+    exposure: 1.0,
+    hemiSky: 0xdff0ff,
+    hemiGround: 0x4b5c42,
+    hemiIntensity: 0.95,
+    ambientColor: 0xffffff,
+    ambientIntensity: 0.14,
+    dirColor: 0xfff3db,
+    dirIntensity: 1.7,
+    dirPosition: [160, 220, 110],
+    groundTint: 0xffffff,
+    groundsTint: 0xffffff,
+    roadTint: 0xffffff,
+    footpathTint: 0xffffff,
+    lampHeadHex: PALETTE.lampHeadOff,
+    lampEmissiveHex: 0x000000,
+    lampEmissiveIntensity: 0.0,
+    flashlightDefaultOn: false,
+    allowShadows: false,
+  },
+  night: {
+    id: 'night',
+    label: 'Foggy Night',
+    bgHex: 0x0d1522,
+    fogColor: 0x0d1522,
+    fogDensity: 0.075,
+    fogBrightness: 1.0,
+    exposure: 1.12,
+    hemiSky: 0x162438,
+    hemiGround: 0x080c10,
+    hemiIntensity: 0.045,
+    ambientColor: 0x12191c,
+    ambientIntensity: 0.035,
+    dirColor: 0x6480b0,
+    dirIntensity: 0.045,
+    dirPosition: [42, 68, -36],
+    groundTint: 0x526056,
+    groundsTint: 0x4c5e4c,
+    roadTint: 0x585c62,
+    footpathTint: 0x626569,
+    lampHeadHex: PALETTE.lampHeadOn,
+    lampEmissiveHex: 0xffb866,
+    lampEmissiveIntensity: 0.65,
+    flashlightDefaultOn: true,
+    allowShadows: true,
+  },
+};
+
+export const BUDGET = {
+  maxDrawCalls: 100,
+  maxTriangles: 500000,
+  maxPixelRatioMobile: 1.5,
+  chunkSize: 60,
+  chunkBuildRadius: 2,
+  chunkDisposeRadius: 3,
+};
+
+export const QUALITY_LEVELS = ['high', 'medium', 'low'];
+
+export const QUALITY_PRESETS = {
+  high: {
+    label: 'High',
+    treeDensity: 1.0,
+    propDensity: 1.0,
+    chunkBuildRadius: 2,
+  },
+  medium: {
+    label: 'Medium',
+    treeDensity: 0.65,
+    propDensity: 0.65,
+    chunkBuildRadius: 2,
+  },
+  low: {
+    label: 'Low',
+    treeDensity: 0.35,
+    propDensity: 0.4,
+    chunkBuildRadius: 1,
+  },
+};
+
+===== FILE: src/world/world.js =====
+import * as THREE from 'three';
+import { BUDGET, QUALITY_PRESETS } from './config.js';
+import { computePolygonCenter, isPointInOrNearPolygon, samplePolylineWithDir } from './geometryUtils.js';
+import { buildGroundLayers } from './ground.js';
+import { createAssetLoader } from './assetLoader.js';
+import {
+  buildBuildingColliders,
+  buildBuildingLabelTargets,
+  createBuildingSharedResources,
+} from './buildings.js';
+import { createTreeSharedResources } from './trees.js';
+import {
+  buildPropColliders,
+  buildPropMetadata,
+  createPropSharedResources,
+} from './props.js';
+import { createChunkManager } from './chunkManager.js';
+
+function isInsideOrNearAnyBuilding(px, pz, buildings, margin = 2.6) {
+  for (let i = 0; i < buildings.length; i++) {
+    const b = buildings[i];
+    if (isPointInOrNearPolygon(px, pz, b.footprint, margin)) return true;
+    if (Array.isArray(b.wings)) {
+      for (let w = 0; w < b.wings.length; w++) {
+        if (isPointInOrNearPolygon(px, pz, b.wings[w].footprint, margin)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function findSafeTeleportSpot(targetX, targetZ, worldData, polygon = null) {
+  const wb = worldData.worldBounds;
+  let baseRadius = 5.0;
+  if (polygon) {
+    let maxD = 0;
+    for (let i = 0; i < polygon.length; i++) {
+      const d = Math.hypot(polygon[i][0] - targetX, polygon[i][1] - targetZ);
+      if (d > maxD) maxD = d;
+    }
+    for (let r = 6; r <= maxD + 10; r += 4) {
+      for (let a = 0; a < 16; a++) {
+        const ang = (a / 16) * Math.PI * 2;
+        const cx = targetX + Math.cos(ang) * r;
+        const cz = targetZ + Math.sin(ang) * r;
+        if (
+          cx > wb.xMin + 4 &&
+          cx < wb.xMax - 4 &&
+          cz > wb.zMin + 4 &&
+          cz < wb.zMax - 4 &&
+          !isInsideOrNearAnyBuilding(cx, cz, worldData.buildings, 2.5)
+        ) {
+          return {
+            x: cx,
+            z: cz,
+            yaw: Math.atan2(-(targetX - cx), -(targetZ - cz)),
+          };
+        }
+      }
+    }
+    baseRadius = maxD + 6;
+  }
+
+  for (let a = 0; a < 12; a++) {
+    const ang = (a / 12) * Math.PI * 2;
+    const cx = targetX + Math.cos(ang) * baseRadius;
+    const cz = targetZ + Math.sin(ang) * baseRadius;
+    if (!isInsideOrNearAnyBuilding(cx, cz, worldData.buildings, 2.5)) {
+      return {
+        x: cx,
+        z: cz,
+        yaw: Math.atan2(-(targetX - cx), -(targetZ - cz)),
+      };
+    }
+  }
+  return { x: targetX, z: targetZ + 6, yaw: 0 };
+}
+
+export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, environment) {
+  const disposables = [];
+  const trackedMaterials = [];
+  const color = new THREE.Color();
+  const dummy = new THREE.Object3D();
+
+  // 1. Ground layers (grass, stream, grounds, dirt, kerb, road, footpath) + Rapier floor
+  const groundRes = buildGroundLayers(worldData, scene, renderer, RAPIER, physicsWorld);
+  disposables.push(...groundRes.disposables);
+  trackedMaterials.push(...groundRes.trackedMaterials);
+
+  // 2. Shared resources + cached GLB asset loader + static Rapier colliders
+  const assetLoader = createAssetLoader();
+  const buildingShared = createBuildingSharedResources();
+  const treeShared = createTreeSharedResources();
+  const propShared = createPropSharedResources();
+
+  trackedMaterials.push(
+    ...buildingShared.trackedMaterials,
+    ...treeShared.trackedMaterials,
+    ...propShared.trackedMaterials,
+  );
+
+  buildBuildingColliders(worldData.buildings, RAPIER, physicsWorld);
+  buildPropColliders(worldData.props, RAPIER, physicsWorld);
+
+  const buildingLabels = buildBuildingLabelTargets(worldData.buildings);
+  const propMeta = buildPropMetadata(worldData.props, scene);
+
+  // 3. Chunk streaming manager (buildings + trees + props with LOD & background loading)
+  const chunkManager = createChunkManager(
+    worldData,
+    scene,
+    { buildingShared, treeShared, propShared },
+    assetLoader,
+  );
+
+  // Combine labelTargets and fastTravelTargets
+  const labelTargets = [...buildingLabels, ...propMeta.labelTargets];
+  const fastTravelTargets = [];
+
+  for (let i = 0; i < worldData.buildings.length; i++) {
+    const b = worldData.buildings[i];
+    const center = computePolygonCenter(b.footprint);
+    const spot = findSafeTeleportSpot(center.x, center.z, worldData, b.footprint);
+    fastTravelTargets.push({
+      id: b.id,
+      label: b.name || b.label || b.id,
+      category: 'Building',
+      x: spot.x,
+      z: spot.z,
+      yaw: spot.yaw,
+    });
+  }
+  fastTravelTargets.push(...groundRes.fastTravelTargets, ...propMeta.fastTravelTargets);
+
+  // 4. Visibility Markers: thin tall poles every 10 m along main_road (off by default)
+  let visibilityMarkersMesh = null;
+  const mainRoad = worldData.roads.find((r) => r.id === 'main_road') || worldData.roads[0];
+  if (mainRoad) {
+    const markerSamples = samplePolylineWithDir(
+      mainRoad.points,
+      10,
+      (mainRoad.width || 6) * 0.5 + 0.8,
+    );
+    if (markerSamples.length > 0) {
+      const markerGeo = new THREE.CylinderGeometry(0.08, 0.1, 4.5, 6);
+      const markerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      visibilityMarkersMesh = new THREE.InstancedMesh(
+        markerGeo,
+        markerMat,
+        markerSamples.length,
+      );
+      visibilityMarkersMesh.visible = false;
+
+      for (let i = 0; i < markerSamples.length; i++) {
+        const m = markerSamples[i];
+        dummy.position.set(m.x, 2.25, m.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        visibilityMarkersMesh.setMatrixAt(i, dummy.matrix);
+
+        if (i % 5 === 0) {
+          color.setHex(0xff5a36);
+        } else {
+          color.setHex(i % 2 === 0 ? 0xf8fafc : 0xfbbf24);
+        }
+        visibilityMarkersMesh.setColorAt(i, color);
+      }
+      visibilityMarkersMesh.instanceMatrix.needsUpdate = true;
+      if (visibilityMarkersMesh.instanceColor) {
+        visibilityMarkersMesh.instanceColor.needsUpdate = true;
+      }
+      visibilityMarkersMesh.computeBoundingBox();
+      visibilityMarkersMesh.computeBoundingSphere();
+      scene.add(visibilityMarkersMesh);
+      disposables.push(markerGeo, markerMat);
+    }
+  }
+
+  if (environment) {
+    environment.bindMaterials({
+      groundMat: groundRes.groundMat,
+      groundsMat: groundRes.groundsMat,
+      roadMat: groundRes.roadMat,
+      footpathMat: groundRes.footpathMat,
+      lampHeadMat: propShared.lampHeadMat,
+    });
+  }
+
+  // Quality & Budget controller
+  let qualityMode = 'auto';
+  let autoStepIndex = 0;
+  const AUTO_STEPS = [
+    { treeDensity: 1.0, propDensity: 1.0, chunkBuildRadius: 2, label: 'Auto (High)' },
+    { treeDensity: 0.75, propDensity: 0.75, chunkBuildRadius: 2, label: 'Auto (Med+)' },
+    { treeDensity: 0.5, propDensity: 0.55, chunkBuildRadius: 2, label: 'Auto (Med)' },
+    { treeDensity: 0.35, propDensity: 0.4, chunkBuildRadius: 1, label: 'Auto (Low)' },
+  ];
+  let overBudgetStreak = 0;
+
+  function applyEffectiveQuality() {
+    if (qualityMode === 'auto') {
+      chunkManager.setQuality(AUTO_STEPS[autoStepIndex]);
+    } else {
+      const preset = QUALITY_PRESETS[qualityMode] || QUALITY_PRESETS.high;
+      chunkManager.setQuality(preset);
+    }
+  }
+
+  function setQualityMode(nextMode) {
+    if (nextMode !== 'auto' && !QUALITY_PRESETS[nextMode]) return qualityMode;
+    qualityMode = nextMode;
+    autoStepIndex = 0;
+    overBudgetStreak = 0;
+    applyEffectiveQuality();
+    return getQualityState();
+  }
+
+  function enforceBudget(drawCalls, triangles) {
+    if (qualityMode !== 'auto') return false;
+    const over = drawCalls > BUDGET.maxDrawCalls || triangles > BUDGET.maxTriangles;
+    if (over) {
+      overBudgetStreak++;
+      if (overBudgetStreak >= 3 && autoStepIndex < AUTO_STEPS.length - 1) {
+        autoStepIndex++;
+        overBudgetStreak = 0;
+        applyEffectiveQuality();
+        return true;
+      }
+    } else {
+      overBudgetStreak = 0;
+    }
+    return false;
+  }
+
+  function stepDownQuality() {
+    if (qualityMode === 'auto') {
+      if (autoStepIndex < AUTO_STEPS.length - 1) {
+        autoStepIndex++;
+        overBudgetStreak = 0;
+        applyEffectiveQuality();
+        return true;
+      }
+      return false;
+    }
+    if (qualityMode === 'high') {
+      setQualityMode('medium');
+      return true;
+    }
+    if (qualityMode === 'medium') {
+      setQualityMode('low');
+      return true;
+    }
+    return false;
+  }
+
+  function getQualityState() {
+    if (qualityMode === 'auto') {
+      const step = AUTO_STEPS[autoStepIndex];
+      return {
+        mode: 'auto',
+        label: step.label,
+        treeDensity: step.treeDensity,
+        propDensity: step.propDensity,
+      };
+    }
+    const preset = QUALITY_PRESETS[qualityMode];
+    return {
+      mode: qualityMode,
+      label: preset.label,
+      treeDensity: preset.treeDensity,
+      propDensity: preset.propDensity,
+    };
+  }
+
+  // Build immediate chunks around spawn; remaining nearby chunks stream in background
+  const sp = worldData.spawn?.position || [0, 0];
+  chunkManager.update(sp[0], sp[1], true);
+
+  function update(playerX, playerZ, forceImmediate = false) {
+    chunkManager.update(playerX, playerZ, forceImmediate);
+  }
+
+  function setVisibilityMarkersVisible(visible) {
+    if (visibilityMarkersMesh) {
+      visibilityMarkersMesh.visible = Boolean(visible);
+    }
+    return visibilityMarkersMesh ? visibilityMarkersMesh.visible : false;
+  }
+
+  function getVisibilityMarkersVisible() {
+    return visibilityMarkersMesh ? visibilityMarkersMesh.visible : false;
+  }
+
+  function markMaterialsNeedsUpdate() {
+    for (let i = 0; i < trackedMaterials.length; i++) {
+      trackedMaterials[i].needsUpdate = true;
+    }
+    const modelMats = assetLoader.getTrackedMaterials();
+    for (let i = 0; i < modelMats.length; i++) {
+      modelMats[i].needsUpdate = true;
+    }
+  }
+
+  function dispose() {
+    chunkManager.dispose();
+    propMeta.disposeLamps();
+    buildingShared.dispose();
+    treeShared.dispose();
+    propShared.dispose();
+    assetLoader.dispose();
+    for (let i = 0; i < disposables.length; i++) {
+      disposables[i].dispose();
+    }
+  }
+
+  return {
+    worldData,
+    labelTargets,
+    fastTravelTargets,
+    lamps: propMeta.lamps,
+    setLampLit: propMeta.setLampLit,
+    setQualityMode,
+    stepDownQuality,
+    getQualityState,
+    enforceBudget,
+    update,
+    setVisibilityMarkersVisible,
+    getVisibilityMarkersVisible,
+    markMaterialsNeedsUpdate,
+    dispose,
+    getStats() {
+      return {
+        buildingCount: worldData.buildings.length,
+        treeCount: worldData.trees?.length ?? 0,
+        propCount: worldData.props?.length ?? 0,
+        ...chunkManager.getStats(),
+        ...assetLoader.getStats(),
+      };
+    },
+  };
+}
+
+===== FILE: src/world/trees.js =====
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PALETTE } from './config.js';
+import { normalizeForMerge } from './geometryUtils.js';
+
+function buildTrunkSegment(rBottom, rTop, height, radialSegments = 6) {
+  const geo = new THREE.CylinderGeometry(rTop, rBottom, height, radialSegments);
+  geo.translate(0, height * 0.5, 0);
+  return normalizeForMerge(geo, PALETTE.trunk);
+}
+
+/**
+ * Build 4 species x 2 variants (8 total low-poly stylised tree geometries, 8-15 m real height).
+ * Shared once across all chunks and disposed on world teardown.
+ */
+function createTreeVariantGeometries() {
+  const variants = new Map();
+  const baseFoliage = PALETTE.foliage;
+
+  // 1. BROAD CANOPY
+  {
+    const parts = [];
+    parts.push(buildTrunkSegment(0.56, 0.34, 4.6, 7));
+
+    const limb1 = new THREE.CylinderGeometry(0.16, 0.24, 3.0, 5);
+    limb1.rotateZ(0.48);
+    limb1.translate(-0.9, 4.8, 0.2);
+    parts.push(normalizeForMerge(limb1, PALETTE.trunk));
+
+    const limb2 = new THREE.CylinderGeometry(0.15, 0.23, 2.8, 5);
+    limb2.rotateZ(-0.44);
+    limb2.rotateY(0.6);
+    limb2.translate(0.95, 4.7, -0.25);
+    parts.push(normalizeForMerge(limb2, PALETTE.trunk));
+
+    const cMain = new THREE.DodecahedronGeometry(3.4, 0);
+    cMain.scale(1.25, 0.72, 1.2);
+    cMain.translate(0, 7.6, 0);
+    parts.push(normalizeForMerge(cMain, baseFoliage));
+
+    const cLeft = new THREE.DodecahedronGeometry(2.5, 0);
+    cLeft.scale(1.15, 0.68, 1.1);
+    cLeft.translate(-2.2, 6.6, 0.7);
+    parts.push(normalizeForMerge(cLeft, baseFoliage));
+
+    const cRight = new THREE.DodecahedronGeometry(2.4, 0);
+    cRight.scale(1.15, 0.7, 1.1);
+    cRight.translate(2.1, 6.4, -0.8);
+    parts.push(normalizeForMerge(cRight, baseFoliage));
+
+    const merged = mergeGeometries(parts, false);
+    for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    variants.set('broad_0', merged);
+  }
+  {
+    const parts = [];
+    parts.push(buildTrunkSegment(0.52, 0.32, 5.0, 7));
+
+    const tier1 = new THREE.CylinderGeometry(3.6, 4.3, 2.4, 8);
+    tier1.translate(0, 6.7, 0);
+    parts.push(normalizeForMerge(tier1, baseFoliage));
+
+    const tier2 = new THREE.CylinderGeometry(2.1, 3.5, 2.1, 8);
+    tier2.translate(0, 8.7, 0);
+    parts.push(normalizeForMerge(tier2, baseFoliage));
+
+    const topCap = new THREE.DodecahedronGeometry(1.9, 0);
+    topCap.scale(1.2, 0.58, 1.2);
+    topCap.translate(0, 9.8, 0);
+    parts.push(normalizeForMerge(topCap, baseFoliage));
+
+    const merged = mergeGeometries(parts, false);
+    for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    variants.set('broad_1', merged);
+  }
+
+  // 2. TALL SLIM
+  {
+    const parts = [];
+    parts.push(buildTrunkSegment(0.42, 0.22, 4.2, 6));
+
+    const c1 = new THREE.ConeGeometry(2.1, 4.8, 7);
+    c1.translate(0, 5.6, 0);
+    parts.push(normalizeForMerge(c1, baseFoliage));
+
+    const c2 = new THREE.ConeGeometry(1.75, 4.4, 7);
+    c2.translate(0, 8.2, 0);
+    parts.push(normalizeForMerge(c2, baseFoliage));
+
+    const c3 = new THREE.ConeGeometry(1.25, 3.8, 7);
+    c3.translate(0, 10.9, 0);
+    parts.push(normalizeForMerge(c3, baseFoliage));
+
+    const merged = mergeGeometries(parts, false);
+    for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    variants.set('tall_0', merged);
+  }
+  {
+    const parts = [];
+    parts.push(buildTrunkSegment(0.38, 0.2, 4.0, 6));
+
+    const spindle = new THREE.IcosahedronGeometry(1.85, 0);
+    spindle.scale(0.95, 2.75, 0.95);
+    spindle.translate(0, 8.6, 0);
+    parts.push(normalizeForMerge(spindle, baseFoliage));
+
+    const tip = new THREE.ConeGeometry(1.0, 2.8, 6);
+    tip.translate(0, 12.6, 0);
+    parts.push(normalizeForMerge(tip, baseFoliage));
+
+    const merged = mergeGeometries(parts, false);
+    for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    variants.set('tall_1', merged);
+  }
+
+  // 3. ROUND CANOPY
+  {
+    const parts = [];
+    parts.push(buildTrunkSegment(0.45, 0.28, 4.1, 7));
+
+    const mainCrown = new THREE.DodecahedronGeometry(3.0, 0);
+    mainCrown.scale(1.02, 0.95, 1.02);
+    mainCrown.translate(0, 7.1, 0);
+    parts.push(normalizeForMerge(mainCrown, baseFoliage));
+
+    const sideLobe = new THREE.DodecahedronGeometry(1.85, 0);
+    sideLobe.translate(1.5, 6.1, 0.8);
+    parts.push(normalizeForMerge(sideLobe, baseFoliage));
+
+    const merged = mergeGeometries(parts, false);
+    for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    variants.set('round_0', merged);
+  }
+  {
+    const parts = [];
+    parts.push(buildTrunkSegment(0.44, 0.27, 4.3, 7));
+
+    const lobeA = new THREE.IcosahedronGeometry(2.6, 0);
+    lobeA.scale(1.05, 0.92, 1.05);
+    lobeA.translate(-0.75, 6.9, 0.2);
+    parts.push(normalizeForMerge(lobeA, baseFoliage));
+
+    const lobeB = new THREE.DodecahedronGeometry(2.25, 0);
+    lobeB.translate(1.05, 7.4, -0.45);
+    parts.push(normalizeForMerge(lobeB, baseFoliage));
+
+    const merged = mergeGeometries(parts, false);
+    for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    variants.set('round_1', merged);
+  }
+
+  // 4. PALM
+  {
+    const parts = [];
+    const segs = [
+      { rB: 0.36, rT: 0.31, h: 3.4, x: 0, y: 0, tilt: 0.04 },
+      { rB: 0.31, rT: 0.26, h: 3.4, x: 0.14, y: 3.3, tilt: 0.08 },
+      { rB: 0.26, rT: 0.21, h: 3.4, x: 0.4, y: 6.55, tilt: 0.1 },
+    ];
+    for (let s = 0; s < segs.length; s++) {
+      const seg = segs[s];
+      const g = new THREE.CylinderGeometry(seg.rT, seg.rB, seg.h, 6);
+      g.translate(0, seg.h * 0.5, 0);
+      g.rotateZ(-seg.tilt);
+      g.translate(seg.x, seg.y, 0);
+      parts.push(normalizeForMerge(g, PALETTE.trunk));
+    }
+
+    const crownX = 0.72;
+    const crownY = 9.85;
+    for (let f = 0; f < 6; f++) {
+      const ang = (f / 6) * Math.PI * 2;
+      const frond = new THREE.BoxGeometry(0.92, 0.12, 3.6);
+      frond.translate(0, 0, 1.7);
+      frond.rotateX(0.32);
+      frond.rotateY(ang);
+      frond.translate(crownX, crownY, 0);
+      parts.push(normalizeForMerge(frond, baseFoliage));
+    }
+    const tuft = new THREE.DodecahedronGeometry(0.75, 0);
+    tuft.translate(crownX, crownY + 0.3, 0);
+    parts.push(normalizeForMerge(tuft, baseFoliage));
+
+    const merged = mergeGeometries(parts, false);
+    for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    variants.set('palm_0', merged);
+  }
+  {
+    const parts = [];
+    const seg1 = new THREE.CylinderGeometry(0.3, 0.38, 5.6, 6);
+    seg1.translate(0, 2.8, 0);
+    parts.push(normalizeForMerge(seg1, PALETTE.trunk));
+
+    const seg2 = new THREE.CylinderGeometry(0.21, 0.3, 5.6, 6);
+    seg2.translate(0, 2.8, 0);
+    seg2.rotateZ(-0.07);
+    seg2.translate(0, 5.5, 0);
+    parts.push(normalizeForMerge(seg2, PALETTE.trunk));
+
+    const crownX = 0.38;
+    const crownY = 11.0;
+    for (let f = 0; f < 7; f++) {
+      const ang = (f / 7) * Math.PI * 2;
+      const droop = f % 2 === 0 ? 0.22 : 0.48;
+      const frond = new THREE.BoxGeometry(0.85, 0.12, 3.9);
+      frond.translate(0, 0, 1.85);
+      frond.rotateX(droop);
+      frond.rotateY(ang);
+      frond.translate(crownX, crownY, 0);
+      parts.push(normalizeForMerge(frond, baseFoliage));
+    }
+    const spire = new THREE.ConeGeometry(0.45, 1.6, 5);
+    spire.translate(crownX, crownY + 0.75, 0);
+    parts.push(normalizeForMerge(spire, baseFoliage));
+
+    const merged = mergeGeometries(parts, false);
+    for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    variants.set('palm_1', merged);
+  }
+
+  return variants;
+}
+
+export function createTreeSharedResources() {
+  const variantGeos = createTreeVariantGeometries();
+  const treeMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.9,
+    metalness: 0.02,
+  });
+
+  function dispose() {
+    variantGeos.forEach((geo) => geo.dispose());
+    treeMat.dispose();
+  }
+
+  return {
+    variantGeos,
+    treeMat,
+    trackedMaterials: [treeMat],
+    dispose,
+  };
+}
+
+/**
+ * Build instanced (and optional GLB-backed) trees for a single chunk.
+ */
+export function buildChunkTrees(
+  chunkId,
+  treesInChunk,
+  shared,
+  assetLoader,
+  densityMultiplier,
+  parentGroup,
+) {
+  const meshes = [];
+  const modelHandles = [];
+
+  if (!treesInChunk || treesInChunk.length === 0) {
+    return {
+      updateDensity() {},
+      dispose() {},
+    };
+  }
+
+  const byVariant = new Map();
+  for (let i = 0; i < treesInChunk.length; i++) {
+    const t = treesInChunk[i];
+    if (t.model && assetLoader) {
+      if (t.priority <= densityMultiplier) {
+        modelHandles.push(
+          assetLoader.attachModel(
+            t.model,
+            parentGroup,
+            {
+              position: t.position,
+              rotation: t.rotation,
+              scale: t.scale,
+            },
+            {
+              name: `tree_model_${t.id}`,
+              castShadow: true,
+              receiveShadow: true,
+              fallbackSize: [3, 9, 3],
+              fallbackColor: PALETTE.foliage,
+            },
+          ),
+        );
+      }
+      continue;
+    }
+
+    const key = shared.variantGeos.has(t.variant) ? t.variant : 'broad_0';
+    if (!byVariant.has(key)) byVariant.set(key, []);
+    byVariant.get(key).push(t);
+  }
+
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const scalableBatches = [];
+
+  byVariant.forEach((list, variantKey) => {
+    const geo = shared.variantGeos.get(variantKey);
+    if (!geo || list.length === 0) return;
+
+    // Sort highest priority first so density scaling can adjust .count without rebuilding buffers
+    list.sort((a, b) => a.priority - b.priority);
+
+    const mesh = new THREE.InstancedMesh(geo, shared.treeMat, list.length);
+    mesh.name = `chunk_${chunkId}_trees_${variantKey}`;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = true;
+
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      dummy.position.set(t.position[0], t.position[1] || 0, t.position[2]);
+      dummy.rotation.set(t.rotation[0] || 0, t.rotation[1] || 0, t.rotation[2] || 0);
+      dummy.scale.set(t.scale[0] || 1, t.scale[1] || 1, t.scale[2] || 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+
+      color.setRGB(t.tint[0] ?? 0.9, t.tint[1] ?? 0.95, t.tint[2] ?? 0.85);
+      mesh.setColorAt(i, color);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingBox();
+    mesh.computeBoundingSphere();
+
+    let visibleCount = 0;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].priority <= densityMultiplier) visibleCount++;
+    }
+    mesh.count = visibleCount;
+
+    parentGroup.add(mesh);
+    meshes.push(mesh);
+    scalableBatches.push({ mesh, list });
+  });
+
+  function updateDensity(nextDensity) {
+    for (let b = 0; b < scalableBatches.length; b++) {
+      const batch = scalableBatches[b];
+      let count = 0;
+      for (let i = 0; i < batch.list.length; i++) {
+        if (batch.list[i].priority <= nextDensity) count++;
+      }
+      batch.mesh.count = count;
+    }
+  }
+
+  function dispose() {
+    for (let i = 0; i < modelHandles.length; i++) {
+      modelHandles[i].dispose();
+    }
+    for (let i = 0; i < meshes.length; i++) {
+      meshes[i].dispose();
+    }
+    meshes.length = 0;
+  }
+
+  return {
+    updateDensity,
+    dispose,
+  };
+}
+
+===== FILE: src/index.css =====
+@import "tailwindcss";
+
+html,
+body,
+#viewport {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: #050814;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.font-horror-title {
+  font-family: 'IM Fell English SC', serif;
+}
+
+.font-horror-ui {
+  font-family: 'Special Elite', monospace;
+}
+
+.ward-vignette {
+  background: radial-gradient(
+    circle at center,
+    rgba(5, 8, 20, 0.38) 0%,
+    rgba(3, 5, 13, 0.84) 68%,
+    rgba(2, 3, 8, 0.96) 100%
+  );
+}
+
+.ward-title-glow {
+  color: #e2e9f2;
+  text-shadow:
+    0 0 18px rgba(135, 178, 235, 0.32),
+    0 0 44px rgba(86, 136, 205, 0.16);
+  animation: ward-title-flicker 11s infinite;
+}
+
+@keyframes ward-title-flicker {
+  0%, 22%, 23.4%, 25%, 64%, 65.2%, 66.5%, 67.4%, 100% {
+    opacity: 1;
+  }
+  22.6% {
+    opacity: 0.42;
+  }
+  24.1% {
+    opacity: 0.72;
+  }
+  64.5% {
+    opacity: 0.35;
+  }
+  66% {
+    opacity: 0.65;
+  }
+  66.9% {
+    opacity: 0.48;
+  }
+}
+
+.start-btn-pulse {
+  animation: start-gentle-pulse 3.6s ease-in-out infinite;
+}
+
+@keyframes start-gentle-pulse {
+  0%, 100% {
+    opacity: 0.64;
+  }
+  50% {
+    opacity: 0.94;
+  }
+}
+
+.phone-wallpaper {
+  background: linear-gradient(
+    180deg,
+    #0e1522 0%,
+    #090e17 52%,
+    #05070d 100%
+  );
+}
+
+.phone-frame {
+  --phone-scale: 1;
+  --phone-target-h: min(calc(62dvh * var(--phone-scale)), calc(580px * var(--phone-scale)));
+  --phone-h: min(var(--phone-target-h), calc(46vw * 14 / 9));
+  --phone-w: calc(var(--phone-h) * 9 / 14);
+  width: var(--phone-w);
+  height: var(--phone-h);
+  aspect-ratio: 9 / 14;
+  padding: calc(var(--phone-w) * 0.028);
+  border-radius: calc(var(--phone-w) * 0.1);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.phone-frame.phone-frame-large {
+  --phone-target-h: min(74dvh, 720px);
+}
+
+.phone-screen {
+  border-radius: calc(var(--phone-w) * 0.078);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.phone-app-tile {
+  width: clamp(46px, calc(var(--phone-w) * 0.235), 64px);
+  height: clamp(46px, calc(var(--phone-w) * 0.235), 64px);
+}
+
+.mob-fog-layer {
+  will-change: transform;
+  opacity: 0.48;
+}
+
+.mob-fog-layer-a {
+  background:
+    radial-gradient(ellipse 65% 45% at 28% 35%, rgba(148, 175, 214, 0.16), transparent 68%),
+    radial-gradient(ellipse 55% 40% at 72% 65%, rgba(112, 146, 196, 0.13), transparent 70%);
+  animation: mob-fog-drift-a 32s ease-in-out infinite alternate;
+}
+
+.mob-fog-layer-b {
+  background:
+    radial-gradient(ellipse 60% 50% at 68% 30%, rgba(124, 156, 202, 0.12), transparent 68%),
+    radial-gradient(ellipse 70% 45% at 32% 72%, rgba(148, 175, 214, 0.1), transparent 72%);
+  animation: mob-fog-drift-b 44s ease-in-out infinite alternate;
+}
+
+@keyframes mob-fog-drift-a {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(5%, 3%, 0) scale(1.06);
+  }
+}
+
+@keyframes mob-fog-drift-b {
+  0% {
+    transform: translate3d(4%, 2%, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(-5%, -3%, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mob-fog-layer-a,
+  .mob-fog-layer-b {
+    animation: none !important;
+  }
+  .phone-drawer-transition {
+    transition: none !important;
+  }
+}
+
+.ward-move-zone {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.ward-move-zone .nipple .back {
+  background: rgba(7, 11, 24, 0.52) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  opacity: 1 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.ward-move-zone .nipple .front {
+  background: rgba(226, 232, 240, 0.34) !important;
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  opacity: 1 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
