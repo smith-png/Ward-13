@@ -6,7 +6,9 @@ Track every external library, font, and asset used in this project along with it
 
 | Name | Version | Purpose | Licence |
 | --- | --- | --- | --- |
-| `three` | `0.174.0` | 3D rendering engine (`WebGLRenderer`, `FogExp2`, `InstancedMesh`, `GLTFLoader`) | MIT |
+| `three` | `0.174.0` | 3D rendering engine (`WebGLRenderer`, `FogExp2`, `InstancedMesh`, `LOD`, `GLTFLoader`) | MIT |
+| `DRACOLoader` + Draco decoders (`public/libs/draco/`) | `0.174.0` (Three.js bundle) | Offline WASM/JS decoder for Draco-compressed GLB models | Apache-2.0 |
+| `MeshoptDecoder` (`three/addons/libs/meshopt_decoder.module.js`) | `0.174.0` (Three.js bundle) | Meshopt-compressed GLB geometry decoder | MIT |
 | `@dimforge/rapier3d-compat` | `0.19.3` | 3D physics engine and kinematic character controller (inlined WASM) | Apache-2.0 |
 | `nipplejs` | `0.10.2` | Dynamic left-half virtual touch joystick for movement | MIT |
 | `@capacitor/core` | `^9.2.0` | Native mobile runtime bridge | MIT |
@@ -29,9 +31,9 @@ Track every external library, font, and asset used in this project along with it
 | Grass ground noise texture (256px canvas) | `src/world/ground.js` | Procedurally generated in code | Project original |
 | Road tarmac noise texture (256px canvas) | `src/world/ground.js` | Procedurally generated in code | Project original |
 | Flashlight beam gradient (16×128 canvas) | `src/player/flashlight.js` | Procedurally generated in code | Project original |
-| Data-driven buildings, roofs, recessed windows, doors & tanks | `src/world/buildings.js` + `public/data/buildings.json` | Procedurally generated Three.js geometry | Project original |
-| 4-species×2-variant stylised trees (60 m chunked InstancedMesh) | `src/world/trees.js` + `public/data/props.json` | Procedurally generated Three.js geometry | Project original |
-| Ground layers (grass, dirt, kerb, road, footpath) & instanced props | `src/world/ground.js` + `src/world/props.js` | Procedurally generated Three.js geometry | Project original |
+| Unified world data, chunked buildings (LOD0+LOD1), trees, & props | `public/data/world.json`, `src/world/chunkManager.js`, `src/world/buildings.js`, `src/world/trees.js`, `src/world/props.js` | Procedurally generated Three.js geometry | Project original |
+| Ground layers (grass, dirt, kerb, road, footpath) | `src/world/ground.js` | Procedurally generated Three.js geometry | Project original |
+| Cached GLB loader (`assetLoader.js`) with fallback box | `src/world/assetLoader.js` | Project original + Three.js addons | Project original |
 | Floating Orb particle swarm, filaments & radial glow sprite | `src/fx/OrbFX.js` | Procedurally generated Three.js geometry, GLSL shader & 128px canvas sprite | Project original |
 | CRT Oscilloscope prop, taped label, teal glow & XY vector display | `src/fx/ScopeFX.js` | Procedurally generated Three.js geometry, GLSL shader & 256/512px canvas texture | Project original |
 | Gear icon SVG | `src/ui/ui.js` | Inline Lucide-style settings gear SVG path | ISC (Lucide) |

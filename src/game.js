@@ -183,6 +183,7 @@ export async function startGame() {
     },
     onFastTravel(target) {
       player.teleportTo(target.x, target.z, target.yaw);
+      world.update(target.x, target.z, true);
     },
     onToggleGameMode() {
       const mode = gameClock.toggleMode();
@@ -314,8 +315,15 @@ export async function startGame() {
       renderer.render(scene, camera);
       const renderCalls = renderer.info.render.calls;
       const renderTriangles = renderer.info.render.triangles;
+      const worldStats = world.getStats();
 
-      const fpsSample = ui.recordFrame(now, renderCalls, renderTriangles);
+      const fpsSample = ui.recordFrame(
+        now,
+        renderCalls,
+        renderTriangles,
+        worldStats.activeChunks,
+        worldStats.totalChunks,
+      );
       if (fpsSample) {
         if (world.enforceBudget(renderCalls, renderTriangles)) {
           ui.setQualityState(world.getQualityState());

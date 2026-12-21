@@ -95,11 +95,11 @@ export function createUI(container, handlers) {
   gearBtn.innerHTML =
     '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
 
-  // Compact toggleable debug overlay badge (FPS, Draw Calls, Triangles) - larger font for recordings
+  // Compact toggleable debug overlay badge (FPS, Draw Calls, Triangles, Active Chunks)
   let debugOverlayVisible = true;
   const debugOverlay = document.createElement('div');
   debugOverlay.className =
-    'pointer-events-none flex items-center gap-3 rounded-lg border border-white/25 bg-[#070b18]/85 px-3 py-1.5 font-mono text-[14px] leading-tight font-bold tabular-nums text-slate-100 shadow-lg sm:text-[15px]';
+    'pointer-events-none flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg border border-white/25 bg-[#070b18]/85 px-3 py-1.5 font-mono text-[14px] leading-tight font-bold tabular-nums text-slate-100 shadow-lg sm:text-[15px]';
   const ovFps = document.createElement('span');
   ovFps.className = 'font-bold text-emerald-400';
   ovFps.textContent = '-- FPS';
@@ -109,7 +109,10 @@ export function createUI(container, handlers) {
   const ovTris = document.createElement('span');
   ovTris.className = 'font-bold text-slate-200';
   ovTris.textContent = `Tri --/${Math.round(BUDGET.maxTriangles / 1000)}k`;
-  debugOverlay.append(ovFps, ovCalls, ovTris);
+  const ovChunks = document.createElement('span');
+  ovChunks.className = 'font-bold text-sky-300';
+  ovChunks.textContent = 'Chk --/--';
+  debugOverlay.append(ovFps, ovCalls, ovTris, ovChunks);
 
   gearBtnRow.append(gearBtn, debugOverlay);
 
@@ -169,10 +172,12 @@ export function createUI(container, handlers) {
   const budgetLine = document.createElement('div');
   budgetLine.className = 'flex items-center justify-between font-mono text-[10px] tabular-nums text-slate-300';
   const panelCallsVal = document.createElement('span');
-  panelCallsVal.textContent = `Draw calls: --/${BUDGET.maxDrawCalls}`;
+  panelCallsVal.textContent = `DC: --/${BUDGET.maxDrawCalls}`;
   const panelTrisVal = document.createElement('span');
   panelTrisVal.textContent = `Tris: --/${Math.round(BUDGET.maxTriangles / 1000)}k`;
-  budgetLine.append(panelCallsVal, panelTrisVal);
+  const panelChunksVal = document.createElement('span');
+  panelChunksVal.textContent = 'Chk: --/--';
+  budgetLine.append(panelCallsVal, panelTrisVal, panelChunksVal);
 
   fpsRow.append(fpsTopLine, budgetLine);
   debugPanel.appendChild(fpsRow);
@@ -905,7 +910,13 @@ export function createUI(container, handlers) {
   let frameTimes = [];
   let frameHead = 0;
 
-  function recordFrame(now, renderCalls = 0, renderTriangles = 0) {
+  function recordFrame(
+    now,
+    renderCalls = 0,
+    renderTriangles = 0,
+    activeChunks = 0,
+    totalChunks = 0,
+  ) {
     intervalFrames++;
     frameTimes.push(now);
 
@@ -951,11 +962,13 @@ export function createUI(container, handlers) {
     ovCalls.className = callsOver ? 'font-bold text-rose-400' : 'font-bold text-slate-200';
     ovTris.textContent = `Tri ${triK}k/${maxTriK}k`;
     ovTris.className = trisOver ? 'font-bold text-rose-400' : 'font-bold text-slate-200';
+    ovChunks.textContent = `Chk ${activeChunks}/${totalChunks}`;
 
     panelCallsVal.textContent = `DC: ${renderCalls}/${BUDGET.maxDrawCalls}`;
     panelCallsVal.className = callsOver ? 'font-semibold text-rose-400' : 'text-slate-300';
     panelTrisVal.textContent = `Tri: ${triK}k/${maxTriK}k`;
     panelTrisVal.className = trisOver ? 'font-semibold text-rose-400' : 'text-slate-300';
+    panelChunksVal.textContent = `Chk: ${activeChunks}/${totalChunks}`;
 
     intervalFrames = 0;
     lastFpsSample = now;

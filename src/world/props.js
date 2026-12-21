@@ -1,17 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from './config.js';
-import {
-  computePolygonCenter,
-  createRng,
-  distSqToSegment,
-  ensureOutwardRingXZ,
-  isPointInOrNearPolygon,
-  normalizeForMerge,
-  samplePolylineWithDir,
-} from './geometryUtils.js';
-
-// --- Procedural Low-Poly Prop Geometries (pivoted at bottom-center y=0) ---
+import { normalizeForMerge } from './geometryUtils.js';
 
 function createLampPoleGeo() {
   const parts = [];
@@ -25,6 +15,8 @@ function createLampPoleGeo() {
 
   const merged = mergeGeometries(parts, false);
   for (let i = 0; i < parts.length; i++) parts[i].dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
   return merged;
 }
 
@@ -40,6 +32,8 @@ function createLampHeadGeo() {
 
   const merged = mergeGeometries(parts, false);
   for (let i = 0; i < parts.length; i++) parts[i].dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
   return merged;
 }
 
@@ -63,6 +57,8 @@ function createBenchGeo() {
 
   const merged = mergeGeometries(parts, false);
   for (let i = 0; i < parts.length; i++) parts[i].dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
   return merged;
 }
 
@@ -82,6 +78,8 @@ function createBoundaryWallSegmentGeo() {
 
   const merged = mergeGeometries(parts, false);
   for (let i = 0; i < parts.length; i++) parts[i].dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
   return merged;
 }
 
@@ -103,7 +101,6 @@ function createGateUnitGeo() {
   capR.translate(3.8, 3.42, 0);
   parts.push(normalizeForMerge(capR, PALETTE.plinth));
 
-  // Open gate leaves swung outward on either side so vehicles/player pass freely
   const leafL = new THREE.BoxGeometry(0.1, 1.9, 2.8);
   leafL.translate(-3.35, 1.05, 1.5);
   parts.push(normalizeForMerge(leafL, PALETTE.gateMetal));
@@ -114,6 +111,8 @@ function createGateUnitGeo() {
 
   const merged = mergeGeometries(parts, false);
   for (let i = 0; i < parts.length; i++) parts[i].dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
   return merged;
 }
 
@@ -137,6 +136,8 @@ function createSignboardGeo() {
 
   const merged = mergeGeometries(parts, false);
   for (let i = 0; i < parts.length; i++) parts[i].dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
   return merged;
 }
 
@@ -167,6 +168,8 @@ function createGroundWaterTankGeo() {
 
   const merged = mergeGeometries(parts, false);
   for (let i = 0; i < parts.length; i++) parts[i].dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
   return merged;
 }
 
@@ -182,6 +185,8 @@ function createHedgeGeo() {
 
   const merged = mergeGeometries(parts, false);
   for (let i = 0; i < parts.length; i++) parts[i].dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
   return merged;
 }
 
@@ -207,12 +212,13 @@ function createParkedBikeGeo() {
 
   const merged = mergeGeometries(parts, false);
   for (let i = 0; i < parts.length; i++) parts[i].dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
   return merged;
 }
 
 function createParkedCarGeo() {
   const parts = [];
-  // Chassis tinted white so instanceColor tints car body cleanly
   const chassis = new THREE.BoxGeometry(1.78, 0.64, 4.15);
   chassis.translate(0, 0.52, 0);
   parts.push(normalizeForMerge(chassis, 0xffffff));
@@ -240,466 +246,126 @@ function createParkedCarGeo() {
 
   const merged = mergeGeometries(parts, false);
   for (let i = 0; i < parts.length; i++) parts[i].dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
   return merged;
 }
 
 function createBinGeo() {
   const geo = new THREE.CylinderGeometry(0.25, 0.2, 0.85, 8);
   geo.translate(0, 0.425, 0);
-  return normalizeForMerge(geo, PALETTE.bin);
+  const norm = normalizeForMerge(geo, PALETTE.bin);
+  norm.computeBoundingBox();
+  norm.computeBoundingSphere();
+  return norm;
 }
 
-// --- Placement Rule Evaluators ---
+function createFlagpoleGeo() {
+  const parts = [];
+  const pole = new THREE.CylinderGeometry(0.06, 0.12, 10.5, 8);
+  pole.translate(0, 5.25, 0);
+  parts.push(normalizeForMerge(pole, PALETTE.flagpole));
 
-function isBlockedForProp(x, z, worldData, checkBuildings = true) {
-  const sp = worldData.spawn?.position;
-  if (sp && Math.hypot(x - sp[0], z - sp[1]) < 4.5) return true;
+  const flag = new THREE.BoxGeometry(2.0, 1.15, 0.06);
+  flag.translate(1.0, 9.8, 0);
+  parts.push(normalizeForMerge(flag, PALETTE.flag));
 
-  if (checkBuildings) {
-    for (let i = 0; i < worldData.buildings.length; i++) {
-      const b = worldData.buildings[i];
-      if (isPointInOrNearPolygon(x, z, b.footprint, 1.6)) return true;
-      if (Array.isArray(b.wings)) {
-        for (let w = 0; w < b.wings.length; w++) {
-          if (isPointInOrNearPolygon(x, z, b.wings[w].footprint, 1.6)) return true;
-        }
-      }
-    }
-  }
-  return false;
+  const merged = mergeGeometries(parts, false);
+  for (let i = 0; i < parts.length; i++) parts[i].dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
 }
 
-function isOnRoadSurface(x, z, worldData, margin = 0.2) {
-  for (let i = 0; i < worldData.roads.length; i++) {
-    const r = worldData.roads[i];
-    const clearSq = Math.pow(r.width * 0.5 + margin, 2);
-    for (let j = 0; j < r.points.length - 1; j++) {
-      const a = r.points[j];
-      const c = r.points[j + 1];
-      if (distSqToSegment(x, z, a[0], a[1], c[0], c[1]) < clearSq) return true;
-    }
-  }
-  return false;
-}
+const STRUCTURAL_TYPES = new Set(['lampPost', 'boundaryWall', 'gate', 'waterTank', 'flagpole']);
 
-function generatePropPlacements(worldData) {
-  const cfg = worldData.propsConfig || {};
-  const rng = createRng(cfg.seed ?? 424242);
-
-  const placements = {
-    lampPost: [],
-    bench: [],
-    boundaryWall: [],
-    gate: [],
-    signboard: [],
-    waterTank: [],
-    hedge: [],
-    parkedBike: [],
-    parkedCar: [],
-    bin: [],
-    flagpole: [],
-  };
-
-  // 1. Lamp posts along roads & footpaths
-  {
-    const rule = cfg.lampPost || {};
-    const spacing = Math.max(10, Number(rule.spacing) || 28);
-    const sideOff = Number(rule.sideOffset) || 0.9;
-    const height = Number(rule.height) || 5.2;
-    const allowed = rule.allowedZones || ['roadEdge'];
-
-    const lines = [];
-    if (allowed.includes('roadEdge')) lines.push(...worldData.roads);
-    if (allowed.includes('footpathEdge')) lines.push(...worldData.footpaths);
-
-    for (let lIdx = 0; lIdx < lines.length; lIdx++) {
-      const line = lines[lIdx];
-      const offset = (line.width || 4) * 0.5 + sideOff;
-      const samples = samplePolylineWithDir(line.points, spacing, 0, spacing * 0.35);
-      for (let s = 0; s < samples.length; s++) {
-        const pt = samples[s];
-        const side = s % 2 === 0 ? 1 : -1;
-        const x = pt.x + pt.nx * side * offset;
-        const z = pt.z + pt.nz * side * offset;
-        if (isBlockedForProp(x, z, worldData)) continue;
-        // Avoid placing footpath lamps inside road asphalt
-        if (isOnRoadSurface(x, z, worldData, 0.35)) continue;
-
-        // Avoid crowding existing lamps
-        let tooClose = false;
-        for (let k = 0; k < placements.lampPost.length; k++) {
-          const other = placements.lampPost[k];
-          if ((other.x - x) ** 2 + (other.z - z) ** 2 < 144) {
-            tooClose = true;
-            break;
-          }
-        }
-        if (tooClose) continue;
-
-        placements.lampPost.push({
-          id: `lamp_${placements.lampPost.length}`,
-          x: Number(x.toFixed(2)),
-          z: Number(z.toFixed(2)),
-          height,
-          yaw: Math.atan2(-pt.nx * side, -pt.nz * side),
-          isLit: false,
-          light: null,
-        });
-      }
-    }
-  }
-
-  // 2. Benches along footpaths & ground edges
-  {
-    const rule = cfg.bench || {};
-    const spacing = Math.max(10, Number(rule.spacing) || 26);
-    const sideOff = Number(rule.sideOffset) || 1.4;
-    const allowed = rule.allowedZones || ['footpathEdge', 'groundEdge'];
-
-    if (allowed.includes('footpathEdge')) {
-      for (let i = 0; i < worldData.footpaths.length; i++) {
-        const fp = worldData.footpaths[i];
-        const offset = (fp.width || 2.2) * 0.5 + sideOff;
-        const samples = samplePolylineWithDir(fp.points, spacing, 0, 8);
-        for (let s = 0; s < samples.length; s++) {
-          const pt = samples[s];
-          const side = s % 2 === 0 ? 1 : -1;
-          const x = pt.x + pt.nx * side * offset;
-          const z = pt.z + pt.nz * side * offset;
-          if (isBlockedForProp(x, z, worldData) || isOnRoadSurface(x, z, worldData, 0.6)) continue;
-          placements.bench.push({
-            x,
-            z,
-            yaw: Math.atan2(-pt.nx * side, -pt.nz * side),
-          });
-        }
-      }
-    }
-
-    if (allowed.includes('groundEdge')) {
-      for (let gIdx = 0; gIdx < worldData.grounds.length; gIdx++) {
-        const poly = worldData.grounds[gIdx].polygon;
-        const center = computePolygonCenter(poly);
-        for (let e = 0; e < poly.length; e += 2) {
-          const a = poly[e];
-          const c = poly[(e + 1) % poly.length];
-          const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
-          if (len < 22) continue;
-          const mx = (a[0] + c[0]) * 0.5;
-          const mz = (a[1] + c[1]) * 0.5;
-          if (isBlockedForProp(mx, mz, worldData) || isOnRoadSurface(mx, mz, worldData, 1.0)) continue;
-          placements.bench.push({
-            x: mx,
-            z: mz,
-            yaw: Math.atan2(center.x - mx, center.z - mz),
-          });
-        }
-      }
-    }
-  }
-
-  // 3. Boundary walls along boundaryLines
-  {
-    const rule = cfg.boundaryWall || {};
-    const spacing = Math.max(4.5, Number(rule.spacing) || 6.0);
-    for (let i = 0; i < worldData.boundaryLines.length; i++) {
-      const line = worldData.boundaryLines[i];
-      const samples = samplePolylineWithDir(line.points, spacing, 0, spacing * 0.5);
-      for (let s = 0; s < samples.length; s++) {
-        const pt = samples[s];
-        // Leave clear gap near gates and road crossings
-        let nearGate = false;
-        for (let g = 0; g < worldData.gates.length; g++) {
-          const gate = worldData.gates[g].position;
-          if (Math.hypot(pt.x - gate[0], pt.z - gate[1]) < 6.5) {
-            nearGate = true;
-            break;
-          }
-        }
-        if (nearGate || isOnRoadSurface(pt.x, pt.z, worldData, 0.5)) continue;
-        placements.boundaryWall.push({ x: pt.x, z: pt.z, yaw: pt.yaw });
-      }
-    }
-  }
-
-  // 4. Gates
-  for (let i = 0; i < worldData.gates.length; i++) {
-    const g = worldData.gates[i];
-    placements.gate.push({
-      id: g.id,
-      label: g.label || 'Gate',
-      x: g.position[0],
-      z: g.position[1],
-      yaw: g.yaw ?? 0,
-    });
-  }
-
-  // 5. Signboards near gates & major buildings
-  {
-    const rule = cfg.signboard || {};
-    const density = Number(rule.density) ?? 0.85;
-    for (let i = 0; i < worldData.gates.length; i++) {
-      const g = worldData.gates[i];
-      const sx = g.position[0] + 4.8;
-      const sz = g.position[1] + 2.5;
-      if (!isBlockedForProp(sx, sz, worldData)) {
-        placements.signboard.push({ x: sx, z: sz, yaw: (g.yaw ?? 0) + 0.3 });
-      }
-    }
-    for (let i = 0; i < worldData.buildings.length; i++) {
-      if (rng() > density) continue;
-      const b = worldData.buildings[i];
-      if (!['hospital', 'academic', 'hostel'].includes(b.kind)) continue;
-      const ring = ensureOutwardRingXZ(b.footprint);
-      if (ring.length < 3) continue;
-      const a = ring[0];
-      const c = ring[1];
-      const dx = c[0] - a[0];
-      const dz = c[1] - a[1];
-      const len = Math.hypot(dx, dz) || 1;
-      const nx = dz / len;
-      const nz = -dx / len;
-      const x = (a[0] + c[0]) * 0.5 + nx * 3.8;
-      const z = (a[1] + c[1]) * 0.5 + nz * 3.8;
-      if (!isBlockedForProp(x, z, worldData) && !isOnRoadSurface(x, z, worldData, 0.5)) {
-        placements.signboard.push({ x, z, yaw: Math.atan2(nx, nz) });
-      }
-    }
-  }
-
-  // 6. Ground-level water tanks near utility & hostel buildings
-  {
-    const rule = cfg.waterTank || {};
-    const density = Number(rule.density) ?? 0.9;
-    for (let i = 0; i < worldData.buildings.length; i++) {
-      const b = worldData.buildings[i];
-      if (b.kind !== 'utility' && b.kind !== 'hostel') continue;
-      if (rng() > density) continue;
-      const ring = ensureOutwardRingXZ(b.footprint);
-      const a = ring[0];
-      const c = ring[1];
-      const dx = c[0] - a[0];
-      const dz = c[1] - a[1];
-      const len = Math.hypot(dx, dz) || 1;
-      const nx = dz / len;
-      const nz = -dx / len;
-      const x = (a[0] + c[0]) * 0.5 + nx * 4.5;
-      const z = (a[1] + c[1]) * 0.5 + nz * 4.5;
-      if (!isBlockedForProp(x, z, worldData) && !isOnRoadSurface(x, z, worldData, 0.5)) {
-        placements.waterTank.push({ x, z, yaw: Math.atan2(nx, nz) });
-      }
-    }
-  }
-
-  // 7. Hedges along footpaths & major building fronts
-  {
-    const rule = cfg.hedge || {};
-    const spacing = Math.max(3.5, Number(rule.spacing) || 5.5);
-    const sideOff = Number(rule.sideOffset) || 1.2;
-    for (let i = 0; i < worldData.footpaths.length; i++) {
-      const fp = worldData.footpaths[i];
-      const offset = (fp.width || 2.2) * 0.5 + sideOff;
-      const samples = samplePolylineWithDir(fp.points, spacing, 0, 3);
-      for (let s = 0; s < samples.length; s++) {
-        if (s % 3 === 1) continue; // natural openings
-        const pt = samples[s];
-        const side = 1;
-        const x = pt.x + pt.nx * side * offset;
-        const z = pt.z + pt.nz * side * offset;
-        if (isBlockedForProp(x, z, worldData) || isOnRoadSurface(x, z, worldData, 0.5)) continue;
-        placements.hedge.push({ x, z, yaw: pt.yaw });
-      }
-    }
-  }
-
-  // 8. Parked bikes and cars in parking zones
-  {
-    const carRule = cfg.parkedCar || {};
-    const bikeRule = cfg.parkedBike || {};
-    const carDensity = Number(carRule.density) ?? 0.75;
-    const bikeDensity = Number(bikeRule.density) ?? 0.8;
-
-    for (let pIdx = 0; pIdx < worldData.parkingZones.length; pIdx++) {
-      const zone = worldData.parkingZones[pIdx];
-      const cosY = Math.cos(zone.yaw || 0);
-      const sinY = Math.sin(zone.yaw || 0);
-      const halfW = (zone.width || 20) * 0.5;
-      const carSpacing = Math.max(3.2, Number(carRule.spacing) || 6.0);
-      const bikeSpacing = Math.max(1.8, Number(bikeRule.spacing) || 3.2);
-
-      // Row of parked cars
-      for (let u = -halfW + 2.5; u <= halfW - 2.5; u += carSpacing) {
-        if (rng() > carDensity) continue;
-        const x = zone.center[0] + u * cosY;
-        const z = zone.center[1] + u * sinY;
-        if (isBlockedForProp(x, z, worldData)) continue;
-        const carCols = PALETTE.carColors;
-        placements.parkedCar.push({
-          x,
-          z,
-          yaw: (zone.yaw || 0) + Math.PI * 0.5 + (rng() - 0.5) * 0.08,
-          color: carCols[Math.floor(rng() * carCols.length)],
-        });
-      }
-
-      // Row of parked bikes slightly offset
-      for (let u = -halfW + 1.5; u <= halfW - 1.5; u += bikeSpacing) {
-        if (rng() > bikeDensity) continue;
-        const v = (zone.depth || 7) * 0.45;
-        const x = zone.center[0] + u * cosY - v * sinY;
-        const z = zone.center[1] + u * sinY + v * cosY;
-        if (isBlockedForProp(x, z, worldData)) continue;
-        placements.parkedBike.push({
-          x,
-          z,
-          yaw: (zone.yaw || 0) + (rng() - 0.5) * 0.25,
-        });
-      }
-    }
-  }
-
-  // 9. Bins along footpaths & gates
-  {
-    const rule = cfg.bin || {};
-    const spacing = Math.max(15, Number(rule.spacing) || 45);
-    const sideOff = Number(rule.sideOffset) || 1.3;
-    for (let i = 0; i < worldData.footpaths.length; i++) {
-      const fp = worldData.footpaths[i];
-      const offset = (fp.width || 2.2) * 0.5 + sideOff;
-      const samples = samplePolylineWithDir(fp.points, spacing, 0, 5);
-      for (let s = 0; s < samples.length; s++) {
-        const pt = samples[s];
-        const x = pt.x - pt.nx * offset;
-        const z = pt.z - pt.nz * offset;
-        if (isBlockedForProp(x, z, worldData) || isOnRoadSurface(x, z, worldData, 0.5)) continue;
-        placements.bin.push({ x, z, yaw: 0 });
-      }
-    }
-  }
-
-  // 10. Flagpole in Engineering / Central courtyard
-  {
-    const fx = -156;
-    const fz = -1;
-    if (!isBlockedForProp(fx, fz, worldData)) {
-      placements.flagpole.push({ x: fx, z: fz, height: 10.5 });
-    }
-  }
-
-  return placements;
-}
-
-export function createPropsManager(worldData, scene, RAPIER, physicsWorld) {
-  const disposables = [];
-  const trackedMaterials = [];
-  const labelTargets = [];
-  const fastTravelTargets = [];
-
-  const placements = generatePropPlacements(worldData);
-  const scalableMeshes = []; // { mesh, maxCount, minKeep }
-  const dummy = new THREE.Object3D();
-  const color = new THREE.Color();
-
+export function createPropSharedResources() {
   const sharedPropMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
     roughness: 0.82,
     metalness: 0.12,
   });
-  disposables.push(sharedPropMat);
-  trackedMaterials.push(sharedPropMat);
 
-  // Helper to create vertex-colored InstancedMesh
-  function buildInstancedProp(list, geo, mat, name, minKeep = 1, colorFn = null) {
-    if (!list || list.length === 0) {
-      geo.dispose();
-      return null;
-    }
-    const mesh = new THREE.InstancedMesh(geo, mat, list.length);
-    mesh.name = name;
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
+  const lampHeadMat = new THREE.MeshStandardMaterial({
+    color: PALETTE.lampHeadOff,
+    emissive: 0x000000,
+    emissiveIntensity: 0,
+    roughness: 0.4,
+    metalness: 0.2,
+  });
 
-    for (let i = 0; i < list.length; i++) {
-      const item = list[i];
-      dummy.position.set(item.x, item.y ?? 0, item.z);
-      dummy.rotation.set(0, item.yaw ?? 0, 0);
-      dummy.scale.set(item.sx ?? 1, item.sy ?? 1, item.sz ?? 1);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-      if (colorFn) {
-        colorFn(item, i, color);
-        mesh.setColorAt(i, color);
-      }
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
+  const geometries = {
+    lampPole: createLampPoleGeo(),
+    lampHead: createLampHeadGeo(),
+    bench: createBenchGeo(),
+    boundaryWall: createBoundaryWallSegmentGeo(),
+    gate: createGateUnitGeo(),
+    signboard: createSignboardGeo(),
+    waterTank: createGroundWaterTankGeo(),
+    hedge: createHedgeGeo(),
+    parkedBike: createParkedBikeGeo(),
+    parkedCar: createParkedCarGeo(),
+    bin: createBinGeo(),
+    flagpole: createFlagpoleGeo(),
+  };
 
-    scene.add(mesh);
-    disposables.push(geo);
-    scalableMeshes.push({ mesh, maxCount: list.length, minKeep });
-    return mesh;
+  function dispose() {
+    Object.values(geometries).forEach((g) => g.dispose());
+    sharedPropMat.dispose();
+    lampHeadMat.dispose();
   }
 
-  const sharedVertexMat = () => sharedPropMat;
+  return {
+    sharedPropMat,
+    lampHeadMat,
+    geometries,
+    trackedMaterials: [sharedPropMat, lampHeadMat],
+    dispose,
+  };
+}
 
-  // 1. Lamp posts (poles + heads; able to host an off-by-default PointLight for story use)
-  const lamps = placements.lampPost;
-  let lampHeadMat = null;
-  let lampHeadsMesh = null;
+/**
+ * Extract gate label targets, fastTravelTargets, and lamp records from worldData.props upfront.
+ */
+export function buildPropMetadata(propsData, scene) {
+  const labelTargets = [];
+  const fastTravelTargets = [];
+  const lamps = [];
 
-  if (lamps.length > 0) {
-    const poleGeo = createLampPoleGeo();
-    const poleMesh = new THREE.InstancedMesh(poleGeo, sharedPropMat, lamps.length);
-    poleMesh.name = 'prop_lamp_poles';
-
-    const headGeo = createLampHeadGeo();
-    lampHeadMat = new THREE.MeshStandardMaterial({
-      color: PALETTE.lampHeadOff,
-      emissive: 0x000000,
-      emissiveIntensity: 0,
-      roughness: 0.4,
-      metalness: 0.2,
-    });
-    lampHeadsMesh = new THREE.InstancedMesh(headGeo, lampHeadMat, lamps.length);
-    lampHeadsMesh.name = 'prop_lamp_heads';
-
-    for (let i = 0; i < lamps.length; i++) {
-      const l = lamps[i];
-      dummy.position.set(l.x, 0, l.z);
-      dummy.rotation.set(0, l.yaw, 0);
-      dummy.scale.set(1, l.height, 1);
-      dummy.updateMatrix();
-      poleMesh.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(l.x, l.height, l.z);
-      dummy.rotation.set(0, l.yaw, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      lampHeadsMesh.setMatrixAt(i, dummy.matrix);
-
-      color.setHex(0xffffff);
-      lampHeadsMesh.setColorAt(i, color);
+  for (let i = 0; i < (propsData?.length ?? 0); i++) {
+    const p = propsData[i];
+    if (p.type === 'gate') {
+      const label = p.label || 'Gate';
+      labelTargets.push({
+        id: p.id,
+        label,
+        x: p.position[0],
+        y: 4.1,
+        z: p.position[2],
+        isGate: true,
+      });
+      fastTravelTargets.push({
+        id: p.id,
+        label,
+        category: 'Gate',
+        x: p.position[0] - 4.5,
+        z: p.position[2] + 4.5,
+        yaw: 0,
+      });
+    } else if (p.type === 'lampPost') {
+      lamps.push({
+        id: p.id,
+        x: p.position[0],
+        z: p.position[2],
+        height: p.height || p.scale[1] || 5.2,
+        yaw: p.rotation[1] || 0,
+        isLit: false,
+        light: null,
+      });
     }
-    poleMesh.instanceMatrix.needsUpdate = true;
-    poleMesh.computeBoundingSphere();
-    lampHeadsMesh.instanceMatrix.needsUpdate = true;
-    if (lampHeadsMesh.instanceColor) lampHeadsMesh.instanceColor.needsUpdate = true;
-    lampHeadsMesh.computeBoundingSphere();
-
-    scene.add(poleMesh);
-    scene.add(lampHeadsMesh);
-    disposables.push(poleGeo, headGeo, lampHeadMat);
-    trackedMaterials.push(lampHeadMat);
-    scalableMeshes.push({ mesh: poleMesh, maxCount: lamps.length, minKeep: lamps.length });
-    scalableMeshes.push({ mesh: lampHeadsMesh, maxCount: lamps.length, minKeep: lamps.length });
   }
 
-  /**
-   * Toggle a real PointLight attached to a specific lamp post (all lights OFF by default).
-   * Intended for future story triggers / generator restoration.
-   */
   function setLampLit(idOrIndex, enabled, options = {}) {
     const idx =
       typeof idOrIndex === 'number'
@@ -735,118 +401,7 @@ export function createPropsManager(worldData, scene, RAPIER, physicsWorld) {
     return lamp.isLit;
   }
 
-  // 2. Benches
-  buildInstancedProp(placements.bench, createBenchGeo(), sharedVertexMat(), 'prop_benches', 2);
-
-  // 3. Boundary walls (keep full count for perimeter integrity + Rapier static colliders)
-  if (placements.boundaryWall.length > 0) {
-    buildInstancedProp(
-      placements.boundaryWall,
-      createBoundaryWallSegmentGeo(),
-      sharedVertexMat(),
-      'prop_boundary_walls',
-      placements.boundaryWall.length,
-    );
-    if (RAPIER && physicsWorld) {
-      for (let i = 0; i < placements.boundaryWall.length; i++) {
-        const w = placements.boundaryWall[i];
-        const body = physicsWorld.createRigidBody(
-          RAPIER.RigidBodyDesc.fixed()
-            .setTranslation(w.x, 0.9, w.z)
-            .setRotation({ x: 0, y: Math.sin(w.yaw * 0.5), z: 0, w: Math.cos(w.yaw * 0.5) }),
-        );
-        physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(0.22, 0.9, 2.9), body);
-      }
-    }
-  }
-
-  // 4. Gates + labels + fastTravelTargets
-  if (placements.gate.length > 0) {
-    buildInstancedProp(
-      placements.gate,
-      createGateUnitGeo(),
-      sharedVertexMat(),
-      'prop_gates',
-      placements.gate.length,
-    );
-    for (let i = 0; i < placements.gate.length; i++) {
-      const g = placements.gate[i];
-      labelTargets.push({
-        id: g.id,
-        label: g.label,
-        x: g.x,
-        y: 4.1,
-        z: g.z,
-        isGate: true,
-      });
-      fastTravelTargets.push({
-        id: g.id,
-        label: g.label,
-        category: 'Gate',
-        x: g.x - 4.5,
-        z: g.z + 4.5,
-        yaw: 0,
-      });
-    }
-  }
-
-  // 5. Signboards
-  buildInstancedProp(placements.signboard, createSignboardGeo(), sharedVertexMat(), 'prop_signboards', 2);
-
-  // 6. Ground water tanks
-  buildInstancedProp(placements.waterTank, createGroundWaterTankGeo(), sharedVertexMat(), 'prop_water_tanks', 1);
-
-  // 7. Hedges
-  buildInstancedProp(placements.hedge, createHedgeGeo(), sharedVertexMat(), 'prop_hedges', 4);
-
-  // 8. Parked bikes
-  buildInstancedProp(placements.parkedBike, createParkedBikeGeo(), sharedVertexMat(), 'prop_parked_bikes', 2);
-
-  // 9. Parked cars (with per-instance colour variation from PALETTE.carColors)
-  buildInstancedProp(
-    placements.parkedCar,
-    createParkedCarGeo(),
-    sharedVertexMat(),
-    'prop_parked_cars',
-    2,
-    (item, _idx, outColor) => {
-      outColor.setHex(item.color);
-    },
-  );
-
-  // 10. Bins
-  buildInstancedProp(placements.bin, createBinGeo(), sharedVertexMat(), 'prop_bins', 1);
-
-  // 11. Flagpole
-  if (placements.flagpole.length > 0) {
-    const f = placements.flagpole[0];
-    const parts = [];
-    const pole = new THREE.CylinderGeometry(0.06, 0.12, f.height, 8);
-    pole.translate(0, f.height * 0.5, 0);
-    parts.push(normalizeForMerge(pole, PALETTE.flagpole));
-
-    const flag = new THREE.BoxGeometry(2.0, 1.15, 0.06);
-    flag.translate(1.0, f.height - 0.7, 0);
-    parts.push(normalizeForMerge(flag, PALETTE.flag));
-
-    const fpGeo = mergeGeometries(parts, false);
-    for (let i = 0; i < parts.length; i++) parts[i].dispose();
-
-    buildInstancedProp(placements.flagpole, fpGeo, sharedVertexMat(), 'prop_flagpoles', 1);
-  }
-
-  function setQuality(propDensity) {
-    const d = Math.max(0.1, Math.min(1.0, propDensity));
-    for (let i = 0; i < scalableMeshes.length; i++) {
-      const entry = scalableMeshes[i];
-      entry.mesh.count = Math.min(
-        entry.maxCount,
-        Math.max(entry.minKeep, Math.ceil(entry.maxCount * d)),
-      );
-    }
-  }
-
-  function dispose() {
+  function disposeLamps() {
     for (let i = 0; i < lamps.length; i++) {
       if (lamps[i].light) {
         scene.remove(lamps[i].light);
@@ -854,19 +409,207 @@ export function createPropsManager(worldData, scene, RAPIER, physicsWorld) {
         lamps[i].light = null;
       }
     }
-    for (let i = 0; i < disposables.length; i++) {
-      disposables[i].dispose();
-    }
   }
 
   return {
     lamps,
-    lampHeadMat,
-    setLampLit,
-    setQuality,
     labelTargets,
     fastTravelTargets,
-    trackedMaterials,
+    setLampLit,
+    disposeLamps,
+  };
+}
+
+/**
+ * Build static Rapier colliders for boundary walls upfront.
+ */
+export function buildPropColliders(propsData, RAPIER, physicsWorld) {
+  if (!RAPIER || !physicsWorld) return;
+  for (let i = 0; i < (propsData?.length ?? 0); i++) {
+    const p = propsData[i];
+    if (p.type !== 'boundaryWall') continue;
+    const yaw = p.rotation[1] || 0;
+    const body = physicsWorld.createRigidBody(
+      RAPIER.RigidBodyDesc.fixed()
+        .setTranslation(p.position[0], 0.9, p.position[2])
+        .setRotation({ x: 0, y: Math.sin(yaw * 0.5), z: 0, w: Math.cos(yaw * 0.5) }),
+    );
+    physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(0.22, 0.9, 2.9), body);
+  }
+}
+
+/**
+ * Build per-chunk instanced props (split into structural always-visible props and detail LOD0 props)
+ * plus any custom GLB-backed prop entries.
+ */
+export function buildChunkProps(
+  chunkId,
+  propsInChunk,
+  shared,
+  assetLoader,
+  densityMultiplier,
+  structuralParent,
+  detailParent,
+) {
+  const meshes = [];
+  const modelHandles = [];
+  const scalableBatches = [];
+
+  if (!propsInChunk || propsInChunk.length === 0) {
+    return {
+      updateDensity() {},
+      dispose() {},
+    };
+  }
+
+  const byType = new Map();
+  for (let i = 0; i < propsInChunk.length; i++) {
+    const p = propsInChunk[i];
+    const targetGroup = STRUCTURAL_TYPES.has(p.type) ? structuralParent : detailParent;
+
+    if (p.model && assetLoader) {
+      modelHandles.push(
+        assetLoader.attachModel(
+          p.model,
+          targetGroup,
+          {
+            position: p.position,
+            rotation: p.rotation,
+            scale: p.scale,
+          },
+          {
+            name: `prop_model_${p.id}`,
+            castShadow: false,
+            receiveShadow: true,
+            fallbackSize: [1.5, 1.5, 1.5],
+          },
+        ),
+      );
+      continue;
+    }
+
+    if (!byType.has(p.type)) byType.set(p.type, []);
+    byType.get(p.type).push(p);
+  }
+
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+
+  // Lamp posts need two synchronized InstancedMeshes (poles + emissive-capable heads)
+  const lampsList = byType.get('lampPost');
+  if (lampsList && lampsList.length > 0) {
+    const poleMesh = new THREE.InstancedMesh(shared.geometries.lampPole, shared.sharedPropMat, lampsList.length);
+    poleMesh.name = `chunk_${chunkId}_lamp_poles`;
+    poleMesh.frustumCulled = true;
+
+    const headMesh = new THREE.InstancedMesh(shared.geometries.lampHead, shared.lampHeadMat, lampsList.length);
+    headMesh.name = `chunk_${chunkId}_lamp_heads`;
+    headMesh.frustumCulled = true;
+
+    for (let i = 0; i < lampsList.length; i++) {
+      const l = lampsList[i];
+      const h = l.height || l.scale[1] || 5.2;
+      const yaw = l.rotation[1] || 0;
+
+      dummy.position.set(l.position[0], l.position[1] || 0, l.position[2]);
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(1, h, 1);
+      dummy.updateMatrix();
+      poleMesh.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(l.position[0], (l.position[1] || 0) + h, l.position[2]);
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      headMesh.setMatrixAt(i, dummy.matrix);
+
+      color.setHex(0xffffff);
+      headMesh.setColorAt(i, color);
+    }
+
+    poleMesh.instanceMatrix.needsUpdate = true;
+    poleMesh.computeBoundingBox();
+    poleMesh.computeBoundingSphere();
+    headMesh.instanceMatrix.needsUpdate = true;
+    if (headMesh.instanceColor) headMesh.instanceColor.needsUpdate = true;
+    headMesh.computeBoundingBox();
+    headMesh.computeBoundingSphere();
+
+    structuralParent.add(poleMesh, headMesh);
+    meshes.push(poleMesh, headMesh);
+  }
+
+  byType.forEach((list, type) => {
+    if (type === 'lampPost' || list.length === 0) return;
+    const geo = shared.geometries[type];
+    if (!geo) return;
+
+    const isStructural = STRUCTURAL_TYPES.has(type);
+    const parent = isStructural ? structuralParent : detailParent;
+
+    list.sort((a, b) => a.priority - b.priority);
+
+    const mesh = new THREE.InstancedMesh(geo, shared.sharedPropMat, list.length);
+    mesh.name = `chunk_${chunkId}_prop_${type}`;
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = true;
+
+    const hasColor = type === 'parkedCar';
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      dummy.position.set(item.position[0], item.position[1] || 0, item.position[2]);
+      dummy.rotation.set(item.rotation[0] || 0, item.rotation[1] || 0, item.rotation[2] || 0);
+      dummy.scale.set(item.scale[0] || 1, item.scale[1] || 1, item.scale[2] || 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+
+      if (hasColor) {
+        color.setHex(item.color ?? 0x5a6470);
+        mesh.setColorAt(i, color);
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingBox();
+    mesh.computeBoundingSphere();
+
+    if (!isStructural) {
+      let visibleCount = 0;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].priority <= densityMultiplier) visibleCount++;
+      }
+      mesh.count = visibleCount;
+      scalableBatches.push({ mesh, list });
+    }
+
+    parent.add(mesh);
+    meshes.push(mesh);
+  });
+
+  function updateDensity(nextDensity) {
+    for (let b = 0; b < scalableBatches.length; b++) {
+      const batch = scalableBatches[b];
+      let count = 0;
+      for (let i = 0; i < batch.list.length; i++) {
+        if (batch.list[i].priority <= nextDensity) count++;
+      }
+      batch.mesh.count = count;
+    }
+  }
+
+  function dispose() {
+    for (let i = 0; i < modelHandles.length; i++) {
+      modelHandles[i].dispose();
+    }
+    for (let i = 0; i < meshes.length; i++) {
+      meshes[i].dispose();
+    }
+    meshes.length = 0;
+  }
+
+  return {
+    updateDensity,
     dispose,
   };
 }

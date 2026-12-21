@@ -2,16 +2,13 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLOOR_HEIGHT, PALETTE } from './config.js';
 import {
-  cleanPolygon,
   computePolygonCenter,
   createRng,
   createShapeFromXZ,
   ensureOutwardRingXZ,
   normalizeForMerge,
   pointInPolygon,
-  setGeometryVertexColor,
 } from './geometryUtils.js';
-import { loadBuildingWithFallback } from './buildingModels.js';
 
 function resolveBuildingColors(building, part = null) {
   const override =
@@ -40,9 +37,6 @@ function darkenHex(hex, factor = 0.86) {
   return c.getHex();
 }
 
-/**
- * Push a quad (p0, p1, p2, p3) oriented so its face normal points along (tx, ty, tz).
- */
 function pushOrientedQuad(positions, colors, col, p0, p1, p2, p3, tx, ty, tz) {
   const ux = p1[0] - p0[0];
   const uy = p1[1] - p0[1];
@@ -76,9 +70,6 @@ function pushOrientedQuad(positions, colors, col, p0, p1, p2, p3, tx, ty, tz) {
   for (let k = 0; k < 6; k++) colors.push(col.r, col.g, col.b);
 }
 
-/**
- * Compute outward miter vectors for each vertex of a normalized polygon ring.
- */
 function computeRingMiters(ring) {
   const n = ring.length;
   const edgeNormals = new Array(n);
@@ -88,7 +79,6 @@ function computeRingMiters(ring) {
     const dx = b[0] - a[0];
     const dz = b[1] - a[1];
     const len = Math.hypot(dx, dz) || 1;
-    // Outward normal in XZ for CCW in (x,-z) [CW in XZ]
     edgeNormals[i] = [dz / len, -dx / len];
   }
 
@@ -122,9 +112,6 @@ function offsetRingOutward(polygon, offsetMetres) {
   ]);
 }
 
-/**
- * Build a continuous mitered perimeter band along polygon edges (zero corner box overlaps).
- */
 function buildPerimeterBandGeometry(polygon, yBottom, yTop, innerOffset, outerOffset, colorHex) {
   const ring = ensureOutwardRingXZ(polygon);
   const n = ring.length;
@@ -157,7 +144,6 @@ function buildPerimeterBandGeometry(polygon, yBottom, yTop, innerOffset, outerOf
     const oa = outPts[i];
     const ob = outPts[j];
 
-    // Outer vertical face
     pushOrientedQuad(
       positions, colors, col,
       [oa[0], yBottom, oa[1]],
@@ -167,7 +153,6 @@ function buildPerimeterBandGeometry(polygon, yBottom, yTop, innerOffset, outerOf
       nx, 0, nz,
     );
 
-    // Inner vertical face
     pushOrientedQuad(
       positions, colors, col,
       [ia[0], yBottom, ia[1]],
@@ -177,7 +162,6 @@ function buildPerimeterBandGeometry(polygon, yBottom, yTop, innerOffset, outerOf
       -nx, 0, -nz,
     );
 
-    // Top face
     pushOrientedQuad(
       positions, colors, col,
       [ia[0], yTop, ia[1]],
@@ -187,7 +171,6 @@ function buildPerimeterBandGeometry(polygon, yBottom, yTop, innerOffset, outerOf
       0, 1, 0,
     );
 
-    // Bottom face
     pushOrientedQuad(
       positions, colors, col,
       [ia[0], yBottom, ia[1]],
@@ -207,9 +190,6 @@ function buildPerimeterBandGeometry(polygon, yBottom, yTop, innerOffset, outerOf
   return geo;
 }
 
-/**
- * Compute oriented bounding box of a polygon aligned to its longest edge.
- */
 function computePolygonOBB(ring) {
   let bestLenSq = 0;
   let bestDx = 1;
@@ -271,9 +251,6 @@ function addOrientedTriangle(positions, colors, col, ax, ay, az, bx, by, bz, cx,
   for (let k = 0; k < 3; k++) colors.push(col.r, col.g, col.b);
 }
 
-/**
- * Build roof geometry split into main shell parts (deck/pitched slopes) and trim parts (parapets/copings/eaves).
- */
 function buildRoofGeometries(polygon, holes, height, roofType, wallColorHex, roofColorHex) {
   const ring = ensureOutwardRingXZ(polygon);
   if (ring.length < 3) return { mainRoofGeo: null, trimRoofGeo: null };
@@ -283,14 +260,12 @@ function buildRoofGeometries(polygon, holes, height, roofType, wallColorHex, roo
   const type = roofType || 'flat';
 
   if (type === 'flat') {
-    // Inner roof deck lifted cleanly (+0.08 m) above the wall core top cap
     const shape = createShapeFromXZ(ring, holes);
     const deckGeo = new THREE.ShapeGeometry(shape);
     deckGeo.rotateX(-Math.PI / 2);
     deckGeo.translate(0, height + 0.08, 0);
     mainParts.push(normalizeForMerge(deckGeo, roofColorHex));
 
-    // Perimeter parapet wall (>= 0.05 m protrusion) + coping lip
     const parapet = buildPerimeterBandGeometry(
       ring,
       height - 0.08,
@@ -311,7 +286,6 @@ function buildRoofGeometries(polygon, holes, height, roofType, wallColorHex, roo
     );
     if (coping) trimParts.push(coping);
   } else {
-    // Pitched roof (gabled or hipped) with overhanging eave band
     const eaveBand = buildPerimeterBandGeometry(
       ring,
       height - 0.18,
@@ -377,9 +351,7 @@ function buildRoofGeometries(polygon, holes, height, roofType, wallColorHex, roo
           const ridgePt = dA < dB ? rA : rB;
           const col = type === 'gabled' ? gableWallCol : roofCol;
           addOrientedTriangle(
-            positions,
-            colors,
-            col,
+            positions, colors, col,
             a[0], baseRoofY, a[1],
             ridgePt[0], ridgePt[1], ridgePt[2],
             b[0], baseRoofY, b[1],
@@ -392,18 +364,14 @@ function buildRoofGeometries(polygon, holes, height, roofType, wallColorHex, roo
           const secondR = daA <= daB ? rB : rA;
 
           addOrientedTriangle(
-            positions,
-            colors,
-            roofCol,
+            positions, colors, roofCol,
             a[0], baseRoofY, a[1],
             firstR[0], firstR[1], firstR[2],
             b[0], baseRoofY, b[1],
             0, 1, 0,
           );
           addOrientedTriangle(
-            positions,
-            colors,
-            roofCol,
+            positions, colors, roofCol,
             b[0], baseRoofY, b[1],
             firstR[0], firstR[1], firstR[2],
             secondR[0], secondR[1], secondR[2],
@@ -429,9 +397,7 @@ function buildRoofGeometries(polygon, holes, height, roofType, wallColorHex, roo
           const a = ring[i];
           const b = ring[(i + 1) % ring.length];
           addOrientedTriangle(
-            positions,
-            colors,
-            roofCol,
+            positions, colors, roofCol,
             a[0], height + 0.08, a[1],
             cx, height + ridgeH * 0.85, cz,
             b[0], height + 0.08, b[1],
@@ -480,19 +446,11 @@ function buildRoofGeometries(polygon, holes, height, roofType, wallColorHex, roo
   return { mainRoofGeo, trimRoofGeo };
 }
 
-/**
- * Create unit geometry for dark window box protruding 0.06 m from the wall
- * and slightly larger surrounding frame protruding 0.09 m, with zero coplanar quads.
- */
 function createWindowUnitGeometries() {
-  // 1. Dark glass box: z spans [-0.02, +0.06] (embedded in wall, protrudes 0.06 m)
   const glassGeo = new THREE.BoxGeometry(1.52, 1.44, 0.08);
   glassGeo.translate(0, 0, 0.02);
 
-  // 2. Surrounding frame protruding 0.09 m, overlapping joints cleanly (no coplanar faces)
   const parts = [];
-
-  // Left & right side stiles: z in [-0.026, +0.086], y in [-0.73, +0.73], x in [±0.75, ±0.93]
   const stileL = new THREE.BoxGeometry(0.18, 1.46, 0.112);
   stileL.translate(-0.84, 0, 0.03);
   parts.push(normalizeForMerge(stileL, PALETTE.windowFrame));
@@ -501,17 +459,14 @@ function createWindowUnitGeometries() {
   stileR.translate(0.84, 0, 0.03);
   parts.push(normalizeForMerge(stileR, PALETTE.windowFrame));
 
-  // Top lintel: z in [-0.03, +0.09] (protrudes 0.09 m), y in [0.71, 0.85], x in [-0.95, +0.95]
   const lintel = new THREE.BoxGeometry(1.9, 0.14, 0.12);
   lintel.translate(0, 0.78, 0.03);
   parts.push(normalizeForMerge(lintel, PALETTE.trim));
 
-  // Bottom sill: z in [-0.033, +0.093] (~0.09 m proud sill), y in [-0.85, -0.71], x in [-0.97, +0.97]
   const sill = new THREE.BoxGeometry(1.94, 0.14, 0.126);
   sill.translate(0, -0.78, 0.03);
   parts.push(normalizeForMerge(sill, PALETTE.trim));
 
-  // Central slender mullion: z in [-0.015, +0.075], y in [-0.735, +0.735]
   const mullion = new THREE.BoxGeometry(0.07, 1.47, 0.09);
   mullion.translate(0, 0, 0.03);
   parts.push(normalizeForMerge(mullion, PALETTE.windowFrame));
@@ -522,19 +477,13 @@ function createWindowUnitGeometries() {
   return { glassGeo, frameGeo };
 }
 
-/**
- * Create unit geometry for ground-level building entrance door (panel + frame + canopy + step).
- * All sub-boxes overlap joints cleanly with zero coplanar quads against wall, plinth, or ground.
- */
 function createDoorUnitGeometry() {
   const parts = [];
 
-  // Dark door leaf proud of plinth (z in [-0.02, +0.16])
   const leaf = new THREE.BoxGeometry(1.72, 2.24, 0.18);
   leaf.translate(0, 1.28, 0.07);
   parts.push(normalizeForMerge(leaf, PALETTE.door));
 
-  // Left & right jamb piers (z in [-0.03, +0.22])
   const jambL = new THREE.BoxGeometry(0.24, 2.46, 0.25);
   jambL.translate(-0.96, 1.21, 0.095);
   parts.push(normalizeForMerge(jambL, PALETTE.doorFrame));
@@ -543,12 +492,10 @@ function createDoorUnitGeometry() {
   jambR.translate(0.96, 1.21, 0.095);
   parts.push(normalizeForMerge(jambR, PALETTE.doorFrame));
 
-  // Entrance canopy overhang (z in [-0.04, +0.92])
   const canopy = new THREE.BoxGeometry(2.5, 0.18, 0.96);
   canopy.translate(0, 2.5, 0.44);
   parts.push(normalizeForMerge(canopy, PALETTE.trim));
 
-  // Threshold step rooted below ground level (y in [-0.04, +0.20])
   const step = new THREE.BoxGeometry(2.4, 0.24, 0.76);
   step.translate(0, 0.08, 0.34);
   parts.push(normalizeForMerge(step, PALETTE.plinth));
@@ -558,9 +505,6 @@ function createDoorUnitGeometry() {
   return merged;
 }
 
-/**
- * Create unit geometry for overhead roof water tank (base embedded slightly into roof deck).
- */
 function createRoofTankUnitGeometry() {
   const parts = [];
 
@@ -581,23 +525,39 @@ function createRoofTankUnitGeometry() {
   return merged;
 }
 
-/**
- * Generate buildings from data:
- * - Static walls, plinth, floor bands, and roof merged PER BUILDING (frustum culling kept)
- * - Windows, doors, and roof tanks instanced across campus
- * - Rapier trimesh colliders per building part
- */
-export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
-  const disposables = [];
-  const trackedMaterials = [];
-  const buildingMeshes = [];
-  const labelTargets = [];
+function getBuildingParts(b) {
+  const mainFloors = Math.max(1, Number(b.floors) || 1);
+  const parts = [
+    {
+      footprint: b.footprint,
+      holes: b.holes || null,
+      floors: mainFloors,
+      roofType: b.roofType || 'flat',
+      wallColor: b.wallColor,
+      roofColor: b.roofColor,
+      isMain: true,
+    },
+  ];
 
-  const windowInstances = []; // { x, y, z, yaw }
-  const doorInstances = []; // { x, y, z, yaw }
-  const tankInstances = []; // { x, y, z, yaw }
+  if (Array.isArray(b.wings)) {
+    for (let w = 0; w < b.wings.length; w++) {
+      const wing = b.wings[w];
+      if (!wing || !Array.isArray(wing.footprint) || wing.footprint.length < 3) continue;
+      parts.push({
+        footprint: offsetRingOutward(wing.footprint, 0.04),
+        holes: wing.holes || null,
+        floors: Math.max(1, Number(wing.floors) || mainFloors),
+        roofType: wing.roofType || b.roofType || 'flat',
+        wallColor: wing.wallColor ?? b.wallColor,
+        roofColor: wing.roofColor ?? b.roofColor,
+        isMain: false,
+      });
+    }
+  }
+  return parts;
+}
 
-  // Shared material for main walls & roofs (no polygonOffset)
+export function createBuildingSharedResources() {
   const buildingStaticMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
@@ -605,7 +565,6 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
     metalness: 0.05,
   });
 
-  // Shared material for protruding trim bands, plinths, parapets, and eaves
   const buildingTrimMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
@@ -616,85 +575,223 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
     polygonOffsetUnits: -1,
   });
 
-  disposables.push(buildingStaticMat, buildingTrimMat);
-  trackedMaterials.push(buildingStaticMat, buildingTrimMat);
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: PALETTE.windowGlass,
+    roughness: 0.14,
+    metalness: 0.45,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
 
-  const rng = createRng(9090);
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.82,
+    metalness: 0.08,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
 
-  for (let bIdx = 0; bIdx < buildingsData.length; bIdx++) {
-    const b = buildingsData[bIdx];
-    const mainFloors = Math.max(1, Number(b.floors) || 1);
-    const mainHeight = mainFloors * FLOOR_HEIGHT;
+  const doorMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.78,
+    metalness: 0.12,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+
+  const tankMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.72,
+    metalness: 0.15,
+  });
+
+  const { glassGeo, frameGeo } = createWindowUnitGeometries();
+  const doorGeo = createDoorUnitGeometry();
+  const tankGeo = createRoofTankUnitGeometry();
+
+  const trackedMaterials = [
+    buildingStaticMat,
+    buildingTrimMat,
+    glassMat,
+    frameMat,
+    doorMat,
+    tankMat,
+  ];
+
+  function dispose() {
+    glassGeo.dispose();
+    frameGeo.dispose();
+    doorGeo.dispose();
+    tankGeo.dispose();
+    for (let i = 0; i < trackedMaterials.length; i++) {
+      trackedMaterials[i].dispose();
+    }
+  }
+
+  return {
+    buildingStaticMat,
+    buildingTrimMat,
+    glassMat,
+    frameMat,
+    doorMat,
+    tankMat,
+    glassGeo,
+    frameGeo,
+    doorGeo,
+    tankGeo,
+    trackedMaterials,
+    dispose,
+  };
+}
+
+/**
+ * Compute projected 2D label targets from all world buildings upfront.
+ */
+export function buildBuildingLabelTargets(buildingsData) {
+  const targets = [];
+  for (let i = 0; i < buildingsData.length; i++) {
+    const b = buildingsData[i];
     const center = computePolygonCenter(b.footprint);
-
-    const allParts = [
-      {
-        footprint: b.footprint,
-        holes: b.holes || null,
-        floors: mainFloors,
-        roofType: b.roofType || 'flat',
-        wallColor: b.wallColor,
-        roofColor: b.roofColor,
-        isMain: true,
-      },
-    ];
-
+    let maxH = Math.max(1, Number(b.floors) || 1) * FLOOR_HEIGHT;
     if (Array.isArray(b.wings)) {
       for (let w = 0; w < b.wings.length; w++) {
-        const wing = b.wings[w];
-        if (!wing || !Array.isArray(wing.footprint) || wing.footprint.length < 3) continue;
-        allParts.push({
-          footprint: offsetRingOutward(wing.footprint, 0.04),
-          holes: wing.holes || null,
-          floors: Math.max(1, Number(wing.floors) || mainFloors),
-          roofType: wing.roofType || b.roofType || 'flat',
-          wallColor: wing.wallColor ?? b.wallColor,
-          roofColor: wing.roofColor ?? b.roofColor,
-          isMain: false,
-        });
+        maxH = Math.max(maxH, (Math.max(1, Number(b.wings[w].floors) || 1)) * FLOOR_HEIGHT);
       }
     }
-
-    let maxPartHeight = mainHeight;
-    for (let p = 0; p < allParts.length; p++) {
-      maxPartHeight = Math.max(maxPartHeight, allParts[p].floors * FLOOR_HEIGHT);
-    }
-
-    labelTargets.push({
+    targets.push({
       id: b.id,
       label: b.name || b.label || b.id,
       x: center.x,
-      y: maxPartHeight + 2.6,
+      y: maxH + 2.6,
       z: center.z,
       isGate: false,
     });
+  }
+  return targets;
+}
 
-    if (b.model) {
-      loadBuildingWithFallback(
+/**
+ * Build static Rapier colliders for all buildings from world data so collision is always active.
+ */
+export function buildBuildingColliders(buildingsData, RAPIER, physicsWorld) {
+  if (!RAPIER || !physicsWorld) return;
+
+  for (let bIdx = 0; bIdx < buildingsData.length; bIdx++) {
+    const b = buildingsData[bIdx];
+    const parts = getBuildingParts(b);
+
+    for (let pIdx = 0; pIdx < parts.length; pIdx++) {
+      const part = parts[pIdx];
+      const ring = ensureOutwardRingXZ(part.footprint);
+      if (ring.length < 3) continue;
+
+      const height = part.floors * FLOOR_HEIGHT + (part.isMain ? 0 : 0.04);
+      const shape = createShapeFromXZ(ring, part.holes);
+      const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+        depth: height + 0.06,
+        bevelEnabled: false,
+        curveSegments: 1,
+        steps: 1,
+      });
+      extrudeGeo.rotateX(-Math.PI / 2);
+      extrudeGeo.translate(0, -0.06, 0);
+      extrudeGeo.deleteAttribute('normal');
+      extrudeGeo.deleteAttribute('uv');
+
+      const welded = mergeVertices(extrudeGeo, 1e-4);
+      extrudeGeo.dispose();
+
+      const posAttr = welded.getAttribute('position');
+      const vertices = new Float32Array(posAttr.array);
+      let indices;
+      if (welded.index) {
+        indices = new Uint32Array(welded.index.array);
+      } else {
+        indices = new Uint32Array(posAttr.count);
+        for (let k = 0; k < posAttr.count; k++) indices[k] = k;
+      }
+      welded.dispose();
+
+      const fixedBody = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+      physicsWorld.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices), fixedBody);
+    }
+  }
+}
+
+/**
+ * Build merged static buildings (LOD 0 detailed + LOD 1 low-poly silhouette)
+ * and per-chunk instanced windows, doors, and roof tanks for one chunk.
+ */
+export function buildChunkBuildings(
+  chunkId,
+  buildingsInChunk,
+  shared,
+  assetLoader,
+  detailGroup,
+  lowPolyGroup,
+) {
+  const chunkDisposables = [];
+  const modelHandles = [];
+
+  if (!buildingsInChunk || buildingsInChunk.length === 0) {
+    return {
+      dispose() {},
+    };
+  }
+
+  const chunkMainGeos = [];
+  const chunkTrimGeos = [];
+  const chunkLowPolyGeos = [];
+  const windowInstances = [];
+  const doorInstances = [];
+  const tankInstances = [];
+
+  const rng = createRng(9090 + chunkId.length * 131);
+
+  for (let bIdx = 0; bIdx < buildingsInChunk.length; bIdx++) {
+    const b = buildingsInChunk[bIdx];
+    const mainFloors = Math.max(1, Number(b.floors) || 1);
+    const mainHeight = mainFloors * FLOOR_HEIGHT;
+    const allParts = getBuildingParts(b);
+
+    // Custom GLB model entry (cached + placeholder fallback)
+    if (b.model && assetLoader) {
+      const { wallColor } = resolveBuildingColors(b);
+      const scaleW = Array.isArray(b.scale) ? b.scale[0] : 1;
+      const scaleD = Array.isArray(b.scale) ? b.scale[2] : 1;
+      const fallbackW = scaleW > 1.5 ? scaleW : 12;
+      const fallbackD = scaleD > 1.5 ? scaleD : 10;
+
+      const handle = assetLoader.attachModel(
+        b.model,
+        detailGroup,
         {
-          id: b.id,
-          x: center.x,
-          z: center.z,
-          width: 10,
-          depth: 10,
-          height: mainHeight,
-          model: b.model,
-          colour: resolveBuildingColors(b).wallColor,
+          position: b.position || [0, 0, 0],
+          rotation: b.rotation || [0, 0, 0],
+          scale: [1, 1, 1],
         },
-        scene,
-        (geo, mat) => {
-          if (geo) disposables.push(geo);
-          if (mat) disposables.push(mat);
-        },
-        (mat) => {
-          if (mat && !trackedMaterials.includes(mat)) trackedMaterials.push(mat);
+        {
+          name: `building_model_${b.id}`,
+          castShadow: true,
+          receiveShadow: true,
+          fallbackSize: [fallbackW, mainHeight, fallbackD],
+          fallbackColor: wallColor,
         },
       );
+      modelHandles.push(handle);
+
+      // Low-poly LOD 1 silhouette box for distant view
+      const lodBox = new THREE.BoxGeometry(fallbackW, mainHeight, fallbackD);
+      lodBox.translate(b.position[0], mainHeight * 0.5, b.position[2]);
+      chunkLowPolyGeos.push(normalizeForMerge(lodBox, wallColor));
       continue;
     }
-
-    const buildingMainGeos = [];
-    const buildingTrimGeos = [];
 
     for (let pIdx = 0; pIdx < allParts.length; pIdx++) {
       const part = allParts[pIdx];
@@ -704,7 +801,7 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
       const ring = ensureOutwardRingXZ(part.footprint);
       if (ring.length < 3) continue;
 
-      // 1. Extruded solid wall core (starts slightly below y=0 so bottom never z-fights ground)
+      // 1. Extruded solid wall core (used in LOD 0 AND cloned/simplified for LOD 1)
       const shape = createShapeFromXZ(ring, part.holes);
       const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
         depth: height + 0.06,
@@ -715,32 +812,11 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
       extrudeGeo.rotateX(-Math.PI / 2);
       extrudeGeo.translate(0, -0.06, 0);
 
-      // Rapier trimesh collider for this part
-      if (RAPIER && physicsWorld) {
-        const colRaw = extrudeGeo.clone();
-        colRaw.deleteAttribute('normal');
-        colRaw.deleteAttribute('uv');
-        const welded = mergeVertices(colRaw, 1e-4);
-        colRaw.dispose();
+      // Low-poly LOD 1 uses just the plain wall silhouette (no trims, windows, doors, or tanks)
+      chunkLowPolyGeos.push(normalizeForMerge(extrudeGeo.clone(), wallColor));
+      chunkMainGeos.push(normalizeForMerge(extrudeGeo, wallColor));
 
-        const posAttr = welded.getAttribute('position');
-        const vertices = new Float32Array(posAttr.array);
-        let indices;
-        if (welded.index) {
-          indices = new Uint32Array(welded.index.array);
-        } else {
-          indices = new Uint32Array(posAttr.count);
-          for (let k = 0; k < posAttr.count; k++) indices[k] = k;
-        }
-        welded.dispose();
-
-        const fixedBody = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-        physicsWorld.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices), fixedBody);
-      }
-
-      buildingMainGeos.push(normalizeForMerge(extrudeGeo, wallColor));
-
-      // 2. Ground-floor plinth (>= 0.05 m protrusion: 0.14 m)
+      // 2. Plinth + floor bands
       const plinthGeo = buildPerimeterBandGeometry(
         ring,
         -0.06,
@@ -749,9 +825,8 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
         0.14,
         darkenHex(wallColor, 0.72),
       );
-      if (plinthGeo) buildingTrimGeos.push(plinthGeo);
+      if (plinthGeo) chunkTrimGeos.push(plinthGeo);
 
-      // 3. Floor-line horizontal bands at every floor (>= 0.05 m protrusion: 0.10 m)
       const bandColor = darkenHex(wallColor, 0.85);
       for (let f = 1; f < floors; f++) {
         const bandY = f * FLOOR_HEIGHT;
@@ -763,10 +838,10 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
           0.10,
           bandColor,
         );
-        if (bandGeo) buildingTrimGeos.push(bandGeo);
+        if (bandGeo) chunkTrimGeos.push(bandGeo);
       }
 
-      // 4. Roof (deck/slopes in main, parapets/copings/eaves in trim)
+      // 3. Roof (main slopes/deck + parapet/eave trims)
       const { mainRoofGeo, trimRoofGeo } = buildRoofGeometries(
         ring,
         part.holes,
@@ -775,10 +850,10 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
         wallColor,
         roofColor,
       );
-      if (mainRoofGeo) buildingMainGeos.push(mainRoofGeo);
-      if (trimRoofGeo) buildingTrimGeos.push(trimRoofGeo);
+      if (mainRoofGeo) chunkMainGeos.push(mainRoofGeo);
+      if (trimRoofGeo) chunkTrimGeos.push(trimRoofGeo);
 
-      // 5. Find longest exterior wall on main part for ground-floor door
+      // 4. Door & windows
       let longestEdgeIdx = -1;
       let longestEdgeLen = 0;
       if (part.isMain) {
@@ -804,7 +879,6 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
         return false;
       };
 
-      // 6. Place door on longest wall at ground level
       let doorMidDist = -1;
       if (part.isMain && longestEdgeIdx !== -1) {
         const a = ring[longestEdgeIdx];
@@ -823,7 +897,6 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
         }
       }
 
-      // 7. Place aligned window bays (~every 3.0 m) on every floor along each wall
       const BAY_SPACING = 3.0;
       for (let e = 0; e < ring.length; e++) {
         const a = ring[e];
@@ -855,13 +928,12 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
             if (isOccludedBySiblingPart(wx + nx * 0.3, wz + nz * 0.3, f)) {
               continue;
             }
-            const wy = f * FLOOR_HEIGHT + 1.55;
-            windowInstances.push({ x: wx, y: wy, z: wz, yaw });
+            windowInstances.push({ x: wx, y: f * FLOOR_HEIGHT + 1.55, z: wz, yaw });
           }
         }
       }
 
-      // 8. Place roof tank on flat roofs
+      // 5. Roof tanks on flat roofs
       if (part.roofType === 'flat') {
         const partCenter = computePolygonCenter(ring);
         if (pointInPolygon(partCenter.x, partCenter.z, ring)) {
@@ -874,66 +946,69 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
         }
       }
     }
-
-    if (buildingMainGeos.length > 0) {
-      const mergedBuilding = mergeGeometries(buildingMainGeos, false);
-      for (let g = 0; g < buildingMainGeos.length; g++) buildingMainGeos[g].dispose();
-
-      mergedBuilding.computeBoundingSphere();
-      const mesh = new THREE.Mesh(mergedBuilding, buildingStaticMat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.name = `building_${b.id}`;
-      scene.add(mesh);
-      buildingMeshes.push(mesh);
-      disposables.push(mergedBuilding);
-    }
-
-    if (buildingTrimGeos.length > 0) {
-      const mergedTrim = mergeGeometries(buildingTrimGeos, false);
-      for (let g = 0; g < buildingTrimGeos.length; g++) buildingTrimGeos[g].dispose();
-
-      mergedTrim.computeBoundingSphere();
-      const trimMesh = new THREE.Mesh(mergedTrim, buildingTrimMat);
-      trimMesh.castShadow = false;
-      trimMesh.receiveShadow = true;
-      trimMesh.name = `building_trim_${b.id}`;
-      scene.add(trimMesh);
-      disposables.push(mergedTrim);
-    }
   }
 
-  // --- InstancedMesh batches for all windows, frames, doors, and roof tanks ---
+  // Merge all static main building geometry in this chunk into ONE mesh (1 draw call)
+  if (chunkMainGeos.length > 0) {
+    const mergedMain = mergeGeometries(chunkMainGeos, false);
+    for (let i = 0; i < chunkMainGeos.length; i++) chunkMainGeos[i].dispose();
+    mergedMain.computeBoundingBox();
+    mergedMain.computeBoundingSphere();
+
+    const mainMesh = new THREE.Mesh(mergedMain, shared.buildingStaticMat);
+    mainMesh.castShadow = true;
+    mainMesh.receiveShadow = true;
+    mainMesh.frustumCulled = true;
+    mainMesh.name = `chunk_${chunkId}_buildings_hi`;
+    detailGroup.add(mainMesh);
+    chunkDisposables.push(mergedMain);
+  }
+
+  // Merge all building trims in this chunk into ONE mesh (1 draw call)
+  if (chunkTrimGeos.length > 0) {
+    const mergedTrim = mergeGeometries(chunkTrimGeos, false);
+    for (let i = 0; i < chunkTrimGeos.length; i++) chunkTrimGeos[i].dispose();
+    mergedTrim.computeBoundingBox();
+    mergedTrim.computeBoundingSphere();
+
+    const trimMesh = new THREE.Mesh(mergedTrim, shared.buildingTrimMat);
+    trimMesh.castShadow = false;
+    trimMesh.receiveShadow = true;
+    trimMesh.frustumCulled = true;
+    trimMesh.name = `chunk_${chunkId}_buildings_trim`;
+    detailGroup.add(trimMesh);
+    chunkDisposables.push(mergedTrim);
+  }
+
+  // Merge all low-poly LOD 1 building hulls in this chunk into ONE mesh (1 draw call)
+  if (chunkLowPolyGeos.length > 0) {
+    const mergedLod = mergeGeometries(chunkLowPolyGeos, false);
+    for (let i = 0; i < chunkLowPolyGeos.length; i++) chunkLowPolyGeos[i].dispose();
+    mergedLod.computeBoundingBox();
+    mergedLod.computeBoundingSphere();
+
+    const lodMesh = new THREE.Mesh(mergedLod, shared.buildingStaticMat);
+    lodMesh.castShadow = false;
+    lodMesh.receiveShadow = true;
+    lodMesh.frustumCulled = true;
+    lodMesh.name = `chunk_${chunkId}_buildings_lod1`;
+    lowPolyGroup.add(lodMesh);
+    chunkDisposables.push(mergedLod);
+  }
+
   const dummy = new THREE.Object3D();
 
+  // Instanced windows, doors, and roof tanks scoped to this chunk (LOD 0)
   if (windowInstances.length > 0) {
-    const { glassGeo, frameGeo } = createWindowUnitGeometries();
-
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: PALETTE.windowGlass,
-      roughness: 0.14,
-      metalness: 0.45,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    });
-    const frameMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      roughness: 0.82,
-      metalness: 0.08,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    });
-
-    const glassMesh = new THREE.InstancedMesh(glassGeo, glassMat, windowInstances.length);
+    const glassMesh = new THREE.InstancedMesh(shared.glassGeo, shared.glassMat, windowInstances.length);
     glassMesh.castShadow = false;
     glassMesh.receiveShadow = true;
+    glassMesh.frustumCulled = true;
 
-    const frameMesh = new THREE.InstancedMesh(frameGeo, frameMat, windowInstances.length);
+    const frameMesh = new THREE.InstancedMesh(shared.frameGeo, shared.frameMat, windowInstances.length);
     frameMesh.castShadow = false;
     frameMesh.receiveShadow = true;
+    frameMesh.frustumCulled = true;
 
     for (let i = 0; i < windowInstances.length; i++) {
       const w = windowInstances[i];
@@ -946,29 +1021,20 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
     }
     glassMesh.instanceMatrix.needsUpdate = true;
     frameMesh.instanceMatrix.needsUpdate = true;
+    glassMesh.computeBoundingBox();
     glassMesh.computeBoundingSphere();
+    frameMesh.computeBoundingBox();
     frameMesh.computeBoundingSphere();
 
-    scene.add(glassMesh);
-    scene.add(frameMesh);
-    disposables.push(glassGeo, frameGeo, glassMat, frameMat);
-    trackedMaterials.push(glassMat, frameMat);
+    detailGroup.add(glassMesh, frameMesh);
+    chunkDisposables.push(glassMesh, frameMesh);
   }
 
   if (doorInstances.length > 0) {
-    const doorGeo = createDoorUnitGeometry();
-    const doorMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      roughness: 0.78,
-      metalness: 0.12,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    });
-    const doorMesh = new THREE.InstancedMesh(doorGeo, doorMat, doorInstances.length);
+    const doorMesh = new THREE.InstancedMesh(shared.doorGeo, shared.doorMat, doorInstances.length);
     doorMesh.castShadow = true;
     doorMesh.receiveShadow = true;
+    doorMesh.frustumCulled = true;
 
     for (let i = 0; i < doorInstances.length; i++) {
       const d = doorInstances[i];
@@ -979,23 +1045,18 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
       doorMesh.setMatrixAt(i, dummy.matrix);
     }
     doorMesh.instanceMatrix.needsUpdate = true;
+    doorMesh.computeBoundingBox();
     doorMesh.computeBoundingSphere();
-    scene.add(doorMesh);
-    disposables.push(doorGeo, doorMat);
-    trackedMaterials.push(doorMat);
+
+    detailGroup.add(doorMesh);
+    chunkDisposables.push(doorMesh);
   }
 
   if (tankInstances.length > 0) {
-    const tankGeo = createRoofTankUnitGeometry();
-    const tankMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      roughness: 0.72,
-      metalness: 0.15,
-    });
-    const tankMesh = new THREE.InstancedMesh(tankGeo, tankMat, tankInstances.length);
+    const tankMesh = new THREE.InstancedMesh(shared.tankGeo, shared.tankMat, tankInstances.length);
     tankMesh.castShadow = true;
     tankMesh.receiveShadow = true;
+    tankMesh.frustumCulled = true;
 
     for (let i = 0; i < tankInstances.length; i++) {
       const t = tankInstances[i];
@@ -1006,22 +1067,22 @@ export function buildBuildings(buildingsData, scene, RAPIER, physicsWorld) {
       tankMesh.setMatrixAt(i, dummy.matrix);
     }
     tankMesh.instanceMatrix.needsUpdate = true;
+    tankMesh.computeBoundingBox();
     tankMesh.computeBoundingSphere();
-    scene.add(tankMesh);
-    disposables.push(tankGeo, tankMat);
-    trackedMaterials.push(tankMat);
+
+    detailGroup.add(tankMesh);
+    chunkDisposables.push(tankMesh);
   }
 
   return {
-    buildingMeshes,
-    labelTargets,
-    trackedMaterials,
-    disposables,
-    stats: {
-      buildingCount: buildingsData.length,
-      windowCount: windowInstances.length,
-      doorCount: doorInstances.length,
-      tankCount: tankInstances.length,
+    dispose() {
+      for (let i = 0; i < modelHandles.length; i++) {
+        modelHandles[i].dispose();
+      }
+      for (let i = 0; i < chunkDisposables.length; i++) {
+        chunkDisposables[i].dispose();
+      }
+      chunkDisposables.length = 0;
     },
   };
 }

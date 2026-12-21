@@ -2,9 +2,19 @@ import * as THREE from 'three';
 import { BUDGET, QUALITY_PRESETS } from './config.js';
 import { computePolygonCenter, isPointInOrNearPolygon, samplePolylineWithDir } from './geometryUtils.js';
 import { buildGroundLayers } from './ground.js';
-import { buildBuildings } from './buildings.js';
-import { createTreeManager } from './trees.js';
-import { createPropsManager } from './props.js';
+import { createAssetLoader } from './assetLoader.js';
+import {
+  buildBuildingColliders,
+  buildBuildingLabelTargets,
+  createBuildingSharedResources,
+} from './buildings.js';
+import { createTreeSharedResources } from './trees.js';
+import {
+  buildPropColliders,
+  buildPropMetadata,
+  createPropSharedResources,
+} from './props.js';
+import { createChunkManager } from './chunkManager.js';
 
 function isInsideOrNearAnyBuilding(px, pz, buildings, margin = 2.6) {
   for (let i = 0; i < buildings.length; i++) {
@@ -77,21 +87,34 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
   disposables.push(...groundRes.disposables);
   trackedMaterials.push(...groundRes.trackedMaterials);
 
-  // 2. Buildings (per-building merged static walls + wings + instanced windows/doors/tanks)
-  const buildingRes = buildBuildings(worldData.buildings, scene, RAPIER, physicsWorld);
-  disposables.push(...buildingRes.disposables);
-  trackedMaterials.push(...buildingRes.trackedMaterials);
+  // 2. Shared resources + cached GLB asset loader + static Rapier colliders
+  const assetLoader = createAssetLoader();
+  const buildingShared = createBuildingSharedResources();
+  const treeShared = createTreeSharedResources();
+  const propShared = createPropSharedResources();
 
-  // 3. Chunked trees (60 m tiles, built <= 2 chunks, disposed > 3 chunks)
-  const treeManager = createTreeManager(worldData, scene);
-  trackedMaterials.push(...treeManager.trackedMaterials);
+  trackedMaterials.push(
+    ...buildingShared.trackedMaterials,
+    ...treeShared.trackedMaterials,
+    ...propShared.trackedMaterials,
+  );
 
-  // 4. Instanced props (lamps with story light host, benches, walls, gates, signs, tanks, hedges, bikes, cars)
-  const propsManager = createPropsManager(worldData, scene, RAPIER, physicsWorld);
-  trackedMaterials.push(...propsManager.trackedMaterials);
+  buildBuildingColliders(worldData.buildings, RAPIER, physicsWorld);
+  buildPropColliders(worldData.props, RAPIER, physicsWorld);
+
+  const buildingLabels = buildBuildingLabelTargets(worldData.buildings);
+  const propMeta = buildPropMetadata(worldData.props, scene);
+
+  // 3. Chunk streaming manager (buildings + trees + props with LOD & background loading)
+  const chunkManager = createChunkManager(
+    worldData,
+    scene,
+    { buildingShared, treeShared, propShared },
+    assetLoader,
+  );
 
   // Combine labelTargets and fastTravelTargets
-  const labelTargets = [...buildingRes.labelTargets, ...propsManager.labelTargets];
+  const labelTargets = [...buildingLabels, ...propMeta.labelTargets];
   const fastTravelTargets = [];
 
   for (let i = 0; i < worldData.buildings.length; i++) {
@@ -107,9 +130,9 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
       yaw: spot.yaw,
     });
   }
-  fastTravelTargets.push(...groundRes.fastTravelTargets, ...propsManager.fastTravelTargets);
+  fastTravelTargets.push(...groundRes.fastTravelTargets, ...propMeta.fastTravelTargets);
 
-  // 5. Visibility Markers: thin tall poles every 10 m along main_road (off by default)
+  // 4. Visibility Markers: thin tall poles every 10 m along main_road (off by default)
   let visibilityMarkersMesh = null;
   const mainRoad = worldData.roads.find((r) => r.id === 'main_road') || worldData.roads[0];
   if (mainRoad) {
@@ -147,6 +170,7 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
       if (visibilityMarkersMesh.instanceColor) {
         visibilityMarkersMesh.instanceColor.needsUpdate = true;
       }
+      visibilityMarkersMesh.computeBoundingBox();
       visibilityMarkersMesh.computeBoundingSphere();
       scene.add(visibilityMarkersMesh);
       disposables.push(markerGeo, markerMat);
@@ -159,13 +183,13 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
       groundsMat: groundRes.groundsMat,
       roadMat: groundRes.roadMat,
       footpathMat: groundRes.footpathMat,
-      lampHeadMat: propsManager.lampHeadMat,
+      lampHeadMat: propShared.lampHeadMat,
     });
   }
 
   // Quality & Budget controller
-  let qualityMode = 'auto'; // 'auto' | 'high' | 'medium' | 'low'
-  let autoStepIndex = 0; // 0: full (1.0), 1: 0.75, 2: 0.5, 3: 0.35 + radius 1
+  let qualityMode = 'auto';
+  let autoStepIndex = 0;
   const AUTO_STEPS = [
     { treeDensity: 1.0, propDensity: 1.0, chunkBuildRadius: 2, label: 'Auto (High)' },
     { treeDensity: 0.75, propDensity: 0.75, chunkBuildRadius: 2, label: 'Auto (Med+)' },
@@ -176,13 +200,10 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
 
   function applyEffectiveQuality() {
     if (qualityMode === 'auto') {
-      const step = AUTO_STEPS[autoStepIndex];
-      treeManager.setQuality(step.treeDensity, step.chunkBuildRadius);
-      propsManager.setQuality(step.propDensity);
+      chunkManager.setQuality(AUTO_STEPS[autoStepIndex]);
     } else {
       const preset = QUALITY_PRESETS[qualityMode] || QUALITY_PRESETS.high;
-      treeManager.setQuality(preset.treeDensity, preset.chunkBuildRadius);
-      propsManager.setQuality(preset.propDensity);
+      chunkManager.setQuality(preset);
     }
   }
 
@@ -252,12 +273,12 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     };
   }
 
-  // Build initial tree chunks around spawn
+  // Build immediate chunks around spawn; remaining nearby chunks stream in background
   const sp = worldData.spawn?.position || [0, 0];
-  treeManager.update(sp[0], sp[1], true);
+  chunkManager.update(sp[0], sp[1], true);
 
-  function update(playerX, playerZ) {
-    treeManager.update(playerX, playerZ);
+  function update(playerX, playerZ, forceImmediate = false) {
+    chunkManager.update(playerX, playerZ, forceImmediate);
   }
 
   function setVisibilityMarkersVisible(visible) {
@@ -275,11 +296,19 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     for (let i = 0; i < trackedMaterials.length; i++) {
       trackedMaterials[i].needsUpdate = true;
     }
+    const modelMats = assetLoader.getTrackedMaterials();
+    for (let i = 0; i < modelMats.length; i++) {
+      modelMats[i].needsUpdate = true;
+    }
   }
 
   function dispose() {
-    treeManager.dispose();
-    propsManager.dispose();
+    chunkManager.dispose();
+    propMeta.disposeLamps();
+    buildingShared.dispose();
+    treeShared.dispose();
+    propShared.dispose();
+    assetLoader.dispose();
     for (let i = 0; i < disposables.length; i++) {
       disposables[i].dispose();
     }
@@ -289,8 +318,8 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     worldData,
     labelTargets,
     fastTravelTargets,
-    lamps: propsManager.lamps,
-    setLampLit: propsManager.setLampLit,
+    lamps: propMeta.lamps,
+    setLampLit: propMeta.setLampLit,
     setQualityMode,
     stepDownQuality,
     getQualityState,
@@ -302,8 +331,11 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     dispose,
     getStats() {
       return {
-        ...buildingRes.stats,
-        ...treeManager.getStats(),
+        buildingCount: worldData.buildings.length,
+        treeCount: worldData.trees?.length ?? 0,
+        propCount: worldData.props?.length ?? 0,
+        ...chunkManager.getStats(),
+        ...assetLoader.getStats(),
       };
     },
   };

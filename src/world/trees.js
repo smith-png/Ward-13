@@ -1,16 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BUDGET, PALETTE } from './config.js';
-import {
-  createRng,
-  distSqToSegment,
-  hashCoords,
-  isPointInOrNearPolygon,
-  normalizeForMerge,
-  samplePolylineWithDir,
-} from './geometryUtils.js';
-
-const SPECIES_LIST = ['broad', 'tall', 'round', 'palm'];
+import { PALETTE } from './config.js';
+import { normalizeForMerge } from './geometryUtils.js';
 
 function buildTrunkSegment(rBottom, rTop, height, radialSegments = 6) {
   const geo = new THREE.CylinderGeometry(rTop, rBottom, height, radialSegments);
@@ -19,16 +10,15 @@ function buildTrunkSegment(rBottom, rTop, height, radialSegments = 6) {
 }
 
 /**
- * Build 4 species x 2 variants (8 total low-poly stylised tree geometries, 8-15 m real height, thick trunks).
- * Each returned geometry is centered at bottom (0, 0, 0) and merges trunk + foliage with vertex colors.
+ * Build 4 species x 2 variants (8 total low-poly stylised tree geometries, 8-15 m real height).
+ * Shared once across all chunks and disposed on world teardown.
  */
 function createTreeVariantGeometries() {
   const variants = new Map();
   const baseFoliage = PALETTE.foliage;
 
-  // 1. BROAD CANOPY (10.5 - 12.0 m tall)
+  // 1. BROAD CANOPY
   {
-    // Broad v0: thick flared trunk + 2 limbs + 3 wide spreading low-poly lobes
     const parts = [];
     parts.push(buildTrunkSegment(0.56, 0.34, 4.6, 7));
 
@@ -60,11 +50,11 @@ function createTreeVariantGeometries() {
 
     const merged = mergeGeometries(parts, false);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
     merged.computeBoundingSphere();
     variants.set('broad_0', merged);
   }
   {
-    // Broad v1: umbrella spreading canopy
     const parts = [];
     parts.push(buildTrunkSegment(0.52, 0.32, 5.0, 7));
 
@@ -83,13 +73,13 @@ function createTreeVariantGeometries() {
 
     const merged = mergeGeometries(parts, false);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
     merged.computeBoundingSphere();
     variants.set('broad_1', merged);
   }
 
-  // 2. TALL SLIM (12.0 - 14.2 m tall)
+  // 2. TALL SLIM
   {
-    // Tall v0: 3-tier narrow cypress/ashoka cones
     const parts = [];
     parts.push(buildTrunkSegment(0.42, 0.22, 4.2, 6));
 
@@ -107,11 +97,11 @@ function createTreeVariantGeometries() {
 
     const merged = mergeGeometries(parts, false);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
     merged.computeBoundingSphere();
     variants.set('tall_0', merged);
   }
   {
-    // Tall v1: slender columnar spindle crown
     const parts = [];
     parts.push(buildTrunkSegment(0.38, 0.2, 4.0, 6));
 
@@ -126,13 +116,13 @@ function createTreeVariantGeometries() {
 
     const merged = mergeGeometries(parts, false);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
     merged.computeBoundingSphere();
     variants.set('tall_1', merged);
   }
 
-  // 3. ROUND CANOPY (9.5 - 11.2 m tall)
+  // 3. ROUND CANOPY
   {
-    // Round v0: classic neem/mango rounded faceted crown
     const parts = [];
     parts.push(buildTrunkSegment(0.45, 0.28, 4.1, 7));
 
@@ -147,11 +137,11 @@ function createTreeVariantGeometries() {
 
     const merged = mergeGeometries(parts, false);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
     merged.computeBoundingSphere();
     variants.set('round_0', merged);
   }
   {
-    // Round v1: twin-lobed sturdy round tree
     const parts = [];
     parts.push(buildTrunkSegment(0.44, 0.27, 4.3, 7));
 
@@ -166,13 +156,13 @@ function createTreeVariantGeometries() {
 
     const merged = mergeGeometries(parts, false);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
     merged.computeBoundingSphere();
     variants.set('round_1', merged);
   }
 
-  // 4. PALM-LIKE (10.5 - 12.2 m tall)
+  // 4. PALM
   {
-    // Palm v0: gently curved segmented thick trunk + 6 radial drooping fronds
     const parts = [];
     const segs = [
       { rB: 0.36, rT: 0.31, h: 3.4, x: 0, y: 0, tilt: 0.04 },
@@ -205,11 +195,11 @@ function createTreeVariantGeometries() {
 
     const merged = mergeGeometries(parts, false);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
     merged.computeBoundingSphere();
     variants.set('palm_0', merged);
   }
   {
-    // Palm v1: taller 7-frond layered royal palm
     const parts = [];
     const seg1 = new THREE.CylinderGeometry(0.3, 0.38, 5.6, 6);
     seg1.translate(0, 2.8, 0);
@@ -239,6 +229,7 @@ function createTreeVariantGeometries() {
 
     const merged = mergeGeometries(parts, false);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
+    merged.computeBoundingBox();
     merged.computeBoundingSphere();
     variants.set('palm_1', merged);
   }
@@ -246,219 +237,7 @@ function createTreeVariantGeometries() {
   return variants;
 }
 
-function isClearForTree(x, z, worldData) {
-  const wb = worldData.worldBounds;
-  if (x < wb.xMin + 6 || x > wb.xMax - 6 || z < wb.zMin + 6 || z > wb.zMax - 6) return false;
-
-  const sp = worldData.spawn?.position;
-  if (sp && Math.hypot(x - sp[0], z - sp[1]) < 6.5) return false;
-
-  // Keep clear of buildings and wings
-  for (let i = 0; i < worldData.buildings.length; i++) {
-    const b = worldData.buildings[i];
-    if (isPointInOrNearPolygon(x, z, b.footprint, 3.2)) return false;
-    if (Array.isArray(b.wings)) {
-      for (let w = 0; w < b.wings.length; w++) {
-        if (isPointInOrNearPolygon(x, z, b.wings[w].footprint, 3.2)) return false;
-      }
-    }
-  }
-
-  // Keep clear of roads, footpaths, and stream
-  for (let i = 0; i < worldData.roads.length; i++) {
-    const r = worldData.roads[i];
-    const clearSq = Math.pow(r.width * 0.5 + 2.1, 2);
-    for (let j = 0; j < r.points.length - 1; j++) {
-      const a = r.points[j];
-      const c = r.points[j + 1];
-      if (distSqToSegment(x, z, a[0], a[1], c[0], c[1]) < clearSq) return false;
-    }
-  }
-
-  for (let i = 0; i < worldData.footpaths.length; i++) {
-    const fp = worldData.footpaths[i];
-    const clearSq = Math.pow((fp.width || 2.2) * 0.5 + 1.6, 2);
-    for (let j = 0; j < fp.points.length - 1; j++) {
-      const a = fp.points[j];
-      const c = fp.points[j + 1];
-      if (distSqToSegment(x, z, a[0], a[1], c[0], c[1]) < clearSq) return false;
-    }
-  }
-
-  const streamPts = worldData.stream?.points || [];
-  const streamClearSq = Math.pow((worldData.stream?.width || 3) * 0.5 + 2.2, 2);
-  for (let j = 0; j < streamPts.length - 1; j++) {
-    const a = streamPts[j];
-    const c = streamPts[j + 1];
-    if (distSqToSegment(x, z, a[0], a[1], c[0], c[1]) < streamClearSq) return false;
-  }
-
-  return true;
-}
-
-/**
- * Deterministically generate all tree placements from rules in props.json -> trees,
- * bucketed into 60 m world chunks.
- */
-function generateTreePlacementsByChunk(worldData) {
-  const cfg = worldData.treesConfig || {};
-  const rng = createRng(cfg.seed ?? 130313);
-  const minSpacing = Math.max(3.0, Number(cfg.minSpacing) || 5.0);
-  const minSpacingSq = minSpacing * minSpacing;
-  const chunkSize = BUDGET.chunkSize;
-
-  // Spatial grid for fast O(1) spacing checks
-  const cellGrid = new Map();
-  const allTrees = [];
-  const chunkBuckets = new Map();
-
-  function getCellKey(x, z) {
-    return `${Math.floor(x / minSpacing)}_${Math.floor(z / minSpacing)}`;
-  }
-
-  function tryPlace(x, z, speciesList) {
-    if (!isClearForTree(x, z, worldData)) return false;
-
-    const gx = Math.floor(x / minSpacing);
-    const gz = Math.floor(z / minSpacing);
-    for (let ox = -1; ox <= 1; ox++) {
-      for (let oz = -1; oz <= 1; oz++) {
-        const bucket = cellGrid.get(`${gx + ox}_${gz + oz}`);
-        if (!bucket) continue;
-        for (let k = 0; k < bucket.length; k++) {
-          const other = bucket[k];
-          const dx = other.x - x;
-          const dz = other.z - z;
-          if (dx * dx + dz * dz < minSpacingSq) return false;
-        }
-      }
-    }
-
-    const pool = Array.isArray(speciesList) && speciesList.length > 0 ? speciesList : SPECIES_LIST;
-    const species = pool[Math.floor(rng() * pool.length)];
-    const variant = rng() < 0.5 ? 0 : 1;
-    const scale = 0.8 + rng() * 0.4; // 0.8 - 1.2 -> 8 to 15 m real height
-    const yaw = rng() * Math.PI * 2;
-    const tint = 0.84 + rng() * 0.3;
-    const tintG = tint * (0.95 + rng() * 0.12);
-    const priority = rng();
-
-    const item = {
-      x: Number(x.toFixed(2)),
-      z: Number(z.toFixed(2)),
-      variantKey: `${species}_${variant}`,
-      scale,
-      yaw,
-      tintR: tint,
-      tintG,
-      tintB: tint * 0.92,
-      priority,
-    };
-
-    allTrees.push(item);
-    const key = getCellKey(x, z);
-    if (!cellGrid.has(key)) cellGrid.set(key, []);
-    cellGrid.get(key).push(item);
-
-    const cx = Math.floor(x / chunkSize);
-    const cz = Math.floor(z / chunkSize);
-    const chunkKey = `${cx},${cz}`;
-    if (!chunkBuckets.has(chunkKey)) {
-      chunkBuckets.set(chunkKey, { cx, cz, items: [] });
-    }
-    chunkBuckets.get(chunkKey).items.push(item);
-    return true;
-  }
-
-  // Rule 1: Along roads and footpaths
-  const alongRoads = Array.isArray(cfg.alongRoads) ? cfg.alongRoads : [];
-  for (let rIdx = 0; rIdx < alongRoads.length; rIdx++) {
-    const rule = alongRoads[rIdx];
-    const spacing = Math.max(8, Number(rule.spacing) || 24);
-    const jitter = Number(rule.jitter) || 2.0;
-    const targets = [...worldData.roads, ...worldData.footpaths].filter(
-      (item) => !rule.roadIds || rule.roadIds.includes(item.id),
-    );
-    for (let t = 0; t < targets.length; t++) {
-      const road = targets[t];
-      const baseOffset = road.width * 0.5 + (Number(rule.sideOffset) || 4.0);
-      const samples = samplePolylineWithDir(road.points, spacing, 0, spacing * 0.4);
-      for (let s = 0; s < samples.length; s++) {
-        const pt = samples[s];
-        const sides = rule.bothSides ? [1, -1] : [rng() > 0.5 ? 1 : -1];
-        for (let si = 0; si < sides.length; si++) {
-          const d = baseOffset + rng() * jitter;
-          const x = pt.x + pt.nx * sides[si] * d + (rng() - 0.5) * 1.4;
-          const z = pt.z + pt.nz * sides[si] * d + (rng() - 0.5) * 1.4;
-          tryPlace(x, z, rule.species);
-        }
-      }
-    }
-  }
-
-  // Rule 2: Around grounds
-  const aroundGrounds = Array.isArray(cfg.aroundGrounds) ? cfg.aroundGrounds : [];
-  for (let gRuleIdx = 0; gRuleIdx < aroundGrounds.length; gRuleIdx++) {
-    const rule = aroundGrounds[gRuleIdx];
-    const spacing = Math.max(8, Number(rule.spacing) || 17);
-    const [minOff, maxOff] = rule.offsetRange || [-1.5, 3.0];
-    const grounds = worldData.grounds.filter(
-      (g) => !rule.groundIds || rule.groundIds.includes(g.id),
-    );
-
-    for (let gi = 0; gi < grounds.length; gi++) {
-      const poly = grounds[gi].polygon;
-      let cx = 0;
-      let cz = 0;
-      for (let i = 0; i < poly.length; i++) {
-        cx += poly[i][0];
-        cz += poly[i][1];
-      }
-      cx /= poly.length;
-      cz /= poly.length;
-
-      for (let i = 0; i < poly.length; i++) {
-        const a = poly[i];
-        const b = poly[(i + 1) % poly.length];
-        const edgeLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        const steps = Math.max(2, Math.floor(edgeLen / spacing));
-        for (let s = 0; s < steps; s++) {
-          const t = (s + 0.25 + rng() * 0.5) / steps;
-          const px = a[0] + (b[0] - a[0]) * t;
-          const pz = a[1] + (b[1] - a[1]) * t;
-          const dx = px - cx;
-          const dz = pz - cz;
-          const d = Math.hypot(dx, dz) || 1;
-          const off = minOff + rng() * (maxOff - minOff);
-          tryPlace(px + (dx / d) * off, pz + (dz / d) * off, rule.species);
-        }
-      }
-    }
-  }
-
-  // Rule 3: Clusters (e.g. groves near hostels / buildings)
-  const clusters = Array.isArray(cfg.clusters) ? cfg.clusters : [];
-  for (let cIdx = 0; cIdx < clusters.length; cIdx++) {
-    const cl = clusters[cIdx];
-    const count = Math.max(1, Number(cl.count) || 10);
-    const radius = Math.max(4, Number(cl.radius) || 15);
-    const attempts = count * 3;
-    let placedInCluster = 0;
-    for (let k = 0; k < attempts && placedInCluster < count; k++) {
-      const ang = rng() * Math.PI * 2;
-      const dist = Math.sqrt(rng()) * radius;
-      const x = cl.center[0] + Math.cos(ang) * dist;
-      const z = cl.center[1] + Math.sin(ang) * dist;
-      if (tryPlace(x, z, cl.species)) {
-        placedInCluster++;
-      }
-    }
-  }
-
-  return { chunkBuckets, totalTrees: allTrees.length };
-}
-
-export function createTreeManager(worldData, scene) {
+export function createTreeSharedResources() {
   const variantGeos = createTreeVariantGeometries();
   const treeMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -467,154 +246,139 @@ export function createTreeManager(worldData, scene) {
     metalness: 0.02,
   });
 
-  const { chunkBuckets, totalTrees } = generateTreePlacementsByChunk(worldData);
-  const loadedChunks = new Map(); // chunkKey -> { cx, cz, group, meshes: InstancedMesh[] }
-
-  let densityMultiplier = 1.0;
-  let buildRadius = BUDGET.chunkBuildRadius;
-  const disposeRadius = BUDGET.chunkDisposeRadius;
-  let lastPlayerChunkX = null;
-  let lastPlayerChunkZ = null;
-
-  const dummy = new THREE.Object3D();
-  const color = new THREE.Color();
-
-  function buildChunk(chunkKey, bucket) {
-    const items = bucket.items;
-    const byVariant = new Map();
-
-    for (let i = 0; i < items.length; i++) {
-      const t = items[i];
-      if (t.priority > densityMultiplier) continue;
-      if (!byVariant.has(t.variantKey)) byVariant.set(t.variantKey, []);
-      byVariant.get(t.variantKey).push(t);
-    }
-
-    const group = new THREE.Group();
-    group.name = `tree_chunk_${chunkKey}`;
-    const meshes = [];
-
-    // Deterministic chunk-local RNG seed if needed
-    const chunkSeed = hashCoords(bucket.cx, bucket.cz, 77);
-    void chunkSeed;
-
-    byVariant.forEach((list, variantKey) => {
-      const geo = variantGeos.get(variantKey);
-      if (!geo || list.length === 0) return;
-
-      const mesh = new THREE.InstancedMesh(geo, treeMat, list.length);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-
-      for (let i = 0; i < list.length; i++) {
-        const t = list[i];
-        dummy.position.set(t.x, 0, t.z);
-        dummy.rotation.set(0, t.yaw, 0);
-        dummy.scale.set(t.scale, t.scale, t.scale);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-
-        color.setRGB(t.tintR, t.tintG, t.tintB);
-        mesh.setColorAt(i, color);
-      }
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.computeBoundingSphere();
-
-      group.add(mesh);
-      meshes.push(mesh);
-    });
-
-    scene.add(group);
-    loadedChunks.set(chunkKey, { cx: bucket.cx, cz: bucket.cz, group, meshes });
-  }
-
-  function disposeChunk(chunkKey) {
-    const entry = loadedChunks.get(chunkKey);
-    if (!entry) return;
-    scene.remove(entry.group);
-    for (let i = 0; i < entry.meshes.length; i++) {
-      entry.meshes[i].dispose();
-    }
-    loadedChunks.delete(chunkKey);
-  }
-
-  function rebuildAllLoaded() {
-    const keys = Array.from(loadedChunks.keys());
-    for (let i = 0; i < keys.length; i++) {
-      disposeChunk(keys[i]);
-    }
-    if (lastPlayerChunkX !== null && lastPlayerChunkZ !== null) {
-      update(
-        (lastPlayerChunkX + 0.5) * BUDGET.chunkSize,
-        (lastPlayerChunkZ + 0.5) * BUDGET.chunkSize,
-        true,
-      );
-    }
-  }
-
-  function update(playerX, playerZ, force = false) {
-    const pcx = Math.floor(playerX / BUDGET.chunkSize);
-    const pcz = Math.floor(playerZ / BUDGET.chunkSize);
-    if (!force && pcx === lastPlayerChunkX && pcz === lastPlayerChunkZ) {
-      return;
-    }
-    lastPlayerChunkX = pcx;
-    lastPlayerChunkZ = pcz;
-
-    // 1. Dispose tiles more than 3 chunks away
-    for (const [chunkKey, entry] of loadedChunks.entries()) {
-      const dist = Math.max(Math.abs(entry.cx - pcx), Math.abs(entry.cz - pcz));
-      if (dist > disposeRadius) {
-        disposeChunk(chunkKey);
-      }
-    }
-
-    // 2. Build tiles within `buildRadius` (default 2) chunks of the player
-    for (let dx = -buildRadius; dx <= buildRadius; dx++) {
-      for (let dz = -buildRadius; dz <= buildRadius; dz++) {
-        const cx = pcx + dx;
-        const cz = pcz + dz;
-        const key = `${cx},${cz}`;
-        if (!loadedChunks.has(key)) {
-          const bucket = chunkBuckets.get(key);
-          if (bucket) {
-            buildChunk(key, bucket);
-          }
-        }
-      }
-    }
-  }
-
-  function setQuality(nextDensity, nextBuildRadius = BUDGET.chunkBuildRadius) {
-    const d = Math.max(0.1, Math.min(1.0, nextDensity));
-    const r = Math.max(1, Math.min(2, nextBuildRadius));
-    if (Math.abs(d - densityMultiplier) > 0.01 || r !== buildRadius) {
-      densityMultiplier = d;
-      buildRadius = r;
-      rebuildAllLoaded();
-    }
-  }
-
   function dispose() {
-    const keys = Array.from(loadedChunks.keys());
-    for (let i = 0; i < keys.length; i++) {
-      disposeChunk(keys[i]);
-    }
     variantGeos.forEach((geo) => geo.dispose());
     treeMat.dispose();
   }
 
   return {
-    update,
-    setQuality,
-    dispose,
+    variantGeos,
+    treeMat,
     trackedMaterials: [treeMat],
-    getStats() {
-      return {
-        totalCandidates: totalTrees,
-        activeChunks: loadedChunks.size,
-      };
-    },
+    dispose,
+  };
+}
+
+/**
+ * Build instanced (and optional GLB-backed) trees for a single chunk.
+ */
+export function buildChunkTrees(
+  chunkId,
+  treesInChunk,
+  shared,
+  assetLoader,
+  densityMultiplier,
+  parentGroup,
+) {
+  const meshes = [];
+  const modelHandles = [];
+
+  if (!treesInChunk || treesInChunk.length === 0) {
+    return {
+      updateDensity() {},
+      dispose() {},
+    };
+  }
+
+  const byVariant = new Map();
+  for (let i = 0; i < treesInChunk.length; i++) {
+    const t = treesInChunk[i];
+    if (t.model && assetLoader) {
+      if (t.priority <= densityMultiplier) {
+        modelHandles.push(
+          assetLoader.attachModel(
+            t.model,
+            parentGroup,
+            {
+              position: t.position,
+              rotation: t.rotation,
+              scale: t.scale,
+            },
+            {
+              name: `tree_model_${t.id}`,
+              castShadow: true,
+              receiveShadow: true,
+              fallbackSize: [3, 9, 3],
+              fallbackColor: PALETTE.foliage,
+            },
+          ),
+        );
+      }
+      continue;
+    }
+
+    const key = shared.variantGeos.has(t.variant) ? t.variant : 'broad_0';
+    if (!byVariant.has(key)) byVariant.set(key, []);
+    byVariant.get(key).push(t);
+  }
+
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const scalableBatches = [];
+
+  byVariant.forEach((list, variantKey) => {
+    const geo = shared.variantGeos.get(variantKey);
+    if (!geo || list.length === 0) return;
+
+    // Sort highest priority first so density scaling can adjust .count without rebuilding buffers
+    list.sort((a, b) => a.priority - b.priority);
+
+    const mesh = new THREE.InstancedMesh(geo, shared.treeMat, list.length);
+    mesh.name = `chunk_${chunkId}_trees_${variantKey}`;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = true;
+
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      dummy.position.set(t.position[0], t.position[1] || 0, t.position[2]);
+      dummy.rotation.set(t.rotation[0] || 0, t.rotation[1] || 0, t.rotation[2] || 0);
+      dummy.scale.set(t.scale[0] || 1, t.scale[1] || 1, t.scale[2] || 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+
+      color.setRGB(t.tint[0] ?? 0.9, t.tint[1] ?? 0.95, t.tint[2] ?? 0.85);
+      mesh.setColorAt(i, color);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingBox();
+    mesh.computeBoundingSphere();
+
+    let visibleCount = 0;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].priority <= densityMultiplier) visibleCount++;
+    }
+    mesh.count = visibleCount;
+
+    parentGroup.add(mesh);
+    meshes.push(mesh);
+    scalableBatches.push({ mesh, list });
+  });
+
+  function updateDensity(nextDensity) {
+    for (let b = 0; b < scalableBatches.length; b++) {
+      const batch = scalableBatches[b];
+      let count = 0;
+      for (let i = 0; i < batch.list.length; i++) {
+        if (batch.list[i].priority <= nextDensity) count++;
+      }
+      batch.mesh.count = count;
+    }
+  }
+
+  function dispose() {
+    for (let i = 0; i < modelHandles.length; i++) {
+      modelHandles[i].dispose();
+    }
+    for (let i = 0; i < meshes.length; i++) {
+      meshes[i].dispose();
+    }
+    meshes.length = 0;
+  }
+
+  return {
+    updateDensity,
+    dispose,
   };
 }
