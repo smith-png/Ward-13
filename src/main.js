@@ -23,6 +23,16 @@ function isMobRoute() {
   return path === '/mob' || path.endsWith('/mob');
 }
 
+function isFxRoute() {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  return (
+    path === '/fx' ||
+    path.endsWith('/fx') ||
+    window.location.hash === '#/fx' ||
+    window.location.search.includes('fx=1')
+  );
+}
+
 function isPhoneDevice() {
   const isTouch =
     (navigator.maxTouchPoints || 0) > 0 ||
@@ -38,7 +48,13 @@ function isPhoneDevice() {
 const viewport = document.getElementById('viewport');
 const bypass = hasPlayBypass();
 
-if (isMobRoute() || (isPhoneDevice() && !bypass)) {
+if (isFxRoute()) {
+  import('./fx/fxTest.js')
+    .then((mod) => mod.startFxTest())
+    .catch((err) => {
+      console.error('Failed to initialize FX Lab:', err);
+    });
+} else if (isMobRoute() || (isPhoneDevice() && !bypass)) {
   renderPhoneBlockPage(viewport);
 } else {
   import('./game.js')

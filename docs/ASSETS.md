@@ -32,6 +32,8 @@ Track every external library, font, and asset used in this project along with it
 | Data-driven buildings, roofs, recessed windows, doors & tanks | `src/world/buildings.js` + `public/data/buildings.json` | Procedurally generated Three.js geometry | Project original |
 | 4-species×2-variant stylised trees (60 m chunked InstancedMesh) | `src/world/trees.js` + `public/data/props.json` | Procedurally generated Three.js geometry | Project original |
 | Ground layers (grass, dirt, kerb, road, footpath) & instanced props | `src/world/ground.js` + `src/world/props.js` | Procedurally generated Three.js geometry | Project original |
+| Floating Orb particle swarm, filaments & radial glow sprite | `src/fx/OrbFX.js` | Procedurally generated Three.js geometry, GLSL shader & 128px canvas sprite | Project original |
+| CRT Oscilloscope prop, taped label, teal glow & XY vector display | `src/fx/ScopeFX.js` | Procedurally generated Three.js geometry, GLSL shader & 256/512px canvas texture | Project original |
 | Gear icon SVG | `src/ui/ui.js` | Inline Lucide-style settings gear SVG path | ISC (Lucide) |
 
 ## External 3D Models / Audio / Textures
