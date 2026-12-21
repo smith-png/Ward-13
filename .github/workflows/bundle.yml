@@ -1,0 +1,58 @@
+name: Bundle code
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build bundles
+        run: |
+          mkdir -p bundle
+
+          add() {
+            out="$1"; f="$2"
+            if [ -f "$f" ]; then
+              {
+                echo ""
+                echo "===== FILE: $f ====="
+                cat "$f"
+              } >> "$out"
+            fi
+          }
+
+          # Full bundle: everything useful
+          : > bundle/ward13-full.txt
+          for f in package.json index.html docs/HANDOFF.md; do
+            add bundle/ward13-full.txt "$f"
+          done
+          find src -type f \( -name "*.js" -o -name "*.css" -o -name "*.html" \) | sort | while read -r f; do
+            add bundle/ward13-full.txt "$f"
+          done
+
+          # Visuals bundle: only what matters for looks
+          : > bundle/ward13-visuals.txt
+          for f in docs/HANDOFF.md \
+                   src/core/renderer.js \
+                   src/world/environment.js \
+                   src/player/flashlight.js \
+                   src/world/config.js \
+                   src/world/world.js \
+                   src/world/trees.js \
+                   src/index.css; do
+            add bundle/ward13-visuals.txt "$f"
+          done
+
+      - name: Commit bundles
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add bundle
+          git diff --cached --quiet || git commit -m "Update code bundles"
+          git push
