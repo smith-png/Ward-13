@@ -3,6 +3,33 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from './config.js';
 import { normalizeForMerge } from './geometryUtils.js';
 
+/**
+ * Bakes subtle vertical ambient occlusion into merged tree vertex colors (0 runtime cost).
+ */
+function bakeTreeVertexAO(geometry, minY = 0, maxY = 11.5, baseShade = 0.58) {
+  const pos = geometry.attributes.position;
+  const col = geometry.attributes.color;
+  const norm = geometry.attributes.normal;
+  if (!pos || !col) return geometry;
+
+  const span = Math.max(0.1, maxY - minY);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const hT = THREE.MathUtils.clamp((y - minY) / span, 0, 1);
+    const ny = norm ? norm.getY(i) : 0;
+    const underside = ny < -0.15 ? 0.84 : 1.0;
+    const shade = THREE.MathUtils.lerp(baseShade, 1.06, Math.pow(hT, 0.72)) * underside;
+    col.setXYZ(
+      i,
+      Math.min(1, col.getX(i) * shade),
+      Math.min(1, col.getY(i) * shade),
+      Math.min(1, col.getZ(i) * shade),
+    );
+  }
+  col.needsUpdate = true;
+  return geometry;
+}
+
 function buildTrunkSegment(rBottom, rTop, height, radialSegments = 6) {
   const geo = new THREE.CylinderGeometry(rTop, rBottom, height, radialSegments);
   geo.translate(0, height * 0.5, 0);
@@ -48,7 +75,7 @@ function createTreeVariantGeometries() {
     cRight.translate(2.1, 6.4, -0.8);
     parts.push(normalizeForMerge(cRight, baseFoliage));
 
-    const merged = mergeGeometries(parts, false);
+    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 10.2, 0.56);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
@@ -71,7 +98,7 @@ function createTreeVariantGeometries() {
     topCap.translate(0, 9.8, 0);
     parts.push(normalizeForMerge(topCap, baseFoliage));
 
-    const merged = mergeGeometries(parts, false);
+    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 11.0, 0.56);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
@@ -95,7 +122,7 @@ function createTreeVariantGeometries() {
     c3.translate(0, 10.9, 0);
     parts.push(normalizeForMerge(c3, baseFoliage));
 
-    const merged = mergeGeometries(parts, false);
+    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 12.8, 0.55);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
@@ -114,7 +141,7 @@ function createTreeVariantGeometries() {
     tip.translate(0, 12.6, 0);
     parts.push(normalizeForMerge(tip, baseFoliage));
 
-    const merged = mergeGeometries(parts, false);
+    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 14.0, 0.55);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
@@ -135,7 +162,7 @@ function createTreeVariantGeometries() {
     sideLobe.translate(1.5, 6.1, 0.8);
     parts.push(normalizeForMerge(sideLobe, baseFoliage));
 
-    const merged = mergeGeometries(parts, false);
+    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 10.2, 0.56);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
@@ -154,7 +181,7 @@ function createTreeVariantGeometries() {
     lobeB.translate(1.05, 7.4, -0.45);
     parts.push(normalizeForMerge(lobeB, baseFoliage));
 
-    const merged = mergeGeometries(parts, false);
+    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 10.0, 0.56);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
@@ -193,7 +220,7 @@ function createTreeVariantGeometries() {
     tuft.translate(crownX, crownY + 0.3, 0);
     parts.push(normalizeForMerge(tuft, baseFoliage));
 
-    const merged = mergeGeometries(parts, false);
+    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 10.8, 0.6);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
@@ -227,7 +254,7 @@ function createTreeVariantGeometries() {
     spire.translate(crownX, crownY + 0.75, 0);
     parts.push(normalizeForMerge(spire, baseFoliage));
 
-    const merged = mergeGeometries(parts, false);
+    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 12.6, 0.6);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
@@ -242,8 +269,9 @@ export function createTreeSharedResources() {
   const treeMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.9,
+    roughness: 0.92,
     metalness: 0.02,
+    flatShading: true,
   });
 
   function dispose() {
@@ -320,7 +348,6 @@ export function buildChunkTrees(
     const geo = shared.variantGeos.get(variantKey);
     if (!geo || list.length === 0) return;
 
-    // Sort highest priority first so density scaling can adjust .count without rebuilding buffers
     list.sort((a, b) => a.priority - b.priority);
 
     const mesh = new THREE.InstancedMesh(geo, shared.treeMat, list.length);

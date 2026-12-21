@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { LOOK } from './config.js';
+import { createAtmosphere } from '../visuals/atmosphere.js';
+import { visualBridge } from '../visuals/visualBridge.js';
 
 /**
  * Tunable lighting & fog presets for Ward 13 (sourced from LOOK in config.js).
@@ -8,7 +10,11 @@ import { LOOK } from './config.js';
 export const ENVIRONMENT_PRESETS = LOOK;
 
 export function createEnvironment(scene, renderer = null) {
-  let mode = 'day'; // Start in DAYTIME so layout can be inspected
+  // Tag main campus scene so the visual post-process & animation bridge attaches cleanly
+  scene.userData.__ward13MainScene = true;
+  scene.userData.setPresenceProximity = (v) => visualBridge.setPresenceProximity(v);
+
+  let mode = 'day'; // Default mode: muted overcast day
   let sunStrength = 1.0;
   let flashlightStrength = 1.0;
 
@@ -28,6 +34,7 @@ export function createEnvironment(scene, renderer = null) {
   scene.background = bgColor;
   scene.fog = new THREE.FogExp2(ENVIRONMENT_PRESETS.day.fogColor, modeSettings.day.fogDensity);
 
+  // Soft sky/ground hemisphere fill
   const hemiLight = new THREE.HemisphereLight(
     ENVIRONMENT_PRESETS.day.hemiSky,
     ENVIRONMENT_PRESETS.day.hemiGround,
@@ -35,12 +42,14 @@ export function createEnvironment(scene, renderer = null) {
   );
   scene.add(hemiLight);
 
+  // Subtle shadow floor so night shadows stay readable blue-teal instead of pure black
   const ambientLight = new THREE.AmbientLight(
     ENVIRONMENT_PRESETS.day.ambientColor,
     ENVIRONMENT_PRESETS.day.ambientIntensity,
   );
   scene.add(ambientLight);
 
+  // Overcast sun (day) / dim cool moonlight (night) — shadowless to protect budget
   const dirLight = new THREE.DirectionalLight(
     ENVIRONMENT_PRESETS.day.dirColor,
     ENVIRONMENT_PRESETS.day.dirIntensity,
@@ -51,18 +60,28 @@ export function createEnvironment(scene, renderer = null) {
   dirLight.shadow.normalBias = 0.03;
   scene.add(dirLight);
 
+  // Gradient sky dome, drifting ground fog sprites, and flashlight dust motes
+  const atmosphere = createAtmosphere(scene);
+
   let boundMaterials = null;
+  let onEnvironmentApplied = null;
 
   function bindMaterials(materials) {
     boundMaterials = materials;
     apply();
   }
 
+  function setOnApply(callback) {
+    onEnvironmentApplied = callback;
+    apply();
+  }
+
   function apply() {
     const preset = ENVIRONMENT_PRESETS[mode];
     const settings = modeSettings[mode];
+    const isNight = mode === 'night';
 
-    // Keep fog colour strictly identical to background so there is no horizon band
+    // Keep fog colour strictly matched to background & sky horizon
     baseBgColor.setHex(preset.fogColor ?? preset.bgHex);
     bgColor.copy(baseBgColor).multiplyScalar(settings.fogBrightness);
     scene.background.copy(bgColor);
@@ -70,18 +89,18 @@ export function createEnvironment(scene, renderer = null) {
     scene.fog.density = settings.fogDensity;
 
     if (renderer) {
-      renderer.toneMappingExposure = preset.exposure ?? 1.05;
+      renderer.toneMappingExposure = preset.exposure ?? 1.0;
     }
 
-    const dayMul = mode === 'day' ? sunStrength : 1.0;
-    const hemiSunMul = mode === 'day' ? 0.45 + 0.55 * sunStrength : 1.0;
+    const dayMul = isNight ? 1.0 : sunStrength;
+    const hemiSunMul = isNight ? 1.0 : 0.45 + 0.55 * sunStrength;
 
     hemiLight.color.setHex(preset.hemiSky);
     hemiLight.groundColor.setHex(preset.hemiGround);
     hemiLight.intensity = preset.hemiIntensity * hemiSunMul;
 
     ambientLight.color.setHex(preset.ambientColor);
-    ambientLight.intensity = preset.ambientIntensity * (mode === 'day' ? 0.6 + 0.4 * sunStrength : 1.0);
+    ambientLight.intensity = preset.ambientIntensity * (isNight ? 1.0 : 0.6 + 0.4 * sunStrength);
 
     dirLight.color.setHex(preset.dirColor);
     dirLight.intensity = preset.dirIntensity * dayMul;
@@ -106,6 +125,17 @@ export function createEnvironment(scene, renderer = null) {
         boundMaterials.lampHeadMat.emissive.setHex(preset.lampEmissiveHex);
         boundMaterials.lampHeadMat.emissiveIntensity = preset.lampEmissiveIntensity;
       }
+    }
+
+    const envSync = {
+      isNight,
+      fogColor: bgColor,
+      fogDensity: settings.fogDensity,
+    };
+    atmosphere.syncEnvironment(envSync);
+    visualBridge.onEnvironmentApply(envSync);
+    if (typeof onEnvironmentApplied === 'function') {
+      onEnvironmentApplied(envSync);
     }
   }
 
@@ -147,6 +177,18 @@ export function createEnvironment(scene, renderer = null) {
     return flashlightStrength;
   }
 
+  function setVisualTier(tier) {
+    atmosphere.setVisualTier(tier);
+  }
+
+  function setLegacyMode(isLegacy) {
+    atmosphere.setLegacyMode(isLegacy);
+  }
+
+  function update(elapsed, camera, flashlight, pixelRatio = 1) {
+    atmosphere.update(elapsed, camera, flashlight, pixelRatio);
+  }
+
   function getState() {
     const preset = ENVIRONMENT_PRESETS[mode];
     const settings = modeSettings[mode];
@@ -163,17 +205,29 @@ export function createEnvironment(scene, renderer = null) {
     };
   }
 
-  apply();
+  function dispose() {
+    atmosphere.dispose();
+  }
 
-  return {
+  const envApi = {
     bindMaterials,
+    setOnApply,
     setMode,
     toggleMode,
     setFogDensity,
     setFogBrightness,
     setSunStrength,
     setFlashlightStrength,
+    setVisualTier,
+    setLegacyMode,
+    update,
     getState,
     apply,
+    dispose,
   };
+
+  apply();
+  visualBridge.registerEnvironment(envApi);
+
+  return envApi;
 }

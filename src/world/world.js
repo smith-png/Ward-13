@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { BUDGET, QUALITY_PRESETS } from './config.js';
-import { computePolygonCenter, isPointInOrNearPolygon, samplePolylineWithDir } from './geometryUtils.js';
+import {
+  computePolygonCenter,
+  isPointInOrNearPolygon,
+  samplePolylineWithDir,
+} from './geometryUtils.js';
 import { buildGroundLayers } from './ground.js';
 import { createAssetLoader } from './assetLoader.js';
 import {
@@ -15,6 +19,9 @@ import {
   createPropSharedResources,
 } from './props.js';
 import { createChunkManager } from './chunkManager.js';
+import { createMaterialSystem } from '../visuals/materials.js';
+import { createSceneDressing } from '../visuals/dressing.js';
+import { visualBridge } from '../visuals/visualBridge.js';
 
 function isInsideOrNearAnyBuilding(px, pz, buildings, margin = 2.6) {
   for (let i = 0; i < buildings.length; i++) {
@@ -99,11 +106,26 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     ...propShared.trackedMaterials,
   );
 
+  // 2b. Procedural material palette, height fog, wall AO, wet roads, lit/flickering windows & wind sway
+  const materialSystem = createMaterialSystem();
+  materialSystem.enhanceWorldMaterials({
+    groundRes,
+    buildingShared,
+    treeShared,
+    propShared,
+  });
+
   buildBuildingColliders(worldData.buildings, RAPIER, physicsWorld);
   buildPropColliders(worldData.props, RAPIER, physicsWorld);
 
   const buildingLabels = buildBuildingLabelTargets(worldData.buildings);
   const propMeta = buildPropMetadata(worldData.props, scene);
+
+  // 2c. Cheap instanced scene dressing (puddles, litter, bushes, rocks, signs, power lines, sodium halos)
+  const sceneDressing = createSceneDressing(worldData, scene, materialSystem, {
+    groundRes,
+    propMeta,
+  });
 
   // 3. Chunk streaming manager (buildings + trees + props with LOD & background loading)
   const chunkManager = createChunkManager(
@@ -113,7 +135,6 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     assetLoader,
   );
 
-  // Combine labelTargets and fastTravelTargets
   const labelTargets = [...buildingLabels, ...propMeta.labelTargets];
   const fastTravelTargets = [];
 
@@ -185,6 +206,12 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
       footpathMat: groundRes.footpathMat,
       lampHeadMat: propShared.lampHeadMat,
     });
+    if (typeof environment.setOnApply === 'function') {
+      environment.setOnApply((envSync) => {
+        materialSystem.syncEnvironment(envSync);
+        sceneDressing.setEnvironmentMode(envSync.isNight);
+      });
+    }
   }
 
   // Quality & Budget controller
@@ -214,6 +241,19 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     overBudgetStreak = 0;
     applyEffectiveQuality();
     return getQualityState();
+  }
+
+  function setVisualTier(tier) {
+    materialSystem.setVisualTier(tier);
+    sceneDressing.setVisualTier(tier);
+    if (tier.worldQuality && QUALITY_PRESETS[tier.worldQuality]) {
+      setQualityMode(tier.worldQuality);
+    }
+  }
+
+  function setLegacyMode(isLegacy) {
+    materialSystem.setLegacyMode(isLegacy);
+    sceneDressing.setLegacyMode(isLegacy);
   }
 
   function enforceBudget(drawCalls, triangles) {
@@ -273,12 +313,16 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     };
   }
 
-  // Build immediate chunks around spawn; remaining nearby chunks stream in background
   const sp = worldData.spawn?.position || [0, 0];
   chunkManager.update(sp[0], sp[1], true);
 
   function update(playerX, playerZ, forceImmediate = false) {
     chunkManager.update(playerX, playerZ, forceImmediate);
+  }
+
+  function updateVisuals(elapsed, camera) {
+    materialSystem.update(elapsed);
+    sceneDressing.update(elapsed, camera);
   }
 
   function setVisibilityMarkersVisible(visible) {
@@ -304,6 +348,8 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
 
   function dispose() {
     chunkManager.dispose();
+    sceneDressing.dispose();
+    materialSystem.dispose();
     propMeta.disposeLamps();
     buildingShared.dispose();
     treeShared.dispose();
@@ -314,17 +360,20 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     }
   }
 
-  return {
+  const worldApi = {
     worldData,
     labelTargets,
     fastTravelTargets,
     lamps: propMeta.lamps,
     setLampLit: propMeta.setLampLit,
     setQualityMode,
+    setVisualTier,
+    setLegacyMode,
     stepDownQuality,
     getQualityState,
     enforceBudget,
     update,
+    updateVisuals,
     setVisibilityMarkersVisible,
     getVisibilityMarkersVisible,
     markMaterialsNeedsUpdate,
@@ -339,4 +388,8 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
       };
     },
   };
+
+  visualBridge.registerWorld(worldApi);
+
+  return worldApi;
 }
