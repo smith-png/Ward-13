@@ -35,23 +35,23 @@ export function createFlashlight(camera, initialOn = false) {
     cfg.penumbra,
     cfg.decay,
   );
-  spotLight.position.set(0.16, -0.14, -0.12);
+  spotLight.position.set(0.14, -0.14, -0.02);
   spotLight.castShadow = false;
   spotLight.shadow.mapSize.set(cfg.shadowMapSize, cfg.shadowMapSize);
-  spotLight.shadow.camera.near = 0.4;
+  spotLight.shadow.camera.near = 0.15;
   spotLight.shadow.camera.far = cfg.shadowFar;
   spotLight.shadow.bias = -0.0004;
   spotLight.shadow.normalBias = 0.03;
 
-  spotLight.target.position.set(0, -0.04, -14);
+  spotLight.target.position.set(0, -0.06, -12);
   camera.add(spotLight);
   camera.add(spotLight.target);
 
-  // Cheap Fresnel-softened fake volumetric fog cone (1 draw call, soft edges, no hard rim)
-  const coneRadius = Math.tan(cfg.coneAngle * 0.78) * cfg.beamLength;
+  // Cheap Fresnel-softened fake volumetric fog cone (1 draw call, soft edges, points forward along -Z)
+  const coneRadius = Math.tan(cfg.coneAngle * 0.72) * cfg.beamLength;
   const coneGeo = new THREE.ConeGeometry(coneRadius, cfg.beamLength, 20, 1, true);
   coneGeo.translate(0, -cfg.beamLength * 0.5, 0);
-  coneGeo.rotateX(Math.PI / 2);
+  coneGeo.rotateX(-Math.PI / 2);
 
   const coneUniforms = {
     uColor: { value: new THREE.Color(cfg.warmColor) },
@@ -64,7 +64,7 @@ export function createFlashlight(camera, initialOn = false) {
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
-    side: THREE.FrontSide,
+    side: THREE.BackSide,
     fog: false,
     vertexShader: `
       varying vec2 vUv;

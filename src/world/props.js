@@ -494,14 +494,12 @@ export function buildChunkProps(
 
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
+  const structuralGeos = [];
+  const staticGeosToDispose = [];
 
-  // Lamp posts need two synchronized InstancedMeshes (poles + emissive-capable heads)
+  // Lamp posts: bake poles into merged structural prop mesh, keep emissive heads instanced
   const lampsList = byType.get('lampPost');
   if (lampsList && lampsList.length > 0) {
-    const poleMesh = new THREE.InstancedMesh(shared.geometries.lampPole, shared.sharedPropMat, lampsList.length);
-    poleMesh.name = `chunk_${chunkId}_lamp_poles`;
-    poleMesh.frustumCulled = true;
-
     const headMesh = new THREE.InstancedMesh(shared.geometries.lampHead, shared.lampHeadMat, lampsList.length);
     headMesh.name = `chunk_${chunkId}_lamp_heads`;
     headMesh.frustumCulled = true;
@@ -515,7 +513,9 @@ export function buildChunkProps(
       dummy.rotation.set(0, yaw, 0);
       dummy.scale.set(1, h, 1);
       dummy.updateMatrix();
-      poleMesh.setMatrixAt(i, dummy.matrix);
+      const poleGeo = shared.geometries.lampPole.clone();
+      poleGeo.applyMatrix4(dummy.matrix);
+      structuralGeos.push(poleGeo);
 
       dummy.position.set(l.position[0], (l.position[1] || 0) + h, l.position[2]);
       dummy.rotation.set(0, yaw, 0);
@@ -527,16 +527,13 @@ export function buildChunkProps(
       headMesh.setColorAt(i, color);
     }
 
-    poleMesh.instanceMatrix.needsUpdate = true;
-    poleMesh.computeBoundingBox();
-    poleMesh.computeBoundingSphere();
     headMesh.instanceMatrix.needsUpdate = true;
     if (headMesh.instanceColor) headMesh.instanceColor.needsUpdate = true;
     headMesh.computeBoundingBox();
     headMesh.computeBoundingSphere();
 
-    structuralParent.add(poleMesh, headMesh);
-    meshes.push(poleMesh, headMesh);
+    structuralParent.add(headMesh);
+    meshes.push(headMesh);
   }
 
   byType.forEach((list, type) => {
@@ -545,7 +542,19 @@ export function buildChunkProps(
     if (!geo) return;
 
     const isStructural = STRUCTURAL_TYPES.has(type);
-    const parent = isStructural ? structuralParent : detailParent;
+    if (isStructural) {
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        dummy.position.set(item.position[0], item.position[1] || 0, item.position[2]);
+        dummy.rotation.set(item.rotation[0] || 0, item.rotation[1] || 0, item.rotation[2] || 0);
+        dummy.scale.set(item.scale[0] || 1, item.scale[1] || 1, item.scale[2] || 1);
+        dummy.updateMatrix();
+        const cloned = geo.clone();
+        cloned.applyMatrix4(dummy.matrix);
+        structuralGeos.push(cloned);
+      }
+      return;
+    }
 
     list.sort((a, b) => a.priority - b.priority);
 
@@ -574,18 +583,31 @@ export function buildChunkProps(
     mesh.computeBoundingBox();
     mesh.computeBoundingSphere();
 
-    if (!isStructural) {
-      let visibleCount = 0;
-      for (let i = 0; i < list.length; i++) {
-        if (list[i].priority <= densityMultiplier) visibleCount++;
-      }
-      mesh.count = visibleCount;
-      scalableBatches.push({ mesh, list });
+    let visibleCount = 0;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].priority <= densityMultiplier) visibleCount++;
     }
+    mesh.count = visibleCount;
+    scalableBatches.push({ mesh, list });
 
-    parent.add(mesh);
+    detailParent.add(mesh);
     meshes.push(mesh);
   });
+
+  if (structuralGeos.length > 0) {
+    const mergedStructural = mergeGeometries(structuralGeos, false);
+    for (let i = 0; i < structuralGeos.length; i++) structuralGeos[i].dispose();
+    mergedStructural.computeBoundingBox();
+    mergedStructural.computeBoundingSphere();
+
+    const structuralMesh = new THREE.Mesh(mergedStructural, shared.sharedPropMat);
+    structuralMesh.name = `chunk_${chunkId}_props_structural`;
+    structuralMesh.castShadow = false;
+    structuralMesh.receiveShadow = true;
+    structuralMesh.frustumCulled = true;
+    structuralParent.add(structuralMesh);
+    staticGeosToDispose.push(mergedStructural);
+  }
 
   function updateDensity(nextDensity) {
     for (let b = 0; b < scalableBatches.length; b++) {
@@ -602,6 +624,10 @@ export function buildChunkProps(
     for (let i = 0; i < modelHandles.length; i++) {
       modelHandles[i].dispose();
     }
+    for (let i = 0; i < staticGeosToDispose.length; i++) {
+      staticGeosToDispose[i].dispose();
+    }
+    staticGeosToDispose.length = 0;
     for (let i = 0; i < meshes.length; i++) {
       meshes[i].dispose();
     }

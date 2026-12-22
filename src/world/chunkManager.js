@@ -101,9 +101,9 @@ export function createChunkManager(
 
   let treeDensity = 1.0;
   let propDensity = 1.0;
-  let loadRadius = 175;
-  let lodDistance = 85;
-  const disposeHysteresis = 45;
+  let loadRadius = 145;
+  let lodDistance = 75;
+  const disposeHysteresis = 35;
   const immediateRadius = 48;
 
   // Motion look-ahead state (zero allocations in update loop)
@@ -314,14 +314,14 @@ export function createChunkManager(
     propDensity = Math.max(0.1, Math.min(1.0, nextProp));
 
     if (chunkBuildRadius <= 1) {
-      loadRadius = 125;
-      lodDistance = 62;
+      loadRadius = 100;
+      lodDistance = 52;
     } else if (treeDensity < 0.8) {
-      loadRadius = 150;
-      lodDistance = 75;
+      loadRadius = 125;
+      lodDistance = 65;
     } else {
-      loadRadius = 175;
-      lodDistance = 85;
+      loadRadius = 145;
+      lodDistance = 75;
     }
 
     loadedChunks.forEach((loaded) => {

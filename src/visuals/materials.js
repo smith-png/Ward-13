@@ -485,8 +485,8 @@ export function createMaterialSystem() {
           if (uW13LegacyMode < 0.5 && uW13HeightFogDensity > 0.0001) {
             float w13H = max(0.0, vW13WorldPos.y - uW13HeightFogBase);
             float hFall = exp(-w13H * uW13HeightFogFalloff);
-            float distMist = 1.0 - exp(-vFogDepth * uW13HeightFogDensity);
-            float groundMist = clamp(hFall * distMist * 0.78, 0.0, 0.86);
+            float gArg = vFogDepth * uW13HeightFogDensity * hFall;
+            float groundMist = clamp(1.0 - exp(-gArg * gArg), 0.0, 0.88);
             gl_FragColor.rgb = mix(gl_FragColor.rgb, uW13HeightFogColor, groundMist);
           }
         #endif

@@ -124,7 +124,7 @@ export function createPostProcessor(renderer, rawRender) {
     `,
   });
 
-  // Pass 4: Final composite (Bloom + ACES Tone Map + Grade + Vignette + Film Grain + Presence CA)
+  // Pass 4: Final composite (Bloom + ACES Tone Map + Grade + Vignette + Presence CA)
   const compositeUniforms = {
     tDiffuse: { value: sceneRT.texture },
     tBloom: { value: bloomRT_A.texture },
@@ -133,11 +133,9 @@ export function createPostProcessor(renderer, rawRender) {
     uNightFactor: { value: 0.0 },
     uVignetteStrength: { value: cfg.vignetteStrengthDay },
     uVignetteSoftness: { value: cfg.vignetteSoftness },
-    uGrainStrength: { value: cfg.grainStrengthDay },
     uDesaturation: { value: cfg.desaturationDay },
     uShadowTeal: { value: new THREE.Vector3(...cfg.shadowTealTint) },
     uChromatic: { value: 0.0 },
-    uTime: { value: 0.0 },
   };
 
   const compositeMat = new THREE.ShaderMaterial({
@@ -159,11 +157,9 @@ export function createPostProcessor(renderer, rawRender) {
       uniform float uNightFactor;
       uniform float uVignetteStrength;
       uniform float uVignetteSoftness;
-      uniform float uGrainStrength;
       uniform float uDesaturation;
       uniform vec3 uShadowTeal;
       uniform float uChromatic;
-      uniform float uTime;
       varying vec2 vUv;
 
       vec3 acesToneMap(vec3 x) {
@@ -173,11 +169,6 @@ export function createPostProcessor(renderer, rawRender) {
         const float d = 0.59;
         const float e = 0.14;
         return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
-      }
-
-      float fastGrain(vec2 uv, float t) {
-        vec2 p = uv * vec2(420.0, 260.0) + vec2(fract(t * 17.3) * 91.0, fract(t * 23.7) * 53.0);
-        return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
       }
 
       void main() {
@@ -209,10 +200,6 @@ export function createPostProcessor(renderer, rawRender) {
         float vig = smoothstep(0.32, 0.32 + uVignetteSoftness, length(distUv));
         col *= 1.0 - vig * uVignetteStrength;
 
-        if (uGrainStrength > 0.0001) {
-          col += fastGrain(vUv, uTime) * uGrainStrength;
-        }
-
         gl_FragColor = vec4(max(col, 0.0), 1.0);
         #include <colorspace_fragment>
       }
@@ -236,7 +223,6 @@ export function createPostProcessor(renderer, rawRender) {
 
   let enabled = Boolean(cfg.enabled);
   let bloomEnabled = true;
-  let grainEnabled = true;
   let legacyMode = false;
   let isNightMode = false;
   let presenceProximity = 0;
@@ -258,11 +244,6 @@ export function createPostProcessor(renderer, rawRender) {
     compositeUniforms.uVignetteStrength.value = isNightMode
       ? cfg.vignetteStrengthNight
       : cfg.vignetteStrengthDay;
-    compositeUniforms.uGrainStrength.value = grainEnabled
-      ? isNightMode
-        ? cfg.grainStrengthNight
-        : cfg.grainStrengthDay
-      : 0.0;
     compositeUniforms.uDesaturation.value = isNightMode
       ? cfg.desaturationNight
       : cfg.desaturationDay;
@@ -290,7 +271,6 @@ export function createPostProcessor(renderer, rawRender) {
   function setVisualTier(tier) {
     enabled = Boolean(cfg.enabled && tier.postProcessing);
     bloomEnabled = Boolean(tier.bloom);
-    grainEnabled = Boolean(tier.grain);
     const nextScale = tier.bloomScale || 0.25;
     if (Math.abs(nextScale - bloomScale) > 0.01) {
       bloomScale = nextScale;
@@ -320,7 +300,7 @@ export function createPostProcessor(renderer, rawRender) {
     legacyMode = Boolean(isLegacy);
   }
 
-  function render(scene, camera, elapsed = 0) {
+  function render(scene, camera) {
     resize();
 
     const prevAutoReset = renderer.info.autoReset;
@@ -341,7 +321,6 @@ export function createPostProcessor(renderer, rawRender) {
 
     const savedExposure = renderer.toneMappingExposure;
     compositeUniforms.uExposure.value = savedExposure;
-    compositeUniforms.uTime.value = elapsed;
 
     // 1. Render main 3D scene in linear space
     renderer.toneMapping = THREE.NoToneMapping;

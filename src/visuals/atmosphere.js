@@ -35,22 +35,18 @@ export function createAtmosphere(scene) {
   const cfgFog = VISUAL_CONFIG.fog;
   const cfgDress = VISUAL_CONFIG.dressing;
 
-  // --- 1. GRADIENT SKY DOME (1 draw call, ~432 triangles) ---
+  // --- 1. GRADIENT SKY DOME (1 draw call, smooth gradient + sharp moon disc + faint halo) ---
   const moonDir = new THREE.Vector3(...cfgSky.moonDirection).normalize();
   const skyUniforms = {
     uZenithColor: { value: new THREE.Color(cfgSky.dayZenith) },
     uHorizonColor: { value: new THREE.Color(cfgSky.dayHorizon) },
     uNightFactor: { value: 0.0 },
-    uTime: { value: 0.0 },
     uMoonDir: { value: moonDir },
     uMoonSize: { value: cfgSky.moonSize },
     uMoonGlow: { value: cfgSky.moonGlowStrength },
-    uStarDensity: { value: cfgSky.starDensity },
-    uCloudContrast: { value: cfgSky.cloudContrastDay },
-    uCloudSpeed: { value: cfgSky.cloudSpeed },
   };
 
-  const skyGeo = new THREE.SphereGeometry(cfgSky.radius, 18, 12);
+  const skyGeo = new THREE.SphereGeometry(cfgSky.radius, 24, 16);
   const skyMat = new THREE.ShaderMaterial({
     uniforms: skyUniforms,
     side: THREE.BackSide,
@@ -67,73 +63,31 @@ export function createAtmosphere(scene) {
       uniform vec3 uZenithColor;
       uniform vec3 uHorizonColor;
       uniform float uNightFactor;
-      uniform float uTime;
       uniform vec3 uMoonDir;
       uniform float uMoonSize;
       uniform float uMoonGlow;
-      uniform float uStarDensity;
-      uniform float uCloudContrast;
-      uniform float uCloudSpeed;
       varying vec3 vDir;
-
-      float hash21(vec2 p) {
-        p = fract(p * vec2(123.34, 456.21));
-        p += dot(p, p + 45.32);
-        return fract(p.x * p.y);
-      }
-
-      float valueNoise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        float a = hash21(i);
-        float b = hash21(i + vec2(1.0, 0.0));
-        float c = hash21(i + vec2(0.0, 1.0));
-        float d = hash21(i + vec2(1.0, 1.0));
-        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-      }
-
-      float fbmClouds(vec2 p) {
-        float v = 0.0;
-        v += 0.55 * valueNoise(p);
-        v += 0.30 * valueNoise(p * 2.13 + vec2(3.1, 1.7));
-        v += 0.15 * valueNoise(p * 4.31 + vec2(7.4, 2.9));
-        return v;
-      }
 
       void main() {
         vec3 d = normalize(vDir);
         float elev = clamp(d.y, 0.0, 1.0);
-        float gradT = pow(elev, 0.55);
+        float gradT = pow(smoothstep(0.0, 0.94, elev), 0.62);
         vec3 col = mix(uHorizonColor, uZenithColor, gradT);
-
-        if (d.y > 0.02) {
-          vec2 cloudUv = (d.xz / (d.y + 0.24)) * 0.85 + vec2(uTime * uCloudSpeed, uTime * uCloudSpeed * 0.45);
-          float cVal = fbmClouds(cloudUv);
-          float cloudMask = smoothstep(0.44, 0.78, cVal) * smoothstep(0.02, 0.26, d.y);
-          vec3 cloudTint = mix(vec3(0.56, 0.62, 0.66), vec3(0.14, 0.25, 0.33), uNightFactor);
-          col = mix(col, cloudTint, cloudMask * uCloudContrast);
-
-          if (uNightFactor > 0.05) {
-            vec2 starCell = floor(d.xz / (d.y + 0.12) * 140.0);
-            float sRnd = hash21(starCell);
-            if (sRnd > (1.0 - uStarDensity * 0.022)) {
-              float twinkle = 0.72 + 0.28 * sin(uTime * 1.8 + sRnd * 90.0);
-              float starVis = smoothstep(0.14, 0.52, d.y) * (1.0 - cloudMask * 0.8) * uNightFactor;
-              col += vec3(0.62, 0.76, 0.88) * 0.42 * twinkle * starVis;
-            }
-          }
-        }
 
         if (uNightFactor > 0.05) {
           float mDot = dot(d, normalize(uMoonDir));
-          float moonDisc = smoothstep(1.0 - uMoonSize * 0.02, 1.0 - uMoonSize * 0.008, mDot);
-          float moonHalo = pow(max(0.0, mDot), 28.0) * uMoonGlow + pow(max(0.0, mDot), 6.0) * (uMoonGlow * 0.22);
-          vec3 moonCol = vec3(0.76, 0.86, 0.94);
-          col += moonCol * (moonDisc * 0.82 + moonHalo) * uNightFactor * smoothstep(0.0, 0.14, d.y);
+          float ang = acos(clamp(mDot, -1.0, 1.0));
+          float moonDisc = 1.0 - smoothstep(uMoonSize * 0.86, uMoonSize, ang);
+          float haloInner = exp(-ang * 38.0) * uMoonGlow;
+          float haloOuter = exp(-ang * 10.5) * (uMoonGlow * 0.25);
+          float horizonFade = smoothstep(0.05, 0.20, d.y);
+          vec3 moonCol = vec3(0.84, 0.90, 0.98);
+          col += moonCol * (moonDisc * 0.90 + haloInner + haloOuter) * uNightFactor * horizonFade;
         }
 
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   });
@@ -143,6 +97,93 @@ export function createAtmosphere(scene) {
   skyMesh.frustumCulled = false;
   skyMesh.renderOrder = -100;
   scene.add(skyMesh);
+
+  // --- 1b. ~80 ROUND STARS (1-2 px, varied brightness, none near horizon, 1 draw call) ---
+  const starCount = Math.max(1, cfgSky.starCount || 80);
+  const starMinElev = cfgSky.starMinElev ?? 0.24;
+  const starRadius = cfgSky.radius * 0.95;
+  const starPositions = new Float32Array(starCount * 3);
+  const starSizes = new Float32Array(starCount);
+  const starBrightness = new Float32Array(starCount);
+
+  let starSeed = 1337;
+  const nextRand = () => {
+    starSeed = (starSeed * 1664525 + 1013904223) >>> 0;
+    return starSeed / 4294967296;
+  };
+
+  for (let i = 0; i < starCount; i++) {
+    let sx = 0;
+    let sy = 1;
+    let sz = 0;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const syRaw = starMinElev + nextRand() * (0.98 - starMinElev);
+      const rHoriz = Math.sqrt(Math.max(0, 1 - syRaw * syRaw));
+      const az = nextRand() * Math.PI * 2;
+      sx = Math.cos(az) * rHoriz;
+      sy = syRaw;
+      sz = Math.sin(az) * rHoriz;
+      const dotMoon = sx * moonDir.x + sy * moonDir.y + sz * moonDir.z;
+      if (dotMoon < 0.996) break; // Keep clear of moon disc & immediate halo
+    }
+    starPositions[i * 3 + 0] = sx * starRadius;
+    starPositions[i * 3 + 1] = sy * starRadius;
+    starPositions[i * 3 + 2] = sz * starRadius;
+    starSizes[i] = 1.0 + nextRand() * 1.0; // 1.0 - 2.0 px
+    starBrightness[i] = 0.24 + Math.pow(nextRand(), 1.35) * 0.76;
+  }
+
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+  starGeo.setAttribute('aSize', new THREE.BufferAttribute(starSizes, 1));
+  starGeo.setAttribute('aBrightness', new THREE.BufferAttribute(starBrightness, 1));
+
+  const starUniforms = {
+    uNightFactor: { value: 0.0 },
+    uPixelRatio: { value: 1.0 },
+  };
+
+  const starMat = new THREE.ShaderMaterial({
+    uniforms: starUniforms,
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    fog: false,
+    vertexShader: `
+      attribute float aSize;
+      attribute float aBrightness;
+      uniform float uNightFactor;
+      uniform float uPixelRatio;
+      varying float vAlpha;
+
+      void main() {
+        float elev = normalize(position).y;
+        float horizCull = smoothstep(${starMinElev.toFixed(2)}, ${(starMinElev + 0.14).toFixed(2)}, elev);
+        vAlpha = aBrightness * uNightFactor * horizCull;
+        gl_PointSize = clamp(aSize * uPixelRatio, 1.0, 2.0 * uPixelRatio);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying float vAlpha;
+      void main() {
+        vec2 c = gl_PointCoord - 0.5;
+        float r = length(c) * 2.0;
+        float disc = 1.0 - smoothstep(0.35, 1.0, r);
+        if (disc <= 0.01) discard;
+        vec3 col = vec3(0.78, 0.86, 0.96);
+        gl_FragColor = vec4(col, disc * vAlpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+
+  const starPoints = new THREE.Points(starGeo, starMat);
+  starPoints.name = 'ward13_stars';
+  starPoints.frustumCulled = false;
+  starPoints.renderOrder = -99;
+  scene.add(starPoints);
 
   // --- 2. DRIFTING GROUND FOG LAYER (1 InstancedMesh draw call) ---
   const fogTex = createSoftFogSpriteTexture();
@@ -282,33 +323,35 @@ export function createAtmosphere(scene) {
 
   let fogLayerEnabled = Boolean(cfgFog.enabled);
   let particlesEnabled = Boolean(cfgDress.enabled);
+  let isNightMode = false;
   let legacyMode = false;
 
   function syncVisibility() {
     skyMesh.visible = !legacyMode && cfgSky.enabled;
+    starPoints.visible = !legacyMode && cfgSky.enabled && isNightMode;
     fogMesh.visible = !legacyMode && cfgFog.enabled && fogLayerEnabled;
     dustPoints.visible = !legacyMode && cfgDress.enabled && particlesEnabled;
   }
 
   function syncEnvironment({ isNight, fogColor, fogDensity }) {
+    isNightMode = Boolean(isNight);
     skyUniforms.uNightFactor.value = isNight ? 1.0 : 0.0;
+    starUniforms.uNightFactor.value = isNight ? 1.0 : 0.0;
     skyUniforms.uZenithColor.value.setHex(isNight ? cfgSky.nightZenith : cfgSky.dayZenith);
     if (fogColor) {
       skyUniforms.uHorizonColor.value.copy(fogColor);
-      fogMat.color.copy(fogColor).multiplyScalar(isNight ? 1.38 : 1.04);
+      fogMat.color.copy(fogColor).multiplyScalar(isNight ? 1.04 : 1.02);
     } else {
       skyUniforms.uHorizonColor.value.setHex(isNight ? cfgSky.nightHorizon : cfgSky.dayHorizon);
     }
-    skyUniforms.uCloudContrast.value = isNight
-      ? cfgSky.cloudContrastNight
-      : cfgSky.cloudContrastDay;
 
-    const refNight = VISUAL_CONFIG.lighting.night.fogDensity || 0.058;
+    const refNight = VISUAL_CONFIG.lighting.night.fogDensity || 0.025;
     const fogBoost = isNight
       ? THREE.MathUtils.clamp((fogDensity ?? refNight) / refNight, 0.25, 1.8)
       : 1.0;
     fogMat.opacity = (isNight ? cfgFog.driftOpacityNight : cfgFog.driftOpacityDay) * fogBoost;
     dustUniforms.uNightFactor.value = isNight ? 1.0 : 0.0;
+    syncVisibility();
   }
 
   function setVisualTier(tier) {
@@ -328,7 +371,10 @@ export function createAtmosphere(scene) {
     const camPos = camera.position;
     if (skyMesh.visible) {
       skyMesh.position.copy(camPos);
-      skyUniforms.uTime.value = elapsed;
+    }
+    if (starPoints.visible) {
+      starPoints.position.copy(camPos);
+      starUniforms.uPixelRatio.value = pixelRatio;
     }
 
     if (fogMesh.visible) {
@@ -380,9 +426,11 @@ export function createAtmosphere(scene) {
   }
 
   function dispose() {
-    scene.remove(skyMesh, fogMesh, dustPoints);
+    scene.remove(skyMesh, starPoints, fogMesh, dustPoints);
     skyGeo.dispose();
     skyMat.dispose();
+    starGeo.dispose();
+    starMat.dispose();
     fogPlaneGeo.dispose();
     fogMat.dispose();
     fogTex.dispose();
