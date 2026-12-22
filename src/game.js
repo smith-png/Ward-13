@@ -94,7 +94,7 @@ export async function startGame() {
   const PHONE_SIZE_STORAGE_KEY = 'ward13_phone_size';
   const initialPhoneSizePct = Math.round(readStoredFloat(PHONE_SIZE_STORAGE_KEY, 100, 60, 100));
 
-  let shadowsEnabled = false;
+  let shadowsEnabled = true;
   let autoQualityEnabled = true;
   let showLabels = false; // Off by default to avoid unnecessary DOM work
   let lowFpsDurationMs = 0;
@@ -145,6 +145,7 @@ export async function startGame() {
     initialVisibilityMarkers: world.getVisibilityMarkersVisible(),
     initialMinimapVisible: minimap.isVisible(),
     initialMinimapLabels: minimap.areLabelsVisible(),
+    initialShadowsEnabled: shadowsEnabled,
     dprOptions: DPR_STEPS,
     fastTravelTargets: world.fastTravelTargets,
     labelTargets: world.labelTargets,
@@ -152,7 +153,12 @@ export async function startGame() {
       environment.toggleMode();
       const env = environment.getState();
       flashlight.setOn(env.flashlightDefaultOn);
+      flashlight.setShadowsEnabled(Boolean(shadowsEnabled && env.allowShadows));
       return env;
+    },
+    onToggleFog() {
+      environment.toggleFogEnabled();
+      return environment.getState();
     },
     onFogDensityChange(val) {
       return environment.setFogDensity(val);

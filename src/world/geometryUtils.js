@@ -330,3 +330,35 @@ export function samplePolylineWithDir(points, stepMetres, sideOffset = 0, startO
   }
   return result;
 }
+
+/**
+ * Compute the Hospital's main door midpoint (center of its longest footprint edge)
+ * and the 40 m Hero Zone radius around it.
+ */
+export function getHospitalDoorCenter(worldData) {
+  const hospital = Array.isArray(worldData?.buildings)
+    ? worldData.buildings.find((b) => b.id === 'hospital')
+    : null;
+  const ring = hospital?.footprint ? ensureOutwardRingXZ(hospital.footprint) : null;
+  if (ring && ring.length >= 3) {
+    let bestIdx = 0;
+    let bestLen = -1;
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i];
+      const b = ring[(i + 1) % ring.length];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len > bestLen) {
+        bestLen = len;
+        bestIdx = i;
+      }
+    }
+    const a = ring[bestIdx];
+    const b = ring[(bestIdx + 1) % ring.length];
+    return {
+      x: (a[0] + b[0]) * 0.5,
+      z: (a[1] + b[1]) * 0.5,
+      radius: 40,
+    };
+  }
+  return { x: 158, z: -31, radius: 40 };
+}

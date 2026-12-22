@@ -9,12 +9,34 @@ import { visualBridge } from '../visuals/visualBridge.js';
  */
 export const ENVIRONMENT_PRESETS = LOOK;
 
+const FOG_STORAGE_KEY = 'ward13.fogEnabled';
+
+function readStoredFogEnabled(fallback = true) {
+  try {
+    const raw = window.localStorage.getItem(FOG_STORAGE_KEY);
+    if (raw === 'false' || raw === '0') return false;
+    if (raw === 'true' || raw === '1') return true;
+  } catch {
+    // Ignore storage read failures
+  }
+  return fallback;
+}
+
+function writeStoredFogEnabled(enabled) {
+  try {
+    window.localStorage.setItem(FOG_STORAGE_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage write failures
+  }
+}
+
 export function createEnvironment(scene, renderer = null) {
   // Tag main campus scene so the visual post-process & animation bridge attaches cleanly
   scene.userData.__ward13MainScene = true;
   scene.userData.setPresenceProximity = (v) => visualBridge.setPresenceProximity(v);
 
   let mode = 'day'; // Default mode: muted overcast day
+  let fogEnabled = readStoredFogEnabled(true);
   let sunStrength = 1.0;
   let flashlightStrength = 1.0;
 
@@ -32,7 +54,10 @@ export function createEnvironment(scene, renderer = null) {
   const bgColor = new THREE.Color(ENVIRONMENT_PRESETS.day.bgHex);
   const baseBgColor = new THREE.Color();
   scene.background = bgColor;
-  scene.fog = new THREE.FogExp2(ENVIRONMENT_PRESETS.day.fogColor, modeSettings.day.fogDensity);
+  scene.fog = new THREE.FogExp2(
+    ENVIRONMENT_PRESETS.day.fogColor,
+    fogEnabled ? modeSettings.day.fogDensity : 0,
+  );
 
   // Soft sky/ground hemisphere fill
   const hemiLight = new THREE.HemisphereLight(
@@ -80,13 +105,14 @@ export function createEnvironment(scene, renderer = null) {
     const preset = ENVIRONMENT_PRESETS[mode];
     const settings = modeSettings[mode];
     const isNight = mode === 'night';
+    const effectiveFogDensity = fogEnabled ? settings.fogDensity : 0;
 
     // Keep fog colour strictly matched to background & sky horizon
     baseBgColor.setHex(preset.fogColor ?? preset.bgHex);
     bgColor.copy(baseBgColor).multiplyScalar(settings.fogBrightness);
     scene.background.copy(bgColor);
     scene.fog.color.copy(bgColor);
-    scene.fog.density = settings.fogDensity;
+    scene.fog.density = effectiveFogDensity;
 
     if (renderer) {
       renderer.toneMappingExposure = preset.exposure ?? 1.0;
@@ -131,6 +157,7 @@ export function createEnvironment(scene, renderer = null) {
       isNight,
       fogColor: bgColor,
       fogDensity: settings.fogDensity,
+      fogEnabled,
     };
     atmosphere.syncEnvironment(envSync);
     visualBridge.onEnvironmentApply(envSync);
@@ -148,6 +175,21 @@ export function createEnvironment(scene, renderer = null) {
 
   function toggleMode() {
     return setMode(mode === 'day' ? 'night' : 'day');
+  }
+
+  function setFogEnabled(enabled) {
+    fogEnabled = Boolean(enabled);
+    writeStoredFogEnabled(fogEnabled);
+    apply();
+    return fogEnabled;
+  }
+
+  function toggleFogEnabled() {
+    return setFogEnabled(!fogEnabled);
+  }
+
+  function getFogEnabled() {
+    return fogEnabled;
   }
 
   function setFogDensity(nextDensity) {
@@ -179,10 +221,12 @@ export function createEnvironment(scene, renderer = null) {
 
   function setVisualTier(tier) {
     atmosphere.setVisualTier(tier);
+    apply();
   }
 
   function setLegacyMode(isLegacy) {
     atmosphere.setLegacyMode(isLegacy);
+    apply();
   }
 
   function update(elapsed, camera, flashlight, pixelRatio = 1) {
@@ -196,6 +240,7 @@ export function createEnvironment(scene, renderer = null) {
       mode,
       label: preset.label,
       isNight: mode === 'night',
+      fogEnabled,
       fogDensity: settings.fogDensity,
       fogBrightness: settings.fogBrightness,
       sunStrength,
@@ -214,6 +259,9 @@ export function createEnvironment(scene, renderer = null) {
     setOnApply,
     setMode,
     toggleMode,
+    setFogEnabled,
+    toggleFogEnabled,
+    getFogEnabled,
     setFogDensity,
     setFogBrightness,
     setSunStrength,

@@ -322,6 +322,7 @@ export function createAtmosphere(scene) {
   const _flashDir = new THREE.Vector3(0, 0, -1);
 
   let fogLayerEnabled = Boolean(cfgFog.enabled);
+  let envFogEnabled = true;
   let particlesEnabled = Boolean(cfgDress.enabled);
   let isNightMode = false;
   let legacyMode = false;
@@ -329,12 +330,13 @@ export function createAtmosphere(scene) {
   function syncVisibility() {
     skyMesh.visible = !legacyMode && cfgSky.enabled;
     starPoints.visible = !legacyMode && cfgSky.enabled && isNightMode;
-    fogMesh.visible = !legacyMode && cfgFog.enabled && fogLayerEnabled;
+    fogMesh.visible = !legacyMode && cfgFog.enabled && fogLayerEnabled && envFogEnabled;
     dustPoints.visible = !legacyMode && cfgDress.enabled && particlesEnabled;
   }
 
-  function syncEnvironment({ isNight, fogColor, fogDensity }) {
+  function syncEnvironment({ isNight, fogColor, fogDensity, fogEnabled = true }) {
     isNightMode = Boolean(isNight);
+    envFogEnabled = fogEnabled !== false;
     skyUniforms.uNightFactor.value = isNight ? 1.0 : 0.0;
     starUniforms.uNightFactor.value = isNight ? 1.0 : 0.0;
     skyUniforms.uZenithColor.value.setHex(isNight ? cfgSky.nightZenith : cfgSky.dayZenith);

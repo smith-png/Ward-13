@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BUDGET, QUALITY_PRESETS } from './config.js';
 import {
   computePolygonCenter,
+  getHospitalDoorCenter,
   isPointInOrNearPolygon,
   samplePolylineWithDir,
 } from './geometryUtils.js';
@@ -21,6 +22,8 @@ import {
 import { createChunkManager } from './chunkManager.js';
 import { createMaterialSystem } from '../visuals/materials.js';
 import { createSceneDressing } from '../visuals/dressing.js';
+import { createHeroFoliage } from '../visuals/heroFoliage.js';
+import { createHeroAtmosphere } from '../visuals/heroAtmosphere.js';
 import { visualBridge } from '../visuals/visualBridge.js';
 
 function isInsideOrNearAnyBuilding(px, pz, buildings, margin = 2.6) {
@@ -94,9 +97,14 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
   disposables.push(...groundRes.disposables);
   trackedMaterials.push(...groundRes.trackedMaterials);
 
-  // 2. Shared resources + cached GLB asset loader + static Rapier colliders
+  // 2. Shared resources + procedural PBR library + cached GLB asset loader + static Rapier colliders
+  const heroZone = getHospitalDoorCenter(worldData);
+  const materialSystem = createMaterialSystem(heroZone);
+
   const assetLoader = createAssetLoader();
-  const buildingShared = createBuildingSharedResources();
+  const buildingShared = createBuildingSharedResources({
+    rainStreakMap: materialSystem.pbrLib.rainStreakMap,
+  });
   const treeShared = createTreeSharedResources();
   const propShared = createPropSharedResources();
 
@@ -106,8 +114,7 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     ...propShared.trackedMaterials,
   );
 
-  // 2b. Procedural material palette, height fog, wall AO, wet roads, lit/flickering windows & wind sway
-  const materialSystem = createMaterialSystem();
+  // 2b. Procedural material palette, height fog, wall AO, wet roads, lit/non-flickering windows & wind sway
   materialSystem.enhanceWorldMaterials({
     groundRes,
     buildingShared,
@@ -121,11 +128,19 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
   const buildingLabels = buildBuildingLabelTargets(worldData.buildings);
   const propMeta = buildPropMetadata(worldData.props, scene);
 
-  // 2c. Cheap instanced scene dressing (puddles, litter, bushes, rocks, signs, power lines, sodium halos)
+  // 2c. Cheap instanced scene dressing + Hero Zone fractal trees, plants, puddles, mist & lamp cones
   const sceneDressing = createSceneDressing(worldData, scene, materialSystem, {
     groundRes,
     propMeta,
   });
+  const heroFoliage = createHeroFoliage(worldData, scene, materialSystem);
+  const heroAtmosphere = createHeroAtmosphere(
+    worldData,
+    scene,
+    renderer,
+    materialSystem,
+    propMeta,
+  );
 
   // 3. Chunk streaming manager (buildings + trees + props with LOD & background loading)
   const chunkManager = createChunkManager(
@@ -209,7 +224,8 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     if (typeof environment.setOnApply === 'function') {
       environment.setOnApply((envSync) => {
         materialSystem.syncEnvironment(envSync);
-        sceneDressing.setEnvironmentMode(envSync.isNight);
+        sceneDressing.setEnvironmentMode(envSync);
+        heroAtmosphere.setEnvironmentMode(envSync);
       });
     }
   }
@@ -246,6 +262,8 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
   function setVisualTier(tier) {
     materialSystem.setVisualTier(tier);
     sceneDressing.setVisualTier(tier);
+    heroFoliage.setVisualTier(tier);
+    heroAtmosphere.setVisualTier(tier);
     if (tier.worldQuality && QUALITY_PRESETS[tier.worldQuality]) {
       setQualityMode(tier.worldQuality);
     }
@@ -254,6 +272,8 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
   function setLegacyMode(isLegacy) {
     materialSystem.setLegacyMode(isLegacy);
     sceneDressing.setLegacyMode(isLegacy);
+    heroFoliage.setLegacyMode(isLegacy);
+    heroAtmosphere.setLegacyMode(isLegacy);
   }
 
   function enforceBudget(drawCalls, triangles) {
@@ -323,6 +343,8 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
   function updateVisuals(elapsed, camera) {
     materialSystem.update(elapsed);
     sceneDressing.update(elapsed, camera);
+    heroFoliage.update(elapsed, camera);
+    heroAtmosphere.update(elapsed);
   }
 
   function setVisibilityMarkersVisible(visible) {
@@ -348,6 +370,8 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
 
   function dispose() {
     chunkManager.dispose();
+    heroAtmosphere.dispose();
+    heroFoliage.dispose();
     sceneDressing.dispose();
     materialSystem.dispose();
     propMeta.disposeLamps();

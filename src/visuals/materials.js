@@ -1,13 +1,6 @@
 import * as THREE from 'three';
 import { VISUAL_CONFIG } from '../world/config.js';
-
-function seededRand(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
+import { createProceduralTextureLibrary, seededRand } from './proceduralTextures.js';
 
 function makeCanvasTexture(size, drawFn, { repeat = 1, isColor = true } = {}) {
   const canvas = document.createElement('canvas');
@@ -33,52 +26,18 @@ function createFallbackWhiteTexture() {
   return tex;
 }
 
-function createProceduralTextures(size = 256) {
+function createFallbackNormalTexture() {
+  const data = new Uint8Array([128, 128, 255, 255]);
+  const tex = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createExtraCampusTextures(size = 256) {
   const textures = {};
 
-  // 1. Concrete (weathered slabs + fine aggregate)
-  textures.concrete = makeCanvasTexture(size, (ctx, s) => {
-    const rng = seededRand(101);
-    ctx.fillStyle = '#8a8d8e';
-    ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 1600; i++) {
-      const v = 122 + Math.floor((rng() - 0.5) * 34);
-      ctx.fillStyle = `rgb(${v},${v + 1},${v + 2})`;
-      ctx.fillRect(rng() * s, rng() * s, 2 + rng() * 3, 2 + rng() * 3);
-    }
-    ctx.strokeStyle = 'rgba(42, 48, 52, 0.28)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, s * 0.5);
-    ctx.lineTo(s, s * 0.5);
-    ctx.moveTo(s * 0.5, 0);
-    ctx.lineTo(s * 0.5, s);
-    ctx.stroke();
-  });
-
-  // 2. Painted wall plaster (soft dampness streaks, low-poly stylised)
-  textures.plaster = makeCanvasTexture(size, (ctx, s) => {
-    const rng = seededRand(202);
-    ctx.fillStyle = '#8b8b89';
-    ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 1200; i++) {
-      const v = 132 + Math.floor((rng() - 0.5) * 26);
-      ctx.fillStyle = `rgba(${v},${v},${v - 2},0.35)`;
-      ctx.fillRect(rng() * s, rng() * s, 3 + rng() * 6, 3 + rng() * 6);
-    }
-    for (let i = 0; i < 24; i++) {
-      const x = rng() * s;
-      const w = 2 + rng() * 6;
-      const grad = ctx.createLinearGradient(0, 0, 0, s);
-      grad.addColorStop(0, 'rgba(35, 42, 46, 0.14)');
-      grad.addColorStop(0.6, 'rgba(35, 42, 46, 0.04)');
-      grad.addColorStop(1, 'rgba(35, 42, 46, 0.16)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(x, 0, w, s);
-    }
-  });
-
-  // 3. Stylised brick (subtle mortar courses)
+  // Stylised brick (subtle mortar courses)
   textures.brick = makeCanvasTexture(size, (ctx, s) => {
     const rng = seededRand(303);
     ctx.fillStyle = '#6c6864';
@@ -97,25 +56,7 @@ function createProceduralTextures(size = 256) {
     }
   });
 
-  // 4. Dark asphalt with faint faded lane markings & aggregate
-  textures.asphalt = makeCanvasTexture(size, (ctx, s) => {
-    const rng = seededRand(404);
-    ctx.fillStyle = '#6e7379';
-    ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 2600; i++) {
-      const v = 96 + Math.floor((rng() - 0.5) * 38);
-      ctx.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
-      ctx.fillRect(rng() * s, rng() * s, 2, 2);
-    }
-    ctx.fillStyle = 'rgba(26, 30, 36, 0.18)';
-    ctx.fillRect(s * 0.2, 0, s * 0.18, s);
-    ctx.fillRect(s * 0.62, 0, s * 0.18, s);
-    ctx.fillStyle = 'rgba(188, 194, 198, 0.24)';
-    ctx.fillRect(s * 0.485, s * 0.12, s * 0.03, s * 0.34);
-    ctx.fillRect(s * 0.485, s * 0.62, s * 0.03, s * 0.28);
-  });
-
-  // 5. Grass with organic muted tones and patches of dirt
+  // Grass with organic muted tones and patches of dirt
   textures.grass = makeCanvasTexture(size, (ctx, s) => {
     const rng = seededRand(505);
     ctx.fillStyle = '#7e8677';
@@ -139,19 +80,7 @@ function createProceduralTextures(size = 256) {
     }
   });
 
-  // 6. Damp dirt
-  textures.dirt = makeCanvasTexture(size, (ctx, s) => {
-    const rng = seededRand(606);
-    ctx.fillStyle = '#82776b';
-    ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 2000; i++) {
-      const v = 118 + Math.floor((rng() - 0.5) * 44);
-      ctx.fillStyle = `rgb(${v + 8},${v},${v - 8})`;
-      ctx.fillRect(rng() * s, rng() * s, 2 + rng() * 3, 2 + rng() * 3);
-    }
-  });
-
-  // 7. Brushed weathered metal
+  // Brushed weathered metal
   textures.metal = makeCanvasTexture(size, (ctx, s) => {
     const rng = seededRand(707);
     ctx.fillStyle = '#868d94';
@@ -167,6 +96,18 @@ function createProceduralTextures(size = 256) {
 }
 
 function inferMaterialProfile(mat) {
+  if (mat.transparent && mat.map) {
+    return {
+      surface: null,
+      scale: 1.0,
+      detailStrength: 0.0,
+      aoStrength: 0.0,
+      roughness: mat.roughness ?? 0.78,
+      metalness: mat.metalness ?? 0.02,
+      skipWallAo: true,
+    };
+  }
+
   const name = (mat.name || '').toLowerCase();
   const c = mat.color;
   const r = c ? c.r : 0.5;
@@ -193,8 +134,8 @@ function inferMaterialProfile(mat) {
   if (name.includes('roof')) {
     return {
       surface: 'concrete',
-      scale: 0.14,
-      detailStrength: 0.32,
+      scale: 0.18,
+      detailStrength: 0.34,
       aoStrength: 0.18,
       roughness: 0.88,
       metalness: 0.05,
@@ -225,8 +166,8 @@ function inferMaterialProfile(mat) {
   ) {
     return {
       surface: 'concrete',
-      scale: 0.22,
-      detailStrength: 0.36,
+      scale: 0.25,
+      detailStrength: 0.38,
       aoStrength: 0.42,
       roughness: 0.9,
       metalness: 0.03,
@@ -246,7 +187,7 @@ function inferMaterialProfile(mat) {
 
   return {
     surface: mat.vertexColors ? 'plaster' : 'concrete',
-    scale: 0.18,
+    scale: 0.22,
     detailStrength: VISUAL_CONFIG.materials.surfaceDetailStrength,
     aoStrength: VISUAL_CONFIG.materials.aoStrength,
     roughness: Math.max(mat.roughness ?? 0.85, 0.78),
@@ -258,10 +199,34 @@ function inferMaterialProfile(mat) {
  * Shared material & shader enhancement system.
  * Day/night and animation updates mutate shared uniform objects in place — zero shader recompiles.
  */
-export function createMaterialSystem() {
+export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) {
   const matCfg = VISUAL_CONFIG.materials;
-  const textures = createProceduralTextures(matCfg.textureSize);
+  const pbrLib = createProceduralTextureLibrary(matCfg.textureSize || 512);
+  const extraTex = createExtraCampusTextures(256);
+
+  const textures = {
+    plaster: pbrLib.plaster.map,
+    asphalt: pbrLib.asphalt.map,
+    soil: pbrLib.soil.map,
+    dirt: pbrLib.soil.map,
+    bark: pbrLib.bark.map,
+    concrete: pbrLib.concrete.map,
+    brick: extraTex.brick,
+    grass: extraTex.grass,
+    metal: extraTex.metal,
+  };
+
+  const pbrSets = {
+    plaster: pbrLib.plaster,
+    asphalt: pbrLib.asphalt,
+    soil: pbrLib.soil,
+    dirt: pbrLib.soil,
+    bark: pbrLib.bark,
+    concrete: pbrLib.concrete,
+  };
+
   const fallbackTex = createFallbackWhiteTexture();
+  const fallbackNormalTex = createFallbackNormalTexture();
   const patchedMaterials = new Set();
 
   const sharedUniforms = {
@@ -277,7 +242,8 @@ export function createMaterialSystem() {
     uW13RoadWetness: { value: matCfg.roadWetnessDay },
     uW13WindowEmissive: { value: matCfg.windowEmissiveIntensity },
     uW13WindowLitCutoff: { value: 1.0 - THREE.MathUtils.clamp(matCfg.windowLitRatio, 0, 1) },
-    uW13WindowFlickerCutoff: { value: 1.0 - THREE.MathUtils.clamp(matCfg.windowFlickerRatio, 0, 1) },
+    uW13HeroCenter: { value: new THREE.Vector2(heroZone.x, heroZone.z) },
+    uW13HeroRadius: { value: heroZone.radius || 40 },
     uW13LegacyMode: { value: matCfg.enabled ? 0.0 : 1.0 },
   };
 
@@ -302,11 +268,14 @@ export function createMaterialSystem() {
       swayStartY = 2.6,
       swayEndY = 9.0,
       applyWallAo = true,
+      normalStrength = 0.72,
     } = options;
 
-    const surfaceTex = surface && textures[surface] ? textures[surface] : null;
-    const roadRoughPatch = Boolean(isRoad && material.isMeshStandardMaterial);
-    const cacheKey = `w13_v2_${surfaceTex ? 't' : 'n'}_${roadRoughPatch ? 'r' : 'x'}_${windowMode ? 'w' : 'x'}_${windSway ? 's' : 'x'}_${applyWallAo ? 'a' : 'x'}`;
+    const pbrSet = surface && pbrSets[surface] ? pbrSets[surface] : null;
+    const surfaceTex = pbrSet ? pbrSet.map : surface && textures[surface] ? textures[surface] : null;
+    const hasPbrNormals = Boolean(pbrSet && material.isMeshStandardMaterial);
+    const roadRoughPatch = Boolean((isRoad || hasPbrNormals) && material.isMeshStandardMaterial);
+    const cacheKey = `w13_v3_${surfaceTex ? 't' : 'n'}_${hasPbrNormals ? 'p' : 'x'}_${roadRoughPatch ? 'r' : 'x'}_${windowMode ? 'w' : 'x'}_${windSway ? 's' : 'x'}_${applyWallAo ? 'a' : 'x'}`;
 
     const prevCompile = material.onBeforeCompile;
     material.customProgramCacheKey = () => cacheKey;
@@ -318,9 +287,13 @@ export function createMaterialSystem() {
 
       Object.assign(shader.uniforms, sharedUniforms);
       shader.uniforms.uW13SurfaceMap = { value: surfaceTex || fallbackTex };
+      shader.uniforms.uW13NormalMap = { value: pbrSet ? pbrSet.normalMap : fallbackNormalTex };
+      shader.uniforms.uW13RoughnessMap = { value: pbrSet ? pbrSet.roughnessMap : fallbackTex };
       shader.uniforms.uW13HasSurfaceMap = { value: surfaceTex ? 1.0 : 0.0 };
+      shader.uniforms.uW13HasPbrMaps = { value: hasPbrNormals ? 1.0 : 0.0 };
       shader.uniforms.uW13SurfaceScale = { value: scale };
       shader.uniforms.uW13DetailStrength = { value: detailStrength };
+      shader.uniforms.uW13NormalStrength = { value: normalStrength };
       shader.uniforms.uW13LocalAoStrength = { value: aoStrength };
       shader.uniforms.uW13IsRoad = { value: isRoad ? 1.0 : 0.0 };
       shader.uniforms.uW13WindowMode = { value: windowMode ? 1.0 : 0.0 };
@@ -339,6 +312,13 @@ export function createMaterialSystem() {
         uniform float uW13LegacyMode;
         varying vec3 vW13WorldPos;
         varying vec3 vW13WorldNormal;
+        ${windowMode ? `
+        #ifdef USE_INSTANCING
+          attribute float aW13WinSeed;
+        #endif
+        varying float vW13WinSeed;
+        varying float vW13WinUvY;
+        ` : ''}
         `,
       );
 
@@ -372,6 +352,13 @@ export function createMaterialSystem() {
         #endif
         vW13WorldPos = (modelMatrix * w13LocalPos).xyz;
         vW13WorldNormal = normalize(mat3(modelMatrix) * w13LocalNorm);
+        ${windowMode ? `
+        vW13WinUvY = uv.y;
+        vW13WinSeed = 0.0;
+        #ifdef USE_INSTANCING
+          vW13WinSeed = aW13WinSeed;
+        #endif
+        ` : ''}
         `,
       );
 
@@ -388,30 +375,38 @@ export function createMaterialSystem() {
         uniform float uW13LocalAoStrength;
         uniform float uW13ApplyWallAo;
         uniform float uW13HasSurfaceMap;
+        uniform float uW13HasPbrMaps;
         uniform sampler2D uW13SurfaceMap;
+        uniform sampler2D uW13NormalMap;
+        uniform sampler2D uW13RoughnessMap;
         uniform float uW13SurfaceScale;
         uniform float uW13DetailStrength;
+        uniform float uW13NormalStrength;
         uniform float uW13IsRoad;
         uniform float uW13RoadWetness;
         uniform float uW13WindowMode;
         uniform float uW13WindowEmissive;
         uniform float uW13WindowLitCutoff;
-        uniform float uW13WindowFlickerCutoff;
+        uniform vec2 uW13HeroCenter;
+        uniform float uW13HeroRadius;
         uniform float uW13LegacyMode;
         varying vec3 vW13WorldPos;
         varying vec3 vW13WorldNormal;
-
-        float w13Hash3(vec3 p) {
-          p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
-          p *= 17.0;
-          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-        }
+        ${windowMode ? `
+        varying float vW13WinSeed;
+        varying float vW13WinUvY;
+        ` : ''}
 
         vec2 w13PlanarUv(vec3 wp, vec3 wn, float sc) {
           vec3 an = abs(wn);
           if (an.y >= an.x && an.y >= an.z) return wp.xz * sc;
           if (an.x >= an.z) return wp.zy * sc;
           return wp.xy * sc;
+        }
+
+        float w13HeroMask(vec3 wp) {
+          float d = length(wp.xz - uW13HeroCenter);
+          return 1.0 - smoothstep(uW13HeroRadius - 4.0, uW13HeroRadius + 4.0, d);
         }
         `,
       );
@@ -420,18 +415,30 @@ export function createMaterialSystem() {
         '#include <color_fragment>',
         `#include <color_fragment>
         if (uW13LegacyMode < 0.5) {
+          float heroMask = w13HeroMask(vW13WorldPos);
+          vec2 pUv = w13PlanarUv(vW13WorldPos, vW13WorldNormal, uW13SurfaceScale);
+
           if (uW13HasSurfaceMap > 0.5) {
-            vec2 pUv = w13PlanarUv(vW13WorldPos, vW13WorldNormal, uW13SurfaceScale);
             vec3 texSample = texture2D(uW13SurfaceMap, pUv).rgb;
-            vec3 detailMul = mix(vec3(1.0), texSample * 1.48, uW13DetailStrength);
+            vec3 detailMul = mix(vec3(1.0), texSample * 1.12, uW13DetailStrength);
             diffuseColor.rgb *= detailMul;
           }
+
           if (uW13ApplyWallAo > 0.5) {
             float wallMask = 1.0 - smoothstep(0.55, 0.85, abs(vW13WorldNormal.y));
             float hAo = smoothstep(0.0, max(0.05, uW13AoHeight), max(0.0, vW13WorldPos.y));
             float aoFactor = mix(1.0 - uW13LocalAoStrength * wallMask, 1.0, hAo);
             diffuseColor.rgb *= aoFactor;
+
+            // Hero Zone wall-base grime band with organic horizontal variation
+            if (heroMask > 0.01) {
+              float grimeWave = sin(vW13WorldPos.x * 0.42 + vW13WorldPos.z * 0.37) * 0.5 + 0.5;
+              float grimeReach = 0.85 + grimeWave * 0.85;
+              float grimeMask = (1.0 - smoothstep(0.0, grimeReach, max(0.0, vW13WorldPos.y))) * wallMask * heroMask;
+              diffuseColor.rgb *= mix(vec3(1.0), vec3(0.52, 0.54, 0.49), grimeMask * 0.58);
+            }
           }
+
           if (uW13IsRoad > 0.5) {
             float wetPatch = sin(vW13WorldPos.x * 0.14) * cos(vW13WorldPos.z * 0.17) * 0.5 + 0.5;
             float wetMask = smoothstep(0.42, 0.78, wetPatch) * uW13RoadWetness;
@@ -441,14 +448,60 @@ export function createMaterialSystem() {
         `,
       );
 
+      if (hasPbrNormals) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+          if (uW13LegacyMode < 0.5 && uW13HasPbrMaps > 0.5) {
+            float heroNMask = w13HeroMask(vW13WorldPos);
+            if (heroNMask > 0.01) {
+              vec3 wn = normalize(vW13WorldNormal);
+              vec3 an = abs(wn);
+              vec2 nUv;
+              vec3 wT;
+              vec3 wB;
+              if (an.y >= an.x && an.y >= an.z) {
+                nUv = vW13WorldPos.xz * uW13SurfaceScale;
+                wT = vec3(1.0, 0.0, 0.0);
+                wB = vec3(0.0, 0.0, 1.0);
+              } else if (an.x >= an.z) {
+                nUv = vW13WorldPos.zy * uW13SurfaceScale;
+                wT = vec3(0.0, 0.0, 1.0);
+                wB = vec3(0.0, 1.0, 0.0);
+              } else {
+                nUv = vW13WorldPos.xy * uW13SurfaceScale;
+                wT = vec3(1.0, 0.0, 0.0);
+                wB = vec3(0.0, 1.0, 0.0);
+              }
+              vec3 mapN = texture2D(uW13NormalMap, nUv).xyz * 2.0 - 1.0;
+              mapN.xy *= uW13NormalStrength * heroNMask;
+              vec3 worldPerturb = normalize(wT * mapN.x + wB * mapN.y + wn * max(0.05, mapN.z));
+              vec3 viewPerturb = normalize((viewMatrix * vec4(worldPerturb, 0.0)).xyz);
+              normal = normalize(mix(normal, viewPerturb, 0.85 * heroNMask));
+            }
+          }
+          `,
+        );
+      }
+
       if (roadRoughPatch) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
           if (uW13LegacyMode < 0.5) {
-            float wetPatchR = sin(vW13WorldPos.x * 0.14) * cos(vW13WorldPos.z * 0.17) * 0.5 + 0.5;
-            float wetMaskR = smoothstep(0.42, 0.78, wetPatchR) * uW13RoadWetness;
-            roughnessFactor = mix(roughnessFactor, 0.17, wetMaskR);
+            if (uW13HasPbrMaps > 0.5) {
+              float heroRMask = w13HeroMask(vW13WorldPos);
+              if (heroRMask > 0.01) {
+                vec2 rUv = w13PlanarUv(vW13WorldPos, vW13WorldNormal, uW13SurfaceScale);
+                float roughSample = texture2D(uW13RoughnessMap, rUv).g;
+                roughnessFactor = mix(roughnessFactor, clamp(roughSample, 0.35, 0.98), heroRMask * 0.85);
+              }
+            }
+            if (uW13IsRoad > 0.5) {
+              float wetPatchR = sin(vW13WorldPos.x * 0.14) * cos(vW13WorldPos.z * 0.17) * 0.5 + 0.5;
+              float wetMaskR = smoothstep(0.42, 0.78, wetPatchR) * uW13RoadWetness;
+              roughnessFactor = mix(roughnessFactor, 0.17, wetMaskR);
+            }
           }
           `,
         );
@@ -458,21 +511,11 @@ export function createMaterialSystem() {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
-          if (uW13LegacyMode < 0.5 && uW13NightFactor > 0.02) {
-            vec3 winCell = floor(vW13WorldPos * vec3(0.42, 0.34, 0.42));
-            float wRnd = w13Hash3(winCell);
-            if (wRnd > uW13WindowLitCutoff) {
-              float warmVar = fract(wRnd * 23.7);
-              vec3 warmCol = mix(vec3(1.0, 0.66, 0.30), vec3(0.84, 0.88, 0.74), warmVar * 0.45);
-              float flicker = 1.0;
-              if (wRnd > uW13WindowFlickerCutoff) {
-                float fWave = sin(uW13Time * (9.5 + warmVar * 12.0) + wRnd * 40.0);
-                float fDrop = sin(uW13Time * 2.1 + wRnd * 19.0);
-                flicker = mix(0.22, 1.0, step(-0.35, fWave * fDrop));
-              }
-              float paneGrad = 0.65 + 0.35 * fract(vW13WorldPos.y * 0.34);
-              totalEmissiveRadiance += warmCol * (0.45 + 0.55 * warmVar) * paneGrad * flicker * uW13WindowEmissive * uW13NightFactor;
-            }
+          if (uW13LegacyMode < 0.5 && uW13NightFactor > 0.02 && vW13WinSeed > uW13WindowLitCutoff) {
+            float warmVar = fract(vW13WinSeed * 23.7);
+            vec3 warmCol = mix(vec3(1.0, 0.66, 0.30), vec3(0.84, 0.88, 0.74), warmVar * 0.45);
+            float paneGrad = 0.65 + 0.35 * vW13WinUvY;
+            totalEmissiveRadiance += warmCol * (0.55 + 0.45 * warmVar) * paneGrad * uW13WindowEmissive * uW13NightFactor;
           }
           `,
         );
@@ -524,19 +567,21 @@ export function createMaterialSystem() {
         groundRes.roadMat.metalness = 0.08;
         patchMaterial(groundRes.roadMat, {
           surface: 'asphalt',
-          scale: 0.16,
+          scale: 0.24,
           detailStrength: 0.45,
           isRoad: true,
           applyWallAo: false,
+          normalStrength: 0.85,
         });
       }
       if (groundRes.footpathMat) {
         groundRes.footpathMat.roughness = 0.88;
         patchMaterial(groundRes.footpathMat, {
           surface: 'concrete',
-          scale: 0.28,
+          scale: 0.32,
           detailStrength: 0.38,
           applyWallAo: false,
+          normalStrength: 0.72,
         });
       }
       if (Array.isArray(groundRes.trackedMaterials)) {
@@ -544,10 +589,11 @@ export function createMaterialSystem() {
           const m = groundRes.trackedMaterials[i];
           if (!patchedMaterials.has(m)) {
             patchMaterial(m, {
-              surface: 'dirt',
-              scale: 0.15,
-              detailStrength: 0.35,
+              surface: 'soil',
+              scale: 0.26,
+              detailStrength: 0.38,
               applyWallAo: false,
+              normalStrength: 0.85,
             });
           }
         }
@@ -580,7 +626,8 @@ export function createMaterialSystem() {
           detailStrength: profile.detailStrength,
           aoStrength: profile.aoStrength,
           windowMode: Boolean(profile.windowMode),
-          applyWallAo: !profile.windowMode,
+          applyWallAo: !profile.windowMode && !profile.skipWallAo,
+          normalStrength: profile.surface === 'plaster' ? 0.65 : 0.78,
         });
       }
     }
@@ -608,12 +655,12 @@ export function createMaterialSystem() {
     }
   }
 
-  function syncEnvironment({ isNight, fogColor, fogDensity }) {
+  function syncEnvironment({ isNight, fogColor, fogDensity, fogEnabled = true }) {
     sharedUniforms.uW13NightFactor.value = isNight ? 1.0 : 0.0;
     if (fogColor) {
       sharedUniforms.uW13HeightFogColor.value.copy(fogColor);
     }
-    if (!VISUAL_CONFIG.fog.enabled) {
+    if (!VISUAL_CONFIG.fog.enabled || !fogEnabled) {
       sharedUniforms.uW13HeightFogDensity.value = 0;
     } else {
       const baseHeightDensity = isNight
@@ -646,13 +693,16 @@ export function createMaterialSystem() {
   }
 
   function dispose() {
-    Object.values(textures).forEach((t) => t.dispose());
+    pbrLib.dispose();
+    Object.values(extraTex).forEach((t) => t.dispose());
     fallbackTex.dispose();
+    fallbackNormalTex.dispose();
     patchedMaterials.clear();
   }
 
   return {
     textures,
+    pbrLib,
     sharedUniforms,
     patchMaterial,
     enhanceWorldMaterials,

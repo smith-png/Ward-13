@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { PALETTE, VISUAL_CONFIG } from '../world/config.js';
-import { isPointInOrNearPolygon, samplePolylineWithDir } from '../world/geometryUtils.js';
+import {
+  getHospitalDoorCenter,
+  isPointInOrNearPolygon,
+  samplePolylineWithDir,
+} from '../world/geometryUtils.js';
 
 function seededRand(seed) {
   let s = seed >>> 0;
@@ -163,6 +167,14 @@ export function createSceneDressing(
     }
   }
 
+  const heroZone = getHospitalDoorCenter(worldData);
+  const heroRadiusSq = heroZone.radius * heroZone.radius;
+  const isInHeroZone = (x, z) => {
+    const dx = x - heroZone.x;
+    const dz = z - heroZone.z;
+    return dx * dx + dz * dz <= heroRadiusSq;
+  };
+
   // --- 1. REFLECTIVE PUDDLE DECALS (1 InstancedMesh) ---
   const puddleTex = createPuddleAlphaTexture();
   disposables.push(puddleTex);
@@ -194,7 +206,7 @@ export function createSceneDressing(
       const lateral = (rng() - 0.5) * Math.max(1.2, s.width * 0.52);
       const px = s.x + lateral;
       const pz = s.z + (rng() - 0.5) * 2.2;
-      if (isNearAnyBuilding(px, pz, buildings, 1.4)) continue;
+      if (isInHeroZone(px, pz) || isNearAnyBuilding(px, pz, buildings, 1.4)) continue;
 
       dummy.position.set(px, roadSurfaceY + 0.015, pz);
       dummy.rotation.set(0, rng() * Math.PI * 2, 0);
@@ -286,7 +298,7 @@ export function createSceneDressing(
     const dist = 2.2 + rng() * 4.5;
     const bx = t.position[0] + Math.cos(ang) * dist;
     const bz = t.position[2] + Math.sin(ang) * dist;
-    if (isNearAnyBuilding(bx, bz, buildings, 2.2)) continue;
+    if (isInHeroZone(bx, bz) || isNearAnyBuilding(bx, bz, buildings, 2.2)) continue;
 
     dummy.position.set(bx, grassSurfaceY, bz);
     dummy.rotation.set(0, rng() * Math.PI * 2, 0);
@@ -337,7 +349,7 @@ export function createSceneDressing(
     const dist = 1.9 + rng() * 4.0;
     const rx = t.position[0] + Math.cos(ang) * dist;
     const rz = t.position[2] + Math.sin(ang) * dist;
-    if (isNearAnyBuilding(rx, rz, buildings, 1.8)) continue;
+    if (isInHeroZone(rx, rz) || isNearAnyBuilding(rx, rz, buildings, 1.8)) continue;
 
     dummy.position.set(rx, grassSurfaceY, rz);
     dummy.rotation.set(rng() * 0.3, rng() * Math.PI * 2, rng() * 0.3);
@@ -553,6 +565,7 @@ export function createSceneDressing(
 
   let halosEnabled = true;
   let isNightMode = false;
+  let envFogEnabled = true;
   let legacyMode = !cfg.enabled;
   let lastBillboardUpdate = -1;
 
@@ -564,15 +577,24 @@ export function createSceneDressing(
   function syncVisibility() {
     group.visible = cfg.enabled && !legacyMode;
     if (haloMesh) {
-      haloMesh.visible = cfg.enabled && !legacyMode && halosEnabled && isNightMode;
+      haloMesh.visible =
+        cfg.enabled && !legacyMode && halosEnabled && isNightMode && envFogEnabled;
     }
   }
 
-  function setEnvironmentMode(isNight) {
-    isNightMode = Boolean(isNight);
+  function setEnvironmentMode(isNightOrSync, fogEnabledArg) {
+    if (typeof isNightOrSync === 'object' && isNightOrSync !== null) {
+      isNightMode = Boolean(isNightOrSync.isNight);
+      envFogEnabled = isNightOrSync.fogEnabled !== false;
+    } else {
+      isNightMode = Boolean(isNightOrSync);
+      if (fogEnabledArg !== undefined) {
+        envFogEnabled = Boolean(fogEnabledArg);
+      }
+    }
     if (puddleMat) {
-      puddleMat.color.setHex(isNight ? 0x132634 : 0x5c6970);
-      puddleMat.opacity = isNight ? 0.78 : 0.45;
+      puddleMat.color.setHex(isNightMode ? 0x132634 : 0x5c6970);
+      puddleMat.opacity = isNightMode ? 0.78 : 0.45;
     }
     syncVisibility();
   }

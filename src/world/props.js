@@ -380,7 +380,7 @@ export function buildPropMetadata(propsData, scene) {
     if (next) {
       if (!lamp.light) {
         const pt = new THREE.PointLight(
-          options.color ?? 0xffcf88,
+          options.color ?? 0xffb25c,
           options.intensity ?? 18,
           options.distance ?? 24,
           1.7,

@@ -5,7 +5,10 @@ import {
   computePolygonCenter,
   createRng,
   createShapeFromXZ,
+  distSqToPolygonEdges,
   ensureOutwardRingXZ,
+  getHospitalDoorCenter,
+  hashCoords,
   normalizeForMerge,
   pointInPolygon,
 } from './geometryUtils.js';
@@ -557,7 +560,116 @@ function getBuildingParts(b) {
   return parts;
 }
 
-export function createBuildingSharedResources() {
+function splitAndBakeWallGroundAO(geo, aoHeight = 1.8, minFactor = 0.62) {
+  const posAttr = geo.getAttribute('position');
+  const normAttr = geo.getAttribute('normal');
+  const uvAttr = geo.getAttribute('uv');
+  const colAttr = geo.getAttribute('color');
+  if (!posAttr || !colAttr) return geo;
+
+  const newPos = [];
+  const newNorm = [];
+  const newUv = [];
+  const newCol = [];
+
+  const pushVert = (vx, vy, vz, nx, ny, nz, u, v, r, g, b) => {
+    newPos.push(vx, vy, vz);
+    newNorm.push(nx, ny, nz);
+    newUv.push(u, v);
+    newCol.push(r, g, b);
+  };
+
+  const lerpVert = (a, b, t) => ({
+    x: a.x + (b.x - a.x) * t,
+    y: aoHeight,
+    z: a.z + (b.z - a.z) * t,
+    nx: a.nx + (b.nx - a.nx) * t,
+    ny: a.ny + (b.ny - a.ny) * t,
+    nz: a.nz + (b.nz - a.nz) * t,
+    u: a.u + (b.u - a.u) * t,
+    v: a.v + (b.v - a.v) * t,
+    r: a.r + (b.r - a.r) * t,
+    g: a.g + (b.g - a.g) * t,
+    b: a.b + (b.b - a.b) * t,
+  });
+
+  const pushTri = (a, b, c) => {
+    pushVert(a.x, a.y, a.z, a.nx, a.ny, a.nz, a.u, a.v, a.r, a.g, a.b);
+    pushVert(b.x, b.y, b.z, b.nx, b.ny, b.nz, b.u, b.v, b.r, b.g, b.b);
+    pushVert(c.x, c.y, c.z, c.nx, c.ny, c.nz, c.u, c.v, c.r, c.g, c.b);
+  };
+
+  const readVert = (idx) => ({
+    x: posAttr.getX(idx),
+    y: posAttr.getY(idx),
+    z: posAttr.getZ(idx),
+    nx: normAttr ? normAttr.getX(idx) : 0,
+    ny: normAttr ? normAttr.getY(idx) : 1,
+    nz: normAttr ? normAttr.getZ(idx) : 0,
+    u: uvAttr ? uvAttr.getX(idx) : 0,
+    v: uvAttr ? uvAttr.getY(idx) : 0,
+    r: colAttr.getX(idx),
+    g: colAttr.getY(idx),
+    b: colAttr.getZ(idx),
+  });
+
+  for (let i = 0; i < posAttr.count; i += 3) {
+    const v0 = readVert(i);
+    const v1 = readVert(i + 1);
+    const v2 = readVert(i + 2);
+    const verts = [v0, v1, v2];
+    const above = [v0.y > aoHeight + 1e-4, v1.y > aoHeight + 1e-4, v2.y > aoHeight + 1e-4];
+    const aboveCount = (above[0] ? 1 : 0) + (above[1] ? 1 : 0) + (above[2] ? 1 : 0);
+
+    if (aboveCount === 0 || aboveCount === 3) {
+      pushTri(v0, v1, v2);
+      continue;
+    }
+
+    // Rotate vertex order so isolated vertex is at index 0 (preserving winding)
+    const targetAbove = aboveCount === 1;
+    let rot = 0;
+    if (above[1] === targetAbove) rot = 1;
+    else if (above[2] === targetAbove) rot = 2;
+
+    const a = verts[rot];
+    const b = verts[(rot + 1) % 3];
+    const c = verts[(rot + 2) % 3];
+    const tAB = (aoHeight - a.y) / (b.y - a.y || 1e-5);
+    const tAC = (aoHeight - a.y) / (c.y - a.y || 1e-5);
+    const mAB = lerpVert(a, b, tAB);
+    const mAC = lerpVert(a, c, tAC);
+
+    pushTri(a, mAB, mAC);
+    pushTri(mAB, b, c);
+    pushTri(mAB, c, mAC);
+  }
+
+  const outGeo = new THREE.BufferGeometry();
+  outGeo.setAttribute('position', new THREE.Float32BufferAttribute(newPos, 3));
+  outGeo.setAttribute('normal', new THREE.Float32BufferAttribute(newNorm, 3));
+  outGeo.setAttribute('uv', new THREE.Float32BufferAttribute(newUv, 2));
+
+  const vertTotal = newPos.length / 3;
+  for (let i = 0; i < vertTotal; i++) {
+    const y = newPos[i * 3 + 1];
+    if (y < aoHeight) {
+      const t = THREE.MathUtils.clamp(y / aoHeight, 0, 1);
+      const smooth = t * t * (3 - 2 * t);
+      const ao = minFactor + (1 - minFactor) * smooth;
+      newCol[i * 3] *= ao;
+      newCol[i * 3 + 1] *= ao;
+      newCol[i * 3 + 2] *= ao;
+    }
+  }
+  outGeo.setAttribute('color', new THREE.Float32BufferAttribute(newCol, 3));
+  geo.dispose();
+  return outGeo;
+}
+
+export function createBuildingSharedResources(options = {}) {
+  const { rainStreakMap = null } = options;
+
   const buildingStaticMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
@@ -611,6 +723,19 @@ export function createBuildingSharedResources() {
     metalness: 0.15,
   });
 
+  const rainStreakMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: rainStreakMap,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+    roughness: 0.78,
+    metalness: 0.02,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+
   const { glassGeo, frameGeo } = createWindowUnitGeometries();
   const doorGeo = createDoorUnitGeometry();
   const tankGeo = createRoofTankUnitGeometry();
@@ -622,6 +747,7 @@ export function createBuildingSharedResources() {
     frameMat,
     doorMat,
     tankMat,
+    rainStreakMat,
   ];
 
   function dispose() {
@@ -641,6 +767,7 @@ export function createBuildingSharedResources() {
     frameMat,
     doorMat,
     tankMat,
+    rainStreakMat,
     glassGeo,
     frameGeo,
     doorGeo,
@@ -754,6 +881,9 @@ export function buildChunkBuildings(
 
   const rng = createRng(9090 + chunkId.length * 131);
 
+  const heroZone = getHospitalDoorCenter({ buildings: buildingsInChunk });
+  const heroRadiusSq = heroZone.radius * heroZone.radius;
+
   for (let bIdx = 0; bIdx < buildingsInChunk.length; bIdx++) {
     const b = buildingsInChunk[bIdx];
     const mainFloors = Math.max(1, Number(b.floors) || 1);
@@ -801,6 +931,10 @@ export function buildChunkBuildings(
       const ring = ensureOutwardRingXZ(part.footprint);
       if (ring.length < 3) continue;
 
+      const overlapsHeroZone =
+        b.id === 'hospital' ||
+        distSqToPolygonEdges(heroZone.x, heroZone.z, ring) <= (heroZone.radius + 6) ** 2;
+
       // 1. Extruded solid wall core (used in LOD 0 AND cloned/simplified for LOD 1)
       const shape = createShapeFromXZ(ring, part.holes);
       const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
@@ -814,7 +948,10 @@ export function buildChunkBuildings(
 
       // Low-poly LOD 1 uses just the plain wall silhouette (no trims, windows, doors, or tanks)
       chunkLowPolyGeos.push(normalizeForMerge(extrudeGeo.clone(), wallColor));
-      chunkMainGeos.push(normalizeForMerge(extrudeGeo, wallColor));
+      const mainNormGeo = normalizeForMerge(extrudeGeo, wallColor);
+      chunkMainGeos.push(
+        overlapsHeroZone ? splitAndBakeWallGroundAO(mainNormGeo, 1.8, 0.62) : mainNormGeo,
+      );
 
       // 2. Plinth + floor bands
       const plinthGeo = buildPerimeterBandGeometry(
@@ -825,7 +962,11 @@ export function buildChunkBuildings(
         0.14,
         darkenHex(wallColor, 0.72),
       );
-      if (plinthGeo) chunkTrimGeos.push(plinthGeo);
+      if (plinthGeo) {
+        chunkTrimGeos.push(
+          overlapsHeroZone ? splitAndBakeWallGroundAO(plinthGeo, 0.56, 0.64) : plinthGeo,
+        );
+      }
 
       const bandColor = darkenHex(wallColor, 0.85);
       for (let f = 1; f < floors; f++) {
@@ -897,23 +1038,59 @@ export function buildChunkBuildings(
         }
       }
 
-      const BAY_SPACING = 3.0;
+      const edgeLengths = new Array(ring.length);
+      for (let e = 0; e < ring.length; e++) {
+        const a = ring[e];
+        const c = ring[(e + 1) % ring.length];
+        edgeLengths[e] = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      }
+
+      // One central column on each building's two shortest outer walls (wide enough for a window frame)
+      const shortestOuterSet = new Set(
+        edgeLengths
+          .map((len, idx) => ({ len, idx }))
+          .filter((item) => item.len >= 2.2)
+          .sort((u, v) => u.len - v.len)
+          .slice(0, 2)
+          .map((item) => item.idx),
+      );
+
+      let bIdHash = 0;
+      const bIdStr = String(b.id || bIdx);
+      for (let ch = 0; ch < bIdStr.length; ch++) {
+        bIdHash = (Math.imul(bIdHash, 31) + bIdStr.charCodeAt(ch)) | 0;
+      }
+
+      const BAY_SPACING = 4.5;
       for (let e = 0; e < ring.length; e++) {
         const a = ring[e];
         const c = ring[(e + 1) % ring.length];
         const dx = c[0] - a[0];
         const dz = c[1] - a[1];
-        const len = Math.hypot(dx, dz);
-        if (len < 3.4) continue;
+        const len = edgeLengths[e];
+        const isShortestOuter = shortestOuterSet.has(e);
+
+        // Windows only on walls >= 9 m, except 1 central column on the 2 shortest outer walls
+        if (!isShortestOuter && len < 9.0) continue;
+        if (isShortestOuter && len < 2.2) continue;
 
         const nx = dz / len;
         const nz = -dx / len;
         const yaw = Math.atan2(nx, nz);
 
-        const usableLen = len - 1.4;
-        const bayCount = Math.max(1, Math.floor(usableLen / BAY_SPACING));
-        const actualStep = usableLen / bayCount;
-        const startDist = (len - actualStep * (bayCount - 1)) * 0.5;
+        let bayCount;
+        let actualStep;
+        let startDist;
+        if (isShortestOuter) {
+          bayCount = 1;
+          actualStep = 0;
+          startDist = len * 0.5;
+        } else {
+          const usableLen = len - 1.4;
+          bayCount = Math.max(1, Math.floor(usableLen / BAY_SPACING));
+          actualStep = usableLen / bayCount;
+          startDist = (len - actualStep * (bayCount - 1)) * 0.5;
+        }
 
         for (let bBay = 0; bBay < bayCount; bBay++) {
           const distAlong = startDist + bBay * actualStep;
@@ -922,13 +1099,26 @@ export function buildChunkBuildings(
           const wz = a[1] + dz * t;
 
           for (let f = 0; f < floors; f++) {
-            if (f === 0 && e === longestEdgeIdx && doorMidDist >= 0 && Math.abs(distAlong - doorMidDist) < 1.9) {
+            if (
+              f === 0 &&
+              e === longestEdgeIdx &&
+              doorMidDist >= 0 &&
+              Math.abs(distAlong - doorMidDist) < 1.9
+            ) {
               continue;
             }
             if (isOccludedBySiblingPart(wx + nx * 0.3, wz + nz * 0.3, f)) {
               continue;
             }
-            windowInstances.push({ x: wx, y: f * FLOOR_HEIGHT + 1.55, z: wz, yaw });
+            const winHash = hashCoords(bIdHash + pIdx * 131 + e * 37, bBay * 53 + f, 7919);
+            const litSeed = (winHash & 0xfffff) / 0x100000;
+            windowInstances.push({
+              x: wx,
+              y: f * FLOOR_HEIGHT + 1.55,
+              z: wz,
+              yaw,
+              litSeed,
+            });
           }
         }
       }
@@ -1000,7 +1190,15 @@ export function buildChunkBuildings(
 
   // Instanced windows, doors, and roof tanks scoped to this chunk (LOD 0)
   if (windowInstances.length > 0) {
-    const glassMesh = new THREE.InstancedMesh(shared.glassGeo, shared.glassMat, windowInstances.length);
+    const chunkGlassGeo = shared.glassGeo.clone();
+    const winSeeds = new Float32Array(windowInstances.length);
+    for (let i = 0; i < windowInstances.length; i++) {
+      winSeeds[i] = windowInstances[i].litSeed;
+    }
+    chunkGlassGeo.setAttribute('aW13WinSeed', new THREE.InstancedBufferAttribute(winSeeds, 1));
+    chunkDisposables.push(chunkGlassGeo);
+
+    const glassMesh = new THREE.InstancedMesh(chunkGlassGeo, shared.glassMat, windowInstances.length);
     glassMesh.castShadow = false;
     glassMesh.receiveShadow = true;
     glassMesh.frustumCulled = true;
@@ -1028,6 +1226,40 @@ export function buildChunkBuildings(
 
     detailGroup.add(glassMesh, frameMesh);
     chunkDisposables.push(glassMesh, frameMesh);
+
+    // Rain streaks directly under Hero Zone windows (1 merged draw call per chunk)
+    if (shared.rainStreakMat && shared.rainStreakMat.map) {
+      const streakGeos = [];
+      for (let i = 0; i < windowInstances.length; i++) {
+        const w = windowInstances[i];
+        const dx = w.x - heroZone.x;
+        const dz = w.z - heroZone.z;
+        if (dx * dx + dz * dz > heroRadiusSq) continue;
+
+        const sillBottomY = w.y - 0.85;
+        const maxDrop = Math.min(1.32, Math.max(0.25, sillBottomY - 0.04));
+        if (maxDrop < 0.28) continue;
+
+        const q = new THREE.PlaneGeometry(1.78, maxDrop);
+        q.translate(0, -maxDrop * 0.5, 0.022);
+        q.rotateY(w.yaw);
+        q.translate(w.x, sillBottomY, w.z);
+        streakGeos.push(q);
+      }
+      if (streakGeos.length > 0) {
+        const mergedStreaks = mergeGeometries(streakGeos, false);
+        for (let s = 0; s < streakGeos.length; s++) streakGeos[s].dispose();
+        mergedStreaks.computeBoundingBox();
+        mergedStreaks.computeBoundingSphere();
+
+        const streakMesh = new THREE.Mesh(mergedStreaks, shared.rainStreakMat);
+        streakMesh.name = `chunk_${chunkId}_hero_rain_streaks`;
+        streakMesh.receiveShadow = true;
+        streakMesh.frustumCulled = true;
+        detailGroup.add(streakMesh);
+        chunkDisposables.push(mergedStreaks);
+      }
+    }
   }
 
   if (doorInstances.length > 0) {

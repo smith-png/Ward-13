@@ -22,6 +22,7 @@ export function createFlashlight(camera, initialOn = false) {
   let tierShadowsAllowed = true;
   let torchOn = false;
   let isNightMode = false;
+  let fogEnabled = true;
 
   // Low-battery random flicker state (< 20%)
   let flickerTimer = 0;
@@ -127,7 +128,7 @@ export function createFlashlight(camera, initialOn = false) {
       spotLight.decay = cfg.decay;
       spotLight.castShadow = shadowsDesired && tierShadowsAllowed;
       spotLight.visible = true;
-      coneMesh.visible = true;
+      coneMesh.visible = fogEnabled;
       applyFlashlightIntensity(battery < 0.2 ? flickerLevel : 1.0);
     } else if (torchActive) {
       spotLight.color.setHex(0xeef6ff);
@@ -150,6 +151,11 @@ export function createFlashlight(camera, initialOn = false) {
     if (isOn && battery > 0) {
       applyFlashlightIntensity(battery < 0.2 ? flickerLevel : 1.0);
     }
+  }
+
+  function setFogEnabled(enabled) {
+    fogEnabled = Boolean(enabled);
+    syncVisibility();
   }
 
   function setTierShadowsAllowed(allowed) {
@@ -292,6 +298,7 @@ export function createFlashlight(camera, initialOn = false) {
 
   const flashlightApi = {
     setEnvironmentMode,
+    setFogEnabled,
     setTierShadowsAllowed,
     setOn,
     setStrength,

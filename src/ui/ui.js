@@ -16,10 +16,12 @@ export function createUI(container, handlers) {
     initialVisibilityMarkers,
     initialMinimapVisible = true,
     initialMinimapLabels = true,
+    initialShadowsEnabled = true,
     dprOptions,
     fastTravelTargets,
     labelTargets,
     onToggleMode,
+    onToggleFog,
     onFogDensityChange,
     onFogBrightnessChange,
     onFlashlightStrengthChange,
@@ -206,6 +208,34 @@ export function createUI(container, handlers) {
       ? 'h-7 min-w-[96px] rounded border border-indigo-400/50 bg-indigo-500/20 px-2 font-mono text-[11px] font-semibold text-indigo-100 active:bg-indigo-500/30'
       : 'h-7 min-w-[96px] rounded border border-sky-400/50 bg-sky-500/20 px-2 font-mono text-[11px] font-semibold text-sky-100 active:bg-sky-500/30';
   }
+
+  // 2b. Fog: On/Off toggle inside gear panel (persisted in localStorage "ward13.fogEnabled")
+  const fogRow = document.createElement('div');
+  fogRow.className = 'mb-2 flex items-center justify-between gap-2';
+  const fogLabel = document.createElement('span');
+  fogLabel.className = 'text-slate-300';
+  fogLabel.textContent = 'Fog';
+  const fogBtn = document.createElement('button');
+  fogBtn.type = 'button';
+  fogBtn.setAttribute('data-fog-toggle', 'true');
+
+  function renderFogBtn(enabled) {
+    const isOn = enabled !== false;
+    fogBtn.textContent = isOn ? 'Fog: On' : 'Fog: Off';
+    fogBtn.className = isOn
+      ? 'h-7 min-w-[78px] rounded border border-emerald-400/60 bg-emerald-500/20 px-2 font-mono text-[11px] font-semibold text-emerald-200 active:bg-emerald-500/30'
+      : 'h-7 min-w-[78px] rounded border border-white/15 bg-slate-900 px-2 font-mono text-[11px] font-semibold text-slate-300 active:bg-slate-700';
+  }
+
+  renderFogBtn(initialEnvState.fogEnabled !== false);
+  fogBtn.addEventListener('click', () => {
+    if (typeof onToggleFog === 'function') {
+      const envState = onToggleFog();
+      syncEnvState(envState);
+    }
+  });
+  fogRow.append(fogLabel, fogBtn);
+  debugPanel.appendChild(fogRow);
 
   // 3. Show labels toggle
   const labelsRow = document.createElement('div');
@@ -435,6 +465,7 @@ export function createUI(container, handlers) {
 
   function syncEnvState(envState) {
     renderModeButtons(envState);
+    renderFogBtn(envState.fogEnabled !== false);
     fogDensityCtrl.setValue(envState.fogDensity);
     fogBrightCtrl.setValue(envState.fogBrightness);
     flashlightStrengthCtrl.setValue(envState.flashlightStrength);
@@ -451,7 +482,7 @@ export function createUI(container, handlers) {
 
   const shadowBtn = document.createElement('button');
   shadowBtn.type = 'button';
-  renderToggleBtn(shadowBtn, false, 'amber');
+  renderToggleBtn(shadowBtn, Boolean(initialShadowsEnabled), 'amber');
   shadowBtn.addEventListener('click', () => {
     const enabled = onToggleShadows();
     renderToggleBtn(shadowBtn, enabled, 'amber');

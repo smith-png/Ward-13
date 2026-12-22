@@ -67,6 +67,9 @@ function createVisualBridge() {
     if (flashlight && typeof flashlight.setEnvironmentMode === 'function') {
       flashlight.setEnvironmentMode(isNight);
     }
+    if (flashlight && typeof flashlight.setFogEnabled === 'function') {
+      flashlight.setFogEnabled(envSync?.fogEnabled !== false);
+    }
     if (postProcess) {
       postProcess.setEnvironmentMode(isNight);
     }

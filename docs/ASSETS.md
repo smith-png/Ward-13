@@ -37,6 +37,9 @@ Track every external library, font, and asset used in this project along with it
 | Floating Orb particle swarm, filaments & radial glow sprite | `src/fx/OrbFX.js` | Procedurally generated Three.js geometry, GLSL shader & 128px canvas sprite | Project original |
 | CRT Oscilloscope prop, taped label, teal glow & XY vector display | `src/fx/ScopeFX.js` | Procedurally generated Three.js geometry, GLSL shader & 256/512px canvas texture | Project original |
 | Gear icon SVG | `src/ui/ui.js` | Inline Lucide-style settings gear SVG path | ISC (Lucide) |
+| Seeded 512px PBR textures (color, normal, roughness: plaster, asphalt, soil, bark, concrete, window rain streaks) | `src/visuals/proceduralTextures.js`, `src/visuals/materials.js` | Procedurally generated in code | Project original |
+| Hero Zone 4-level fractal trees (3 variants, crossed leaf clusters `alphaTest: 0.5`, >30 m billboards) & alpha-cut grass/ferns/shrubs (256px canvas) | `src/visuals/heroFoliage.js` | Procedurally generated Three.js geometry & 2D Canvas | Project original |
+| Hero Zone equirectangular PMREM reflection map, flow/ripple water normal maps (64/128px DataTexture), slow mist particles & additive lamp cones | `src/visuals/heroAtmosphere.js` | Procedurally generated Three.js geometry & DataTexture/Canvas | Project original |
 
 ## External 3D Models / Audio / Textures
 

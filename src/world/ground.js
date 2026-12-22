@@ -6,7 +6,9 @@ import {
   createPolylineRibbonGeometry,
   createRng,
   createShapeFromXZ,
+  distSqToSegment,
   normalizeForMerge,
+  pointInPolygon,
 } from './geometryUtils.js';
 
 function createGrassNoiseTexture(maxAnisotropy) {
@@ -367,4 +369,87 @@ export function buildGroundLayers(worldData, scene, renderer, RAPIER, physicsWor
     trackedMaterials,
     disposables,
   };
+}
+
+/**
+ * Exact surface Y elevation at (x, z) matching buildGroundLayers offsets.
+ */
+export function getGroundHeightAt(x, z, worldData) {
+  if (!worldData) return 0;
+
+  if (Array.isArray(worldData.footpaths)) {
+    for (let i = worldData.footpaths.length - 1; i >= 0; i--) {
+      const fp = worldData.footpaths[i];
+      const pts = fp.points;
+      if (!pts || pts.length < 2) continue;
+      const halfW = (fp.width || 2.2) * 0.5;
+      const rSq = halfW * halfW;
+      for (let s = 0; s < pts.length - 1; s++) {
+        if (distSqToSegment(x, z, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1]) <= rSq) {
+          return 0.3 + i * 0.005;
+        }
+      }
+    }
+  }
+
+  if (Array.isArray(worldData.roads)) {
+    for (let i = worldData.roads.length - 1; i >= 0; i--) {
+      const r = worldData.roads[i];
+      const pts = r.points;
+      if (!pts || pts.length < 2) continue;
+      const halfW = (r.width || 5.5) * 0.5;
+      if (r.kerbs !== false) {
+        const kerbHalf = halfW + 0.35;
+        for (let s = 0; s < pts.length - 1; s++) {
+          const dSq = distSqToSegment(x, z, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1]);
+          if (dSq <= halfW * halfW) return 0.24 + i * 0.005;
+          if (dSq <= kerbHalf * kerbHalf) return 0.185 + i * 0.005;
+        }
+      } else {
+        for (let s = 0; s < pts.length - 1; s++) {
+          if (distSqToSegment(x, z, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1]) <= halfW * halfW) {
+            return 0.24 + i * 0.005;
+          }
+        }
+      }
+    }
+  }
+
+  if (Array.isArray(worldData.dirtZones)) {
+    for (let i = worldData.dirtZones.length - 1; i >= 0; i--) {
+      const d = worldData.dirtZones[i];
+      if (d.polygon && d.polygon.length >= 3 && pointInPolygon(x, z, d.polygon)) {
+        return 0.145 + i * 0.004;
+      }
+    }
+  }
+
+  if (Array.isArray(worldData.grounds)) {
+    for (let i = worldData.grounds.length - 1; i >= 0; i--) {
+      const g = worldData.grounds[i];
+      if (g.polygon && g.polygon.length >= 3 && pointInPolygon(x, z, g.polygon)) {
+        return 0.105 + i * 0.004;
+      }
+    }
+  }
+
+  const streamPts = worldData.stream?.points;
+  if (Array.isArray(streamPts) && streamPts.length >= 2) {
+    const sw = (worldData.stream?.width || 3) * 0.5;
+    const bw = sw + 0.75;
+    for (let s = 0; s < streamPts.length - 1; s++) {
+      const dSq = distSqToSegment(
+        x,
+        z,
+        streamPts[s][0],
+        streamPts[s][1],
+        streamPts[s + 1][0],
+        streamPts[s + 1][1],
+      );
+      if (dSq <= sw * sw) return 0.07;
+      if (dSq <= bw * bw) return 0.035;
+    }
+  }
+
+  return 0;
 }

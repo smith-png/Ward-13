@@ -61,7 +61,7 @@ export function createPostProcessor(renderer, rawRender) {
     bloomRtParams,
   );
 
-  // Pass 1: Selective bright-extract (emissives & bright flashlight hotspot only)
+  // Pass 1: Selective bright-extract evaluated post-ACES so only lamps & lit windows glow
   const brightMat = new THREE.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
@@ -69,6 +69,7 @@ export function createPostProcessor(renderer, rawRender) {
       tDiffuse: { value: sceneRT.texture },
       uThreshold: { value: cfg.bloomThreshold },
       uSoftKnee: { value: cfg.bloomSoftKnee },
+      uExposure: { value: 1.0 },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -81,10 +82,22 @@ export function createPostProcessor(renderer, rawRender) {
       uniform sampler2D tDiffuse;
       uniform float uThreshold;
       uniform float uSoftKnee;
+      uniform float uExposure;
       varying vec2 vUv;
+
+      vec3 acesToneMap(vec3 x) {
+        const float a = 2.51;
+        const float b = 0.03;
+        const float c = 2.43;
+        const float d = 0.59;
+        const float e = 0.14;
+        return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+      }
+
       void main() {
         vec3 col = texture2D(tDiffuse, vUv).rgb;
-        float br = max(col.r, max(col.g, col.b));
+        vec3 mapped = acesToneMap(col * uExposure);
+        float br = max(mapped.r, max(mapped.g, mapped.b));
         float knee = uThreshold * uSoftKnee + 0.0001;
         float soft = clamp(br - uThreshold + knee, 0.0, 2.0 * knee);
         soft = (soft * soft) / (4.0 * knee);
@@ -124,7 +137,7 @@ export function createPostProcessor(renderer, rawRender) {
     `,
   });
 
-  // Pass 4: Final composite (Bloom + ACES Tone Map + Grade + Vignette + Presence CA)
+  // Pass 4: Final composite (Bloom + ACES Tone Map + Subtle Desaturation + Vignette, no grain or CA)
   const compositeUniforms = {
     tDiffuse: { value: sceneRT.texture },
     tBloom: { value: bloomRT_A.texture },
@@ -135,7 +148,6 @@ export function createPostProcessor(renderer, rawRender) {
     uVignetteSoftness: { value: cfg.vignetteSoftness },
     uDesaturation: { value: cfg.desaturationDay },
     uShadowTeal: { value: new THREE.Vector3(...cfg.shadowTealTint) },
-    uChromatic: { value: 0.0 },
   };
 
   const compositeMat = new THREE.ShaderMaterial({
@@ -159,7 +171,6 @@ export function createPostProcessor(renderer, rawRender) {
       uniform float uVignetteSoftness;
       uniform float uDesaturation;
       uniform vec3 uShadowTeal;
-      uniform float uChromatic;
       varying vec2 vUv;
 
       vec3 acesToneMap(vec3 x) {
@@ -172,16 +183,7 @@ export function createPostProcessor(renderer, rawRender) {
       }
 
       void main() {
-        vec3 col;
-        if (uChromatic > 0.0001) {
-          vec2 dir = vUv - 0.5;
-          vec2 shift = dir * uChromatic;
-          col.r = texture2D(tDiffuse, vUv + shift).r;
-          col.g = texture2D(tDiffuse, vUv).g;
-          col.b = texture2D(tDiffuse, vUv - shift).b;
-        } else {
-          col = texture2D(tDiffuse, vUv).rgb;
-        }
+        vec3 col = texture2D(tDiffuse, vUv).rgb;
 
         if (uBloomStrength > 0.001) {
           col += texture2D(tBloom, vUv).rgb * uBloomStrength;
@@ -225,7 +227,6 @@ export function createPostProcessor(renderer, rawRender) {
   let bloomEnabled = true;
   let legacyMode = false;
   let isNightMode = false;
-  let presenceProximity = 0;
 
   const stats = {
     sceneDrawCalls: 0,
@@ -247,7 +248,6 @@ export function createPostProcessor(renderer, rawRender) {
     compositeUniforms.uDesaturation.value = isNightMode
       ? cfg.desaturationNight
       : cfg.desaturationDay;
-    compositeUniforms.uChromatic.value = presenceProximity * cfg.chromaticAberrationMax;
   }
 
   function resize() {
@@ -291,9 +291,8 @@ export function createPostProcessor(renderer, rawRender) {
     syncStyleUniforms();
   }
 
-  function setPresenceProximity(amount) {
-    presenceProximity = THREE.MathUtils.clamp(Number(amount) || 0, 0, 1);
-    compositeUniforms.uChromatic.value = presenceProximity * cfg.chromaticAberrationMax;
+  function setPresenceProximity() {
+    // Chromatic aberration intentionally disabled
   }
 
   function setLegacyMode(isLegacy) {
@@ -321,6 +320,7 @@ export function createPostProcessor(renderer, rawRender) {
 
     const savedExposure = renderer.toneMappingExposure;
     compositeUniforms.uExposure.value = savedExposure;
+    brightMat.uniforms.uExposure.value = savedExposure;
 
     // 1. Render main 3D scene in linear space
     renderer.toneMapping = THREE.NoToneMapping;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildChunkBuildings } from './buildings.js';
 import { buildChunkTrees } from './trees.js';
 import { buildChunkProps } from './props.js';
+import { getHospitalDoorCenter } from './geometryUtils.js';
 
 /**
  * Streams campus chunks lazily around the player with look-ahead prioritization,
@@ -61,8 +62,16 @@ export function createChunkManager(
     if (b.model) rec.modelUrls.push(b.model);
   }
 
+  const heroZone = getHospitalDoorCenter(worldData);
+  const heroRadiusSq = heroZone.radius * heroZone.radius;
+
   for (let i = 0; i < (worldData.trees?.length ?? 0); i++) {
     const t = worldData.trees[i];
+    if (Array.isArray(t.position)) {
+      const dx = t.position[0] - heroZone.x;
+      const dz = t.position[2] - heroZone.z;
+      if (dx * dx + dz * dz <= heroRadiusSq) continue;
+    }
     const rec = ensureChunkRecord(t.chunkId);
     rec.trees.push(t);
     expandBounds(rec, t.position[0], t.position[2], 8);
@@ -103,6 +112,7 @@ export function createChunkManager(
   let propDensity = 1.0;
   let loadRadius = 145;
   let lodDistance = 75;
+  const LOD_HYSTERESIS = 8;
   const disposeHysteresis = 35;
   const immediateRadius = 48;
 
@@ -237,14 +247,16 @@ export function createChunkManager(
 
     const disposeRadius = loadRadius + disposeHysteresis;
 
-    // 1. Dispose far chunks & update LOD on active chunks
+    // 1. Dispose far chunks & update LOD on active chunks (8 m LOD hysteresis)
     loadedChunks.forEach((loaded, chunkId) => {
       const dist = loaded.rec.box3.distanceToPoint(playerVec);
       if (dist > disposeRadius) {
         disposeChunk(chunkId);
         return;
       }
-      const nextDetail = dist <= lodDistance;
+      const nextDetail = loaded.useDetail
+        ? dist <= lodDistance + LOD_HYSTERESIS
+        : dist <= lodDistance;
       if (nextDetail !== loaded.useDetail) {
         loaded.useDetail = nextDetail;
         loaded.detailGroup.visible = nextDetail;
