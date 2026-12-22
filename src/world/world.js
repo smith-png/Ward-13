@@ -13,7 +13,7 @@ import {
   buildBuildingLabelTargets,
   createBuildingSharedResources,
 } from './buildings.js';
-import { createTreeSharedResources } from './trees.js';
+import { createCampusTrees, createTreeSharedResources } from './trees.js';
 import {
   buildPropColliders,
   buildPropMetadata,
@@ -128,11 +128,13 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
   const buildingLabels = buildBuildingLabelTargets(worldData.buildings);
   const propMeta = buildPropMetadata(worldData.props, scene);
 
-  // 2c. Cheap instanced scene dressing + Hero Zone fractal trees, plants, puddles, mist & lamp cones
+  // 2c. Cheap instanced scene dressing + Hero Zone plants, puddles, mist, lamp cones & campus Indian broadleaf trees
   const sceneDressing = createSceneDressing(worldData, scene, materialSystem, {
     groundRes,
     propMeta,
   });
+  const campusTrees = createCampusTrees(worldData, scene, materialSystem);
+  trackedMaterials.push(...campusTrees.trackedMaterials);
   const heroFoliage = createHeroFoliage(worldData, scene, materialSystem);
   const heroAtmosphere = createHeroAtmosphere(
     worldData,
@@ -142,7 +144,7 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     propMeta,
   );
 
-  // 3. Chunk streaming manager (buildings + trees + props with LOD & background loading)
+  // 3. Chunk streaming manager (buildings + custom models + props with LOD & background loading)
   const chunkManager = createChunkManager(
     worldData,
     scene,
@@ -243,10 +245,13 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
 
   function applyEffectiveQuality() {
     if (qualityMode === 'auto') {
-      chunkManager.setQuality(AUTO_STEPS[autoStepIndex]);
+      const step = AUTO_STEPS[autoStepIndex];
+      chunkManager.setQuality(step);
+      campusTrees.setDensity(step.treeDensity);
     } else {
       const preset = QUALITY_PRESETS[qualityMode] || QUALITY_PRESETS.high;
       chunkManager.setQuality(preset);
+      campusTrees.setDensity(preset.treeDensity);
     }
   }
 
@@ -335,9 +340,13 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
 
   const sp = worldData.spawn?.position || [0, 0];
   chunkManager.update(sp[0], sp[1], true);
+  campusTrees.update(sp[0], sp[1], null, true);
 
   function update(playerX, playerZ, forceImmediate = false) {
     chunkManager.update(playerX, playerZ, forceImmediate);
+    if (forceImmediate) {
+      campusTrees.update(playerX, playerZ, null, true);
+    }
   }
 
   function updateVisuals(elapsed, camera) {
@@ -345,6 +354,7 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     sceneDressing.update(elapsed, camera);
     heroFoliage.update(elapsed, camera);
     heroAtmosphere.update(elapsed);
+    campusTrees.update(sp[0], sp[1], camera);
   }
 
   function setVisibilityMarkersVisible(visible) {
@@ -370,6 +380,7 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
 
   function dispose() {
     chunkManager.dispose();
+    campusTrees.dispose();
     heroAtmosphere.dispose();
     heroFoliage.dispose();
     sceneDressing.dispose();
@@ -405,7 +416,8 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
     getStats() {
       return {
         buildingCount: worldData.buildings.length,
-        treeCount: worldData.trees?.length ?? 0,
+        treeCount: campusTrees.getStats().totalTrees,
+        treeStats: campusTrees.getStats(),
         propCount: worldData.props?.length ?? 0,
         ...chunkManager.getStats(),
         ...assetLoader.getStats(),

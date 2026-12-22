@@ -1,411 +1,941 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PALETTE } from './config.js';
-import { normalizeForMerge } from './geometryUtils.js';
+import { BarkType, Billboard, LeafType, Tree, TreePreset } from '@dgreenheck/ez-tree';
+import {
+  distSqToSegment,
+  getHospitalDoorCenter,
+  isPointInOrNearPolygon,
+} from './geometryUtils.js';
+import { getGroundHeightAt } from './ground.js';
+import { seededRand } from '../visuals/proceduralTextures.js';
 
-/**
- * Bakes subtle vertical ambient occlusion into merged tree vertex colors (0 runtime cost).
- */
-function bakeTreeVertexAO(geometry, minY = 0, maxY = 11.5, baseShade = 0.58) {
-  const pos = geometry.attributes.position;
-  const col = geometry.attributes.color;
-  const norm = geometry.attributes.normal;
-  if (!pos || !col) return geometry;
+export const TREE_LOD_NEAR_DIST = 30;
+export const TREE_LOD_MID_DIST = 70;
+const TREE_LOD_HYSTERESIS = 3.5;
 
-  const span = Math.max(0.1, maxY - minY);
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i);
-    const hT = THREE.MathUtils.clamp((y - minY) / span, 0, 1);
-    const ny = norm ? norm.getY(i) : 0;
-    const underside = ny < -0.15 ? 0.84 : 1.0;
-    const shade = THREE.MathUtils.lerp(baseShade, 1.06, Math.pow(hT, 0.72)) * underside;
-    col.setXYZ(
-      i,
-      Math.min(1, col.getX(i) * shade),
-      Math.min(1, col.getY(i) * shade),
-      Math.min(1, col.getZ(i) * shade),
-    );
-  }
-  col.needsUpdate = true;
-  return geometry;
-}
+const SPECIES_KEYS = ['neem', 'peepal', 'gulmohar'];
 
-function buildTrunkSegment(rBottom, rTop, height, radialSegments = 6) {
-  const geo = new THREE.CylinderGeometry(rTop, rBottom, height, radialSegments);
-  geo.translate(0, height * 0.5, 0);
-  return normalizeForMerge(geo, PALETTE.trunk);
+function clonePreset(name) {
+  return JSON.parse(JSON.stringify(TreePreset[name]));
 }
 
 /**
- * Build 4 species x 2 variants (8 total low-poly stylised tree geometries, 8-15 m real height).
- * Shared once across all chunks and disposed on world teardown.
+ * Build high (0-30 m, <= 8k tris) and mid (30-70 m, <= 1.5k tris) TreeOptions
+ * starting strictly from Oak / Ash presets (never Pine).
  */
-function createTreeVariantGeometries() {
-  const variants = new Map();
-  const baseFoliage = PALETTE.foliage;
+function buildSpeciesOptionPair(speciesKey) {
+  if (speciesKey === 'neem') {
+    const hi = clonePreset('Ash Medium');
+    hi.seed = 41207;
+    hi.bark.type = BarkType.Oak;
+    hi.branch.levels = 3;
+    hi.branch.length = { 0: 36, 1: 27, 2: 17, 3: 6.0 };
+    hi.branch.radius = { 0: 2.3, 1: 0.72, 2: 0.68, 3: 0.6 };
+    hi.branch.angle = { 1: 60, 2: 46, 3: 38 };
+    hi.branch.children = { 0: 6, 1: 3, 2: 2 };
+    hi.branch.start = { 1: 0.68, 2: 0.34, 3: 0.18 };
+    hi.branch.sections = { 0: 6, 1: 4, 2: 3, 3: 2 };
+    hi.branch.segments = { 0: 8, 1: 5, 2: 4, 3: 3 };
+    hi.branch.gnarliness = { 0: 0.03, 1: 0.08, 2: 0.08, 3: 0.06 };
+    hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: -0.008 };
+    hi.branch.taper = { 0: 0.58, 1: 0.58, 2: 0.68, 3: 0.75 };
+    hi.leaves = {
+      type: LeafType.Ash,
+      billboard: Billboard.Double,
+      angle: 45,
+      count: 12,
+      start: 0.22,
+      size: 5.0,
+      sizeVariance: 0.4,
+      tint: 0xffffff,
+      alphaTest: 0.5,
+    };
 
-  // 1. BROAD CANOPY
-  {
-    const parts = [];
-    parts.push(buildTrunkSegment(0.56, 0.34, 4.6, 7));
+    const mid = JSON.parse(JSON.stringify(hi));
+    mid.branch.sections = { 0: 4, 1: 2, 2: 1, 3: 1 };
+    mid.branch.segments = { 0: 5, 1: 3, 2: 3, 3: 3 };
+    mid.branch.children = { 0: 5, 1: 2, 2: 1 };
+    mid.leaves.count = 5;
+    mid.leaves.size = 8.2;
 
-    const limb1 = new THREE.CylinderGeometry(0.16, 0.24, 3.0, 5);
-    limb1.rotateZ(0.48);
-    limb1.translate(-0.9, 4.8, 0.2);
-    parts.push(normalizeForMerge(limb1, PALETTE.trunk));
-
-    const limb2 = new THREE.CylinderGeometry(0.15, 0.23, 2.8, 5);
-    limb2.rotateZ(-0.44);
-    limb2.rotateY(0.6);
-    limb2.translate(0.95, 4.7, -0.25);
-    parts.push(normalizeForMerge(limb2, PALETTE.trunk));
-
-    const cMain = new THREE.DodecahedronGeometry(3.4, 0);
-    cMain.scale(1.25, 0.72, 1.2);
-    cMain.translate(0, 7.6, 0);
-    parts.push(normalizeForMerge(cMain, baseFoliage));
-
-    const cLeft = new THREE.DodecahedronGeometry(2.5, 0);
-    cLeft.scale(1.15, 0.68, 1.1);
-    cLeft.translate(-2.2, 6.6, 0.7);
-    parts.push(normalizeForMerge(cLeft, baseFoliage));
-
-    const cRight = new THREE.DodecahedronGeometry(2.4, 0);
-    cRight.scale(1.15, 0.7, 1.1);
-    cRight.translate(2.1, 6.4, -0.8);
-    parts.push(normalizeForMerge(cRight, baseFoliage));
-
-    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 10.2, 0.56);
-    for (let i = 0; i < parts.length; i++) parts[i].dispose();
-    merged.computeBoundingBox();
-    merged.computeBoundingSphere();
-    variants.set('broad_0', merged);
-  }
-  {
-    const parts = [];
-    parts.push(buildTrunkSegment(0.52, 0.32, 5.0, 7));
-
-    const tier1 = new THREE.CylinderGeometry(3.6, 4.3, 2.4, 8);
-    tier1.translate(0, 6.7, 0);
-    parts.push(normalizeForMerge(tier1, baseFoliage));
-
-    const tier2 = new THREE.CylinderGeometry(2.1, 3.5, 2.1, 8);
-    tier2.translate(0, 8.7, 0);
-    parts.push(normalizeForMerge(tier2, baseFoliage));
-
-    const topCap = new THREE.DodecahedronGeometry(1.9, 0);
-    topCap.scale(1.2, 0.58, 1.2);
-    topCap.translate(0, 9.8, 0);
-    parts.push(normalizeForMerge(topCap, baseFoliage));
-
-    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 11.0, 0.56);
-    for (let i = 0; i < parts.length; i++) parts[i].dispose();
-    merged.computeBoundingBox();
-    merged.computeBoundingSphere();
-    variants.set('broad_1', merged);
+    return {
+      hi,
+      mid,
+      targetHeight: 9.0, // 8-10 m
+      scaleClamp: [0.9, 1.1],
+      foliageMode: 1,
+      leafColor: 0xc2d0ba,
+      barkColor: 0x917f6d,
+    };
   }
 
-  // 2. TALL SLIM
-  {
-    const parts = [];
-    parts.push(buildTrunkSegment(0.42, 0.22, 4.2, 6));
+  if (speciesKey === 'peepal') {
+    const hi = clonePreset('Oak Large');
+    hi.seed = 23399;
+    hi.bark.type = BarkType.Oak;
+    hi.branch.levels = 3;
+    hi.branch.length = { 0: 36, 1: 33, 2: 20, 3: 7.0 };
+    hi.branch.radius = { 0: 3.9, 1: 0.84, 2: 0.72, 3: 0.66 };
+    hi.branch.angle = { 1: 64, 2: 44, 3: 34 };
+    hi.branch.children = { 0: 6, 1: 3, 2: 2 };
+    hi.branch.start = { 1: 0.66, 2: 0.3, 3: 0.16 };
+    hi.branch.sections = { 0: 7, 1: 4, 2: 3, 3: 2 };
+    hi.branch.segments = { 0: 9, 1: 5, 2: 4, 3: 3 };
+    hi.branch.gnarliness = { 0: 0.03, 1: 0.08, 2: 0.08, 3: 0.05 };
+    hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: -0.011 };
+    hi.branch.taper = { 0: 0.62, 1: 0.54, 2: 0.66, 3: 0.75 };
+    hi.leaves = {
+      type: LeafType.Aspen,
+      billboard: Billboard.Double,
+      angle: 42,
+      count: 12,
+      start: 0.2,
+      size: 5.6,
+      sizeVariance: 0.4,
+      tint: 0xffffff,
+      alphaTest: 0.5,
+    };
 
-    const c1 = new THREE.ConeGeometry(2.1, 4.8, 7);
-    c1.translate(0, 5.6, 0);
-    parts.push(normalizeForMerge(c1, baseFoliage));
+    const mid = JSON.parse(JSON.stringify(hi));
+    mid.branch.sections = { 0: 4, 1: 2, 2: 1, 3: 1 };
+    mid.branch.segments = { 0: 5, 1: 3, 2: 3, 3: 3 };
+    mid.branch.children = { 0: 5, 1: 2, 2: 1 };
+    mid.leaves.count = 5;
+    mid.leaves.size = 9.0;
 
-    const c2 = new THREE.ConeGeometry(1.75, 4.4, 7);
-    c2.translate(0, 8.2, 0);
-    parts.push(normalizeForMerge(c2, baseFoliage));
-
-    const c3 = new THREE.ConeGeometry(1.25, 3.8, 7);
-    c3.translate(0, 10.9, 0);
-    parts.push(normalizeForMerge(c3, baseFoliage));
-
-    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 12.8, 0.55);
-    for (let i = 0; i < parts.length; i++) parts[i].dispose();
-    merged.computeBoundingBox();
-    merged.computeBoundingSphere();
-    variants.set('tall_0', merged);
-  }
-  {
-    const parts = [];
-    parts.push(buildTrunkSegment(0.38, 0.2, 4.0, 6));
-
-    const spindle = new THREE.IcosahedronGeometry(1.85, 0);
-    spindle.scale(0.95, 2.75, 0.95);
-    spindle.translate(0, 8.6, 0);
-    parts.push(normalizeForMerge(spindle, baseFoliage));
-
-    const tip = new THREE.ConeGeometry(1.0, 2.8, 6);
-    tip.translate(0, 12.6, 0);
-    parts.push(normalizeForMerge(tip, baseFoliage));
-
-    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 14.0, 0.55);
-    for (let i = 0; i < parts.length; i++) parts[i].dispose();
-    merged.computeBoundingBox();
-    merged.computeBoundingSphere();
-    variants.set('tall_1', merged);
-  }
-
-  // 3. ROUND CANOPY
-  {
-    const parts = [];
-    parts.push(buildTrunkSegment(0.45, 0.28, 4.1, 7));
-
-    const mainCrown = new THREE.DodecahedronGeometry(3.0, 0);
-    mainCrown.scale(1.02, 0.95, 1.02);
-    mainCrown.translate(0, 7.1, 0);
-    parts.push(normalizeForMerge(mainCrown, baseFoliage));
-
-    const sideLobe = new THREE.DodecahedronGeometry(1.85, 0);
-    sideLobe.translate(1.5, 6.1, 0.8);
-    parts.push(normalizeForMerge(sideLobe, baseFoliage));
-
-    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 10.2, 0.56);
-    for (let i = 0; i < parts.length; i++) parts[i].dispose();
-    merged.computeBoundingBox();
-    merged.computeBoundingSphere();
-    variants.set('round_0', merged);
-  }
-  {
-    const parts = [];
-    parts.push(buildTrunkSegment(0.44, 0.27, 4.3, 7));
-
-    const lobeA = new THREE.IcosahedronGeometry(2.6, 0);
-    lobeA.scale(1.05, 0.92, 1.05);
-    lobeA.translate(-0.75, 6.9, 0.2);
-    parts.push(normalizeForMerge(lobeA, baseFoliage));
-
-    const lobeB = new THREE.DodecahedronGeometry(2.25, 0);
-    lobeB.translate(1.05, 7.4, -0.45);
-    parts.push(normalizeForMerge(lobeB, baseFoliage));
-
-    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 10.0, 0.56);
-    for (let i = 0; i < parts.length; i++) parts[i].dispose();
-    merged.computeBoundingBox();
-    merged.computeBoundingSphere();
-    variants.set('round_1', merged);
+    return {
+      hi,
+      mid,
+      targetHeight: 11.0, // 10-12 m
+      scaleClamp: [0.91, 1.09],
+      foliageMode: 2,
+      leafColor: 0xd0d9c8,
+      barkColor: 0x998977,
+    };
   }
 
-  // 4. PALM
-  {
-    const parts = [];
-    const segs = [
-      { rB: 0.36, rT: 0.31, h: 3.4, x: 0, y: 0, tilt: 0.04 },
-      { rB: 0.31, rT: 0.26, h: 3.4, x: 0.14, y: 3.3, tilt: 0.08 },
-      { rB: 0.26, rT: 0.21, h: 3.4, x: 0.4, y: 6.55, tilt: 0.1 },
-    ];
-    for (let s = 0; s < segs.length; s++) {
-      const seg = segs[s];
-      const g = new THREE.CylinderGeometry(seg.rT, seg.rB, seg.h, 6);
-      g.translate(0, seg.h * 0.5, 0);
-      g.rotateZ(-seg.tilt);
-      g.translate(seg.x, seg.y, 0);
-      parts.push(normalizeForMerge(g, PALETTE.trunk));
-    }
+  // gulmohar (Oak Medium preset, wide flat umbrella crown, fine ash leaves, green only - no flowers)
+  const hi = clonePreset('Oak Medium');
+  hi.seed = 35729;
+  hi.bark.type = BarkType.Willow;
+  hi.branch.levels = 3;
+  hi.branch.length = { 0: 36, 1: 31, 2: 18, 3: 5.5 };
+  hi.branch.radius = { 0: 2.1, 1: 0.74, 2: 0.68, 3: 0.6 };
+  hi.branch.angle = { 1: 68, 2: 36, 3: 30 };
+  hi.branch.children = { 0: 6, 1: 3, 2: 2 };
+  hi.branch.start = { 1: 0.74, 2: 0.42, 3: 0.25 };
+  hi.branch.sections = { 0: 6, 1: 4, 2: 3, 3: 2 };
+  hi.branch.segments = { 0: 8, 1: 5, 2: 4, 3: 3 };
+  hi.branch.gnarliness = { 0: 0.02, 1: 0.05, 2: 0.06, 3: 0.04 };
+  hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: -0.01 };
+  hi.branch.taper = { 0: 0.58, 1: 0.56, 2: 0.68, 3: 0.75 };
+  hi.leaves = {
+    type: LeafType.Ash,
+    billboard: Billboard.Double,
+    angle: 55,
+    count: 12,
+    start: 0.28,
+    size: 4.8,
+    sizeVariance: 0.36,
+    tint: 0xffffff,
+    alphaTest: 0.5,
+  };
 
-    const crownX = 0.72;
-    const crownY = 9.85;
-    for (let f = 0; f < 6; f++) {
-      const ang = (f / 6) * Math.PI * 2;
-      const frond = new THREE.BoxGeometry(0.92, 0.12, 3.6);
-      frond.translate(0, 0, 1.7);
-      frond.rotateX(0.32);
-      frond.rotateY(ang);
-      frond.translate(crownX, crownY, 0);
-      parts.push(normalizeForMerge(frond, baseFoliage));
-    }
-    const tuft = new THREE.DodecahedronGeometry(0.75, 0);
-    tuft.translate(crownX, crownY + 0.3, 0);
-    parts.push(normalizeForMerge(tuft, baseFoliage));
-
-    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 10.8, 0.6);
-    for (let i = 0; i < parts.length; i++) parts[i].dispose();
-    merged.computeBoundingBox();
-    merged.computeBoundingSphere();
-    variants.set('palm_0', merged);
-  }
-  {
-    const parts = [];
-    const seg1 = new THREE.CylinderGeometry(0.3, 0.38, 5.6, 6);
-    seg1.translate(0, 2.8, 0);
-    parts.push(normalizeForMerge(seg1, PALETTE.trunk));
-
-    const seg2 = new THREE.CylinderGeometry(0.21, 0.3, 5.6, 6);
-    seg2.translate(0, 2.8, 0);
-    seg2.rotateZ(-0.07);
-    seg2.translate(0, 5.5, 0);
-    parts.push(normalizeForMerge(seg2, PALETTE.trunk));
-
-    const crownX = 0.38;
-    const crownY = 11.0;
-    for (let f = 0; f < 7; f++) {
-      const ang = (f / 7) * Math.PI * 2;
-      const droop = f % 2 === 0 ? 0.22 : 0.48;
-      const frond = new THREE.BoxGeometry(0.85, 0.12, 3.9);
-      frond.translate(0, 0, 1.85);
-      frond.rotateX(droop);
-      frond.rotateY(ang);
-      frond.translate(crownX, crownY, 0);
-      parts.push(normalizeForMerge(frond, baseFoliage));
-    }
-    const spire = new THREE.ConeGeometry(0.45, 1.6, 5);
-    spire.translate(crownX, crownY + 0.75, 0);
-    parts.push(normalizeForMerge(spire, baseFoliage));
-
-    const merged = bakeTreeVertexAO(mergeGeometries(parts, false), 0, 12.6, 0.6);
-    for (let i = 0; i < parts.length; i++) parts[i].dispose();
-    merged.computeBoundingBox();
-    merged.computeBoundingSphere();
-    variants.set('palm_1', merged);
-  }
-
-  return variants;
-}
-
-export function createTreeSharedResources() {
-  const variantGeos = createTreeVariantGeometries();
-  const treeMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    vertexColors: true,
-    roughness: 0.92,
-    metalness: 0.02,
-    flatShading: true,
-  });
-
-  function dispose() {
-    variantGeos.forEach((geo) => geo.dispose());
-    treeMat.dispose();
-  }
+  const mid = JSON.parse(JSON.stringify(hi));
+  mid.branch.sections = { 0: 4, 1: 2, 2: 1, 3: 1 };
+  mid.branch.segments = { 0: 5, 1: 3, 2: 3, 3: 3 };
+  mid.branch.children = { 0: 5, 1: 2, 2: 1 };
+  mid.leaves.count = 5;
+  mid.leaves.size = 7.8;
 
   return {
-    variantGeos,
-    treeMat,
-    trackedMaterials: [treeMat],
-    dispose,
+    hi,
+    mid,
+    targetHeight: 8.0, // 7-9 m
+    scaleClamp: [0.89, 1.12],
+    foliageMode: 1,
+    leafColor: 0xbfd0b4,
+    barkColor: 0x8f8374,
+  };
+}
+
+function generateScaledEzTree(opts, targetHeight) {
+  const tree = new Tree();
+  tree.loadFromJson(opts);
+
+  const barkGeo = tree.branchesMesh.geometry;
+  const leafGeo = tree.leavesMesh.geometry;
+  const srcBarkMat = tree.branchesMesh.material;
+  const srcLeafMat = tree.leavesMesh.material;
+
+  const barkMaps = {
+    map: srcBarkMat.map || null,
+    normalMap: srcBarkMat.normalMap || null,
+    roughnessMap: srcBarkMat.roughnessMap || null,
+    aoMap: srcBarkMat.aoMap || null,
+  };
+  const leafMap = srcLeafMat.map || null;
+
+  srcBarkMat.dispose();
+  srcLeafMat.dispose();
+
+  barkGeo.computeBoundingBox();
+  leafGeo.computeBoundingBox();
+  const rawBox = barkGeo.boundingBox.clone().union(leafGeo.boundingBox);
+  const rawH = Math.max(0.01, rawBox.max.y - rawBox.min.y);
+  const scale = targetHeight / rawH;
+
+  barkGeo.scale(scale, scale, scale);
+  leafGeo.scale(scale, scale, scale);
+
+  barkGeo.computeBoundingBox();
+  leafGeo.computeBoundingBox();
+  const minY = barkGeo.boundingBox.min.y;
+  if (Math.abs(minY) > 0.001) {
+    barkGeo.translate(0, -minY, 0);
+    leafGeo.translate(0, -minY, 0);
+    barkGeo.computeBoundingBox();
+    leafGeo.computeBoundingBox();
+  }
+
+  barkGeo.computeBoundingSphere();
+  leafGeo.computeBoundingSphere();
+
+  const bounds = barkGeo.boundingBox.clone().union(leafGeo.boundingBox);
+  return {
+    barkGeo,
+    leafGeo,
+    barkMaps,
+    leafMap,
+    bounds,
+    barkTris: barkGeo.index ? barkGeo.index.count / 3 : barkGeo.attributes.position.count / 3,
+    leafTris: leafGeo.index ? leafGeo.index.count / 3 : leafGeo.attributes.position.count / 3,
   };
 }
 
 /**
- * Build instanced (and optional GLB-backed) trees for a single chunk.
+ * Orthographic 256px silhouette billboard baked directly from the generated tree geometry
+ * so > 70 m trees match the exact height, crown spread, bare trunk & species foliage.
+ */
+function bakeTreeBillboardTexture(barkGeo, leafGeo, bounds, speciesKey) {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  const spanX = Math.max(0.5, bounds.max.x - bounds.min.x);
+  const spanY = Math.max(0.5, bounds.max.y - bounds.min.y);
+  const padX = 6;
+  const padY = 4;
+  const drawW = size - padX * 2;
+  const drawH = size - padY * 2;
+
+  const toCanvasX = (x) => padX + ((x - bounds.min.x) / spanX) * drawW;
+  const toCanvasY = (y) => size - padY - ((y - bounds.min.y) / spanY) * drawH;
+
+  // 1. Project bark geometry triangles (back-to-front by Z)
+  const bPos = barkGeo.attributes.position;
+  const bNorm = barkGeo.attributes.normal;
+  const bIdx = barkGeo.index;
+  const barkTris = [];
+  if (bPos && bIdx) {
+    for (let i = 0; i < bIdx.count; i += 3) {
+      const i0 = bIdx.getX(i);
+      const i1 = bIdx.getX(i + 1);
+      const i2 = bIdx.getX(i + 2);
+      const avgZ = (bPos.getZ(i0) + bPos.getZ(i1) + bPos.getZ(i2)) / 3;
+      barkTris.push({ i0, i1, i2, avgZ });
+    }
+    barkTris.sort((a, b) => a.avgZ - b.avgZ);
+
+    for (let k = 0; k < barkTris.length; k++) {
+      const { i0, i1, i2 } = barkTris[k];
+      const nz = bNorm ? (bNorm.getZ(i0) + bNorm.getZ(i1) + bNorm.getZ(i2)) / 3 : 0.4;
+      const ny = bNorm ? (bNorm.getY(i0) + bNorm.getY(i1) + bNorm.getY(i2)) / 3 : 0.2;
+      const shade = THREE.MathUtils.clamp(0.58 + nz * 0.26 + ny * 0.16, 0.36, 1.0);
+      const r = Math.round(78 * shade);
+      const g = Math.round(64 * shade);
+      const b = Math.round(52 * shade);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.strokeStyle = `rgb(${r},${g},${b})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(toCanvasX(bPos.getX(i0)), toCanvasY(bPos.getY(i0)));
+      ctx.lineTo(toCanvasX(bPos.getX(i1)), toCanvasY(bPos.getY(i1)));
+      ctx.lineTo(toCanvasX(bPos.getX(i2)), toCanvasY(bPos.getY(i2)));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // 2. Project leaf quads (sorted back-to-front) as crisp species-matched foliage tufts
+  const lPos = leafGeo.attributes.position;
+  const lIdx = leafGeo.index;
+  const rng = seededRand(speciesKey === 'peepal' ? 9201 : speciesKey === 'gulmohar' ? 9301 : 9101);
+  if (lPos && lIdx) {
+    const quads = [];
+    for (let i = 0; i < lIdx.count; i += 6) {
+      const a = lIdx.getX(i);
+      const b = lIdx.getX(i + 1);
+      const c = lIdx.getX(i + 2);
+      const d = lIdx.getX(i + 5);
+      const cx = (lPos.getX(a) + lPos.getX(b) + lPos.getX(c) + lPos.getX(d)) * 0.25;
+      const cy = (lPos.getY(a) + lPos.getY(b) + lPos.getY(c) + lPos.getY(d)) * 0.25;
+      const cz = (lPos.getZ(a) + lPos.getZ(b) + lPos.getZ(c) + lPos.getZ(d)) * 0.25;
+      const radPx = Math.max(
+        4,
+        Math.hypot(
+          toCanvasX(lPos.getX(c)) - toCanvasX(lPos.getX(a)),
+          toCanvasY(lPos.getY(c)) - toCanvasY(lPos.getY(a)),
+        ) * 0.42,
+      );
+      quads.push({ cx: toCanvasX(cx), cy: toCanvasY(cy), cz, radPx });
+    }
+    quads.sort((p, q) => p.cz - q.cz);
+
+    const tones =
+      speciesKey === 'peepal'
+        ? ['#20341c', '#294222', '#1a2b17', '#314c27']
+        : speciesKey === 'gulmohar'
+          ? ['#23371e', '#2c4324', '#1d2d18', '#334c29']
+          : ['#21351d', '#2a4123', '#1b2c17', '#314927'];
+
+    const leafCountPerQuad = speciesKey === 'peepal' ? 4 : 5;
+    for (let q = 0; q < quads.length; q++) {
+      const item = quads[q];
+      for (let k = 0; k < leafCountPerQuad; k++) {
+        const ang = rng() * Math.PI * 2;
+        const dist = rng() * item.radPx * 0.55;
+        const lx = item.cx + Math.cos(ang) * dist;
+        const ly = item.cy + Math.sin(ang) * dist;
+        ctx.fillStyle = tones[Math.floor(rng() * tones.length)];
+        ctx.beginPath();
+        if (speciesKey === 'peepal') {
+          const r = 2.6 + rng() * 2.4;
+          ctx.ellipse(lx, ly, r * 0.95, r * 1.15, ang, 0, Math.PI * 2);
+        } else {
+          const len = 3.2 + rng() * 2.6;
+          const wid = 1.4 + rng() * 1.2;
+          ctx.ellipse(lx, ly, len, wid, ang, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 2;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function mapWorldVariantToSpecies(rawVariant) {
+  switch (rawVariant) {
+    case 'broad_0':
+    case 'broad_1':
+      return 'peepal';
+    case 'round_1':
+    case 'palm_0':
+    case 'palm_1':
+      return 'gulmohar';
+    case 'tall_0':
+    case 'tall_1':
+    case 'round_0':
+    default:
+      return 'neem';
+  }
+}
+
+/**
+ * Compute the 9 deterministic Hero Zone tree placements around the Hospital main door,
+ * preserving exact world coordinates.
+ */
+function buildHeroTreePlacements(worldData) {
+  const heroZone = getHospitalDoorCenter(worldData);
+  const heroRadiusSq = heroZone.radius * heroZone.radius;
+  const buildings = Array.isArray(worldData.buildings) ? worldData.buildings : [];
+  const footpaths = Array.isArray(worldData.footpaths) ? worldData.footpaths : [];
+  const roads = Array.isArray(worldData.roads) ? worldData.roads : [];
+  const parkingZones = Array.isArray(worldData.parkingZones) ? worldData.parkingZones : [];
+  const props = Array.isArray(worldData.props) ? worldData.props : [];
+
+  function isClearGround(x, z, minWall, minPath, minProp) {
+    const dx = x - heroZone.x;
+    const dz = z - heroZone.z;
+    if (dx * dx + dz * dz > heroRadiusSq) return false;
+
+    for (let i = 0; i < buildings.length; i++) {
+      const b = buildings[i];
+      if (b.footprint && isPointInOrNearPolygon(x, z, b.footprint, minWall)) return false;
+      if (Array.isArray(b.wings)) {
+        for (let w = 0; w < b.wings.length; w++) {
+          if (b.wings[w].footprint && isPointInOrNearPolygon(x, z, b.wings[w].footprint, minWall)) {
+            return false;
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < footpaths.length; i++) {
+      const f = footpaths[i];
+      const pts = f.points;
+      if (!pts || pts.length < 2) continue;
+      const limit = (f.width || 2.2) * 0.5 + minPath;
+      const lSq = limit * limit;
+      for (let s = 0; s < pts.length - 1; s++) {
+        if (distSqToSegment(x, z, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1]) < lSq) {
+          return false;
+        }
+      }
+    }
+
+    for (let i = 0; i < roads.length; i++) {
+      const r = roads[i];
+      const pts = r.points;
+      if (!pts || pts.length < 2) continue;
+      const limit = (r.width || 5.5) * 0.5 + minPath + 0.35;
+      const lSq = limit * limit;
+      for (let s = 0; s < pts.length - 1; s++) {
+        if (distSqToSegment(x, z, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1]) < lSq) {
+          return false;
+        }
+      }
+    }
+
+    for (let i = 0; i < parkingZones.length; i++) {
+      const pk = parkingZones[i];
+      const px = x - pk.center[0];
+      const pz = z - pk.center[1];
+      const c = Math.cos(-(pk.yaw || 0));
+      const s = Math.sin(-(pk.yaw || 0));
+      const lx = px * c - pz * s;
+      const lz = px * s + pz * c;
+      if (
+        Math.abs(lx) < (pk.width || 10) * 0.5 + minPath &&
+        Math.abs(lz) < (pk.depth || 6) * 0.5 + minPath
+      ) {
+        return false;
+      }
+    }
+
+    const pSq = minProp * minProp;
+    for (let i = 0; i < props.length; i++) {
+      const p = props[i];
+      if (!Array.isArray(p.position)) continue;
+      const pdx = x - p.position[0];
+      const pdz = z - p.position[2];
+      if (pdx * pdx + pdz * pdz < pSq) return false;
+    }
+
+    return true;
+  }
+
+  const treeSpots = [];
+  const treeRng = seededRand(1304);
+  for (let a = 0; a < 36; a++) {
+    for (let r = 11; r <= 37; r += 4) {
+      const ang = (a / 36) * Math.PI * 2;
+      const tx = heroZone.x + Math.cos(ang) * r + (treeRng() - 0.5) * 1.4;
+      const tz = heroZone.z + Math.sin(ang) * r + (treeRng() - 0.5) * 1.4;
+      if (!isClearGround(tx, tz, 4.5, 3.0, 3.0)) continue;
+      if (treeSpots.some((s) => Math.hypot(s.x - tx, s.z - tz) < 10.5)) continue;
+      treeSpots.push({
+        species: SPECIES_KEYS[treeSpots.length % SPECIES_KEYS.length],
+        x: tx,
+        y: getGroundHeightAt(tx, tz, worldData),
+        z: tz,
+        yaw: treeRng() * Math.PI * 2,
+        scale: 0.92 + treeRng() * 0.16,
+        priority: 0,
+        tint: [0.92, 0.96, 0.9],
+      });
+      if (treeSpots.length >= 9) break;
+    }
+    if (treeSpots.length >= 9) break;
+  }
+  return treeSpots;
+}
+
+/**
+ * Unified campus-wide Indian broadleaf tree system (Neem, Peepal, Gulmohar).
+ * Generates each variant once with @dgreenheck/ez-tree and renders via global InstancedMesh LODs:
+ * - 0-30 m: detailed ez-tree (<= 8,000 tris)
+ * - 30-70 m: coarse ez-tree (<= 1,500 tris)
+ * - > 70 m: orthographic billboard of the same tree (2 tris)
+ * Worst-case total tree draw calls across entire scene: <= 18 (max 15 main + max 3 shadow <= 20).
+ */
+export function createCampusTrees(worldData, scene, materialSystem) {
+  const group = new THREE.Group();
+  group.name = 'ward13_campus_trees';
+  scene.add(group);
+
+  const disposables = [];
+  const trackedMaterials = [];
+
+  // 1. Collect all tree placements (campus worldData.trees + exact Hero Zone spots)
+  const heroZone = getHospitalDoorCenter(worldData);
+  const heroRadiusSq = heroZone.radius * heroZone.radius;
+  const placementsBySpecies = {
+    neem: [],
+    peepal: [],
+    gulmohar: [],
+  };
+
+  const heroSpots = buildHeroTreePlacements(worldData);
+  for (let i = 0; i < heroSpots.length; i++) {
+    placementsBySpecies[heroSpots[i].species].push({
+      ...heroSpots[i],
+      lodTier: 2,
+    });
+  }
+
+  const worldTrees = Array.isArray(worldData.trees) ? worldData.trees : [];
+  for (let i = 0; i < worldTrees.length; i++) {
+    const t = worldTrees[i];
+    if (t.model) continue; // Handled by GLB chunk loader if ever added
+    const px = t.position?.[0] ?? 0;
+    const py = t.position?.[1] ?? 0;
+    const pz = t.position?.[2] ?? 0;
+    const dx = px - heroZone.x;
+    const dz = pz - heroZone.z;
+    if (dx * dx + dz * dz <= heroRadiusSq) continue;
+
+    const species = mapWorldVariantToSpecies(t.variant);
+    const rawScale = Array.isArray(t.scale) ? t.scale[0] ?? 1 : 1;
+    const clampRange =
+      species === 'peepal' ? [0.91, 1.09] : species === 'gulmohar' ? [0.89, 1.12] : [0.9, 1.1];
+    const scale = THREE.MathUtils.clamp(rawScale, clampRange[0], clampRange[1]);
+
+    placementsBySpecies[species].push({
+      species,
+      x: px,
+      y: py,
+      z: pz,
+      yaw: Array.isArray(t.rotation) ? t.rotation[1] ?? 0 : 0,
+      scale,
+      priority: typeof t.priority === 'number' ? t.priority : 0.5,
+      tint: Array.isArray(t.tint) ? t.tint : [0.9, 0.95, 0.88],
+      lodTier: 2,
+    });
+  }
+
+  // 2. Generate 3 species variants once and build global InstancedMesh pools
+  const variants = [];
+  const variantStats = {};
+
+  for (let v = 0; v < SPECIES_KEYS.length; v++) {
+    const speciesKey = SPECIES_KEYS[v];
+    const specCfg = buildSpeciesOptionPair(speciesKey);
+    const hi = generateScaledEzTree(specCfg.hi, specCfg.targetHeight);
+    const mid = generateScaledEzTree(specCfg.mid, specCfg.targetHeight);
+
+    const bbWidth = Math.max(
+      hi.bounds.max.x - hi.bounds.min.x,
+      hi.bounds.max.z - hi.bounds.min.z,
+    ) * 0.96;
+    const bbHeight = hi.bounds.max.y - hi.bounds.min.y;
+    const bbGeo = new THREE.PlaneGeometry(bbWidth, bbHeight);
+    bbGeo.translate(0, bbHeight * 0.5, 0);
+    const bbTex = bakeTreeBillboardTexture(hi.barkGeo, hi.leafGeo, hi.bounds, speciesKey);
+
+    const barkMat = new THREE.MeshStandardMaterial({
+      name: `tree_bark_${speciesKey}`,
+      color: specCfg.barkColor,
+      map: hi.barkMaps.map,
+      normalMap: hi.barkMaps.normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: hi.barkMaps.roughnessMap,
+      aoMap: hi.barkMaps.aoMap,
+      aoMapIntensity: 0.55,
+      roughness: 0.94,
+      metalness: 0.01,
+    });
+
+    const leafMat = new THREE.MeshStandardMaterial({
+      name: `tree_leaves_${speciesKey}`,
+      color: specCfg.leafColor,
+      map: hi.leafMap,
+      alphaTest: 0.5,
+      transparent: false,
+      side: THREE.DoubleSide,
+      roughness: 0.88,
+      metalness: 0.01,
+    });
+
+    const bbMat = new THREE.MeshStandardMaterial({
+      name: `tree_billboard_${speciesKey}`,
+      color: 0xd0d8cc,
+      map: bbTex,
+      alphaTest: 0.5,
+      transparent: false,
+      side: THREE.DoubleSide,
+      roughness: 0.92,
+      metalness: 0.0,
+    });
+
+    if (materialSystem) {
+      materialSystem.patchMaterial(barkMat, {
+        surface: null,
+        detailStrength: 0.0,
+        windSway: true,
+        swayStartY: 1.8,
+        swayEndY: specCfg.targetHeight,
+        aoStrength: 0.25,
+        applyWallAo: true,
+      });
+      materialSystem.patchMaterial(leafMat, {
+        surface: null,
+        detailStrength: 0.0,
+        windSway: true,
+        swayStartY: 1.8,
+        swayEndY: specCfg.targetHeight,
+        aoStrength: 0.14,
+        applyWallAo: false,
+        foliageMode: specCfg.foliageMode,
+      });
+      materialSystem.patchMaterial(bbMat, {
+        surface: null,
+        detailStrength: 0.0,
+        windSway: false,
+        aoStrength: 0.14,
+        applyWallAo: false,
+      });
+    }
+
+    const list = placementsBySpecies[speciesKey];
+    const cap = Math.max(1, list.length);
+
+    const barkHiMesh = new THREE.InstancedMesh(hi.barkGeo, barkMat, cap);
+    barkHiMesh.name = `trees_${speciesKey}_hi_bark`;
+    barkHiMesh.castShadow = true;
+    barkHiMesh.receiveShadow = true;
+    barkHiMesh.frustumCulled = true;
+
+    const leafHiMesh = new THREE.InstancedMesh(hi.leafGeo, leafMat, cap);
+    leafHiMesh.name = `trees_${speciesKey}_hi_leaves`;
+    leafHiMesh.castShadow = false;
+    leafHiMesh.receiveShadow = true;
+    leafHiMesh.frustumCulled = true;
+
+    const barkMidMesh = new THREE.InstancedMesh(mid.barkGeo, barkMat, cap);
+    barkMidMesh.name = `trees_${speciesKey}_mid_bark`;
+    barkMidMesh.castShadow = false;
+    barkMidMesh.receiveShadow = true;
+    barkMidMesh.frustumCulled = true;
+
+    const leafMidMesh = new THREE.InstancedMesh(mid.leafGeo, leafMat, cap);
+    leafMidMesh.name = `trees_${speciesKey}_mid_leaves`;
+    leafMidMesh.castShadow = false;
+    leafMidMesh.receiveShadow = true;
+    leafMidMesh.frustumCulled = true;
+
+    const bbMesh = new THREE.InstancedMesh(bbGeo, bbMat, cap);
+    bbMesh.name = `trees_${speciesKey}_billboard`;
+    bbMesh.castShadow = false;
+    bbMesh.receiveShadow = true;
+    bbMesh.frustumCulled = true;
+
+    barkHiMesh.count = 0;
+    leafHiMesh.count = 0;
+    barkMidMesh.count = 0;
+    leafMidMesh.count = 0;
+    bbMesh.count = 0;
+
+    group.add(barkHiMesh, leafHiMesh, barkMidMesh, leafMidMesh, bbMesh);
+
+    disposables.push(
+      hi.barkGeo,
+      hi.leafGeo,
+      mid.barkGeo,
+      mid.leafGeo,
+      bbGeo,
+      bbTex,
+      barkMat,
+      leafMat,
+      bbMat,
+      barkHiMesh,
+      leafHiMesh,
+      barkMidMesh,
+      leafMidMesh,
+      bbMesh,
+    );
+    trackedMaterials.push(barkMat, leafMat, bbMat);
+
+    variantStats[speciesKey] = {
+      count: list.length,
+      hiTris: Math.round(hi.barkTris + hi.leafTris),
+      hiBarkTris: Math.round(hi.barkTris),
+      hiLeafTris: Math.round(hi.leafTris),
+      midTris: Math.round(mid.barkTris + mid.leafTris),
+      midBarkTris: Math.round(mid.barkTris),
+      midLeafTris: Math.round(mid.leafTris),
+      billboardTris: 2,
+    };
+
+    variants.push({
+      key: speciesKey,
+      list,
+      barkHiMesh,
+      leafHiMesh,
+      barkMidMesh,
+      leafMidMesh,
+      bbMesh,
+      bbList: [],
+    });
+  }
+
+  let treeDensity = 1.0;
+  let dirtyLayout = true;
+  let lastAssignX = Infinity;
+  let lastAssignZ = Infinity;
+
+  const _tmpMat = new THREE.Matrix4();
+  const _tmpPos = new THREE.Vector3();
+  const _tmpQuat = new THREE.Quaternion();
+  const _tmpScale = new THREE.Vector3();
+  const _euler = new THREE.Euler();
+  const _color = new THREE.Color();
+
+  function setInstanceTransformAndColor(meshA, meshB, idx, item, tintMul, faceYaw) {
+    _tmpPos.set(item.x, item.y, item.z);
+    _euler.set(0, faceYaw, 0);
+    _tmpQuat.setFromEuler(_euler);
+    _tmpScale.set(item.scale, item.scale, item.scale);
+    _tmpMat.compose(_tmpPos, _tmpQuat, _tmpScale);
+    meshA.setMatrixAt(idx, _tmpMat);
+    if (meshB) meshB.setMatrixAt(idx, _tmpMat);
+
+    const r = THREE.MathUtils.clamp((item.tint?.[0] ?? 0.92) * tintMul, 0.72, 1.02);
+    const g = THREE.MathUtils.clamp((item.tint?.[1] ?? 0.96) * tintMul, 0.74, 1.04);
+    const b = THREE.MathUtils.clamp((item.tint?.[2] ?? 0.88) * tintMul, 0.7, 1.0);
+    _color.setRGB(r, g, b);
+    meshA.setColorAt(idx, _color);
+    if (meshB) meshB.setColorAt(idx, _color);
+  }
+
+  function rebuildBuckets(refX, refZ) {
+    lastAssignX = refX;
+    lastAssignZ = refZ;
+    dirtyLayout = false;
+
+    for (let v = 0; v < variants.length; v++) {
+      const vr = variants[v];
+      let hiCount = 0;
+      let midCount = 0;
+      let bbCount = 0;
+      vr.bbList.length = 0;
+
+      for (let i = 0; i < vr.list.length; i++) {
+        const item = vr.list[i];
+        if (item.priority > treeDensity) continue;
+
+        const dist = Math.hypot(item.x - refX, item.z - refZ);
+        let tier = item.lodTier;
+        if (tier === 0) {
+          if (dist > TREE_LOD_MID_DIST + TREE_LOD_HYSTERESIS) tier = 2;
+          else if (dist > TREE_LOD_NEAR_DIST + TREE_LOD_HYSTERESIS) tier = 1;
+        } else if (tier === 1) {
+          if (dist <= TREE_LOD_NEAR_DIST) tier = 0;
+          else if (dist > TREE_LOD_MID_DIST + TREE_LOD_HYSTERESIS) tier = 2;
+        } else {
+          if (dist <= TREE_LOD_NEAR_DIST) tier = 0;
+          else if (dist <= TREE_LOD_MID_DIST) tier = 1;
+        }
+        item.lodTier = tier;
+
+        if (tier === 0) {
+          setInstanceTransformAndColor(vr.barkHiMesh, vr.leafHiMesh, hiCount, item, 0.98, item.yaw);
+          hiCount++;
+        } else if (tier === 1) {
+          setInstanceTransformAndColor(vr.barkMidMesh, vr.leafMidMesh, midCount, item, 0.98, item.yaw);
+          midCount++;
+        } else {
+          const faceYaw = Math.atan2(refX - item.x, refZ - item.z);
+          setInstanceTransformAndColor(vr.bbMesh, null, bbCount, item, 0.96, faceYaw);
+          vr.bbList.push(item);
+          bbCount++;
+        }
+      }
+
+      vr.barkHiMesh.count = hiCount;
+      vr.leafHiMesh.count = hiCount;
+      vr.barkHiMesh.visible = hiCount > 0;
+      vr.leafHiMesh.visible = hiCount > 0;
+      if (hiCount > 0) {
+        vr.barkHiMesh.instanceMatrix.needsUpdate = true;
+        vr.leafHiMesh.instanceMatrix.needsUpdate = true;
+        if (vr.barkHiMesh.instanceColor) vr.barkHiMesh.instanceColor.needsUpdate = true;
+        if (vr.leafHiMesh.instanceColor) vr.leafHiMesh.instanceColor.needsUpdate = true;
+        vr.barkHiMesh.computeBoundingSphere();
+        vr.leafHiMesh.computeBoundingSphere();
+      }
+
+      vr.barkMidMesh.count = midCount;
+      vr.leafMidMesh.count = midCount;
+      vr.barkMidMesh.visible = midCount > 0;
+      vr.leafMidMesh.visible = midCount > 0;
+      if (midCount > 0) {
+        vr.barkMidMesh.instanceMatrix.needsUpdate = true;
+        vr.leafMidMesh.instanceMatrix.needsUpdate = true;
+        if (vr.barkMidMesh.instanceColor) vr.barkMidMesh.instanceColor.needsUpdate = true;
+        if (vr.leafMidMesh.instanceColor) vr.leafMidMesh.instanceColor.needsUpdate = true;
+        vr.barkMidMesh.computeBoundingSphere();
+        vr.leafMidMesh.computeBoundingSphere();
+      }
+
+      vr.bbMesh.count = bbCount;
+      vr.bbMesh.visible = bbCount > 0;
+      if (bbCount > 0) {
+        vr.bbMesh.instanceMatrix.needsUpdate = true;
+        if (vr.bbMesh.instanceColor) vr.bbMesh.instanceColor.needsUpdate = true;
+        vr.bbMesh.computeBoundingSphere();
+      }
+    }
+  }
+
+  function updateBillboardOrientations(camX, camZ) {
+    for (let v = 0; v < variants.length; v++) {
+      const vr = variants[v];
+      if (!vr.bbMesh.visible || vr.bbList.length === 0) continue;
+      for (let i = 0; i < vr.bbList.length; i++) {
+        const item = vr.bbList[i];
+        const faceYaw = Math.atan2(camX - item.x, camZ - item.z);
+        _tmpPos.set(item.x, item.y, item.z);
+        _euler.set(0, faceYaw, 0);
+        _tmpQuat.setFromEuler(_euler);
+        _tmpScale.set(item.scale, item.scale, item.scale);
+        _tmpMat.compose(_tmpPos, _tmpQuat, _tmpScale);
+        vr.bbMesh.setMatrixAt(i, _tmpMat);
+      }
+      vr.bbMesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  function update(refX, refZ, camera = null, force = false) {
+    const cx = camera ? camera.position.x : refX;
+    const cz = camera ? camera.position.z : refZ;
+    const movedSq = (cx - lastAssignX) * (cx - lastAssignX) + (cz - lastAssignZ) * (cz - lastAssignZ);
+    if (force || dirtyLayout || movedSq > 2.25) {
+      rebuildBuckets(cx, cz);
+    } else if (camera) {
+      updateBillboardOrientations(cx, cz);
+    }
+  }
+
+  function setDensity(nextDensity) {
+    const clamped = Math.max(0.1, Math.min(1.0, nextDensity));
+    if (Math.abs(clamped - treeDensity) > 0.001) {
+      treeDensity = clamped;
+      dirtyLayout = true;
+    }
+  }
+
+  function getStats() {
+    let activeDrawCalls = 0;
+    let activeTriangles = 0;
+    for (let v = 0; v < variants.length; v++) {
+      const vr = variants[v];
+      const st = variantStats[vr.key];
+      if (vr.barkHiMesh.visible) {
+        activeDrawCalls++;
+        activeTriangles += vr.barkHiMesh.count * st.hiBarkTris;
+      }
+      if (vr.leafHiMesh.visible) {
+        activeDrawCalls++;
+        activeTriangles += vr.leafHiMesh.count * st.hiLeafTris;
+      }
+      if (vr.barkMidMesh.visible) {
+        activeDrawCalls++;
+        activeTriangles += vr.barkMidMesh.count * st.midBarkTris;
+      }
+      if (vr.leafMidMesh.visible) {
+        activeDrawCalls++;
+        activeTriangles += vr.leafMidMesh.count * st.midLeafTris;
+      }
+      if (vr.bbMesh.visible) {
+        activeDrawCalls++;
+        activeTriangles += vr.bbMesh.count * st.billboardTris;
+      }
+    }
+    return {
+      variants: variantStats,
+      activeDrawCalls,
+      activeTriangles,
+      totalTrees:
+        placementsBySpecies.neem.length +
+        placementsBySpecies.peepal.length +
+        placementsBySpecies.gulmohar.length,
+    };
+  }
+
+  function dispose() {
+    scene.remove(group);
+    for (let i = 0; i < disposables.length; i++) {
+      disposables[i].dispose();
+    }
+  }
+
+  return {
+    trackedMaterials,
+    update,
+    setDensity,
+    getStats,
+    dispose,
+  };
+}
+
+export function createTreeSharedResources() {
+  return {
+    trackedMaterials: [],
+    dispose() {},
+  };
+}
+
+/**
+ * Chunk tree hook retained only for optional custom GLB tree overrides (t.model);
+ * standard campus & hero trees are rendered globally via createCampusTrees().
  */
 export function buildChunkTrees(
-  chunkId,
+  _chunkId,
   treesInChunk,
-  shared,
+  _shared,
   assetLoader,
   densityMultiplier,
   parentGroup,
 ) {
-  const meshes = [];
   const modelHandles = [];
-
-  if (!treesInChunk || treesInChunk.length === 0) {
-    return {
-      updateDensity() {},
-      dispose() {},
-    };
-  }
-
-  const byVariant = new Map();
-  for (let i = 0; i < treesInChunk.length; i++) {
-    const t = treesInChunk[i];
-    if (t.model && assetLoader) {
-      if (t.priority <= densityMultiplier) {
-        modelHandles.push(
-          assetLoader.attachModel(
-            t.model,
-            parentGroup,
-            {
-              position: t.position,
-              rotation: t.rotation,
-              scale: t.scale,
-            },
-            {
-              name: `tree_model_${t.id}`,
-              castShadow: true,
-              receiveShadow: true,
-              fallbackSize: [3, 9, 3],
-              fallbackColor: PALETTE.foliage,
-            },
-          ),
-        );
-      }
-      continue;
+  if (Array.isArray(treesInChunk) && assetLoader) {
+    for (let i = 0; i < treesInChunk.length; i++) {
+      const t = treesInChunk[i];
+      if (!t.model || t.priority > densityMultiplier) continue;
+      modelHandles.push(
+        assetLoader.attachModel(
+          t.model,
+          parentGroup,
+          {
+            position: t.position,
+            rotation: t.rotation,
+            scale: t.scale,
+          },
+          {
+            name: `tree_model_${t.id}`,
+            castShadow: true,
+            receiveShadow: true,
+          },
+        ),
+      );
     }
-
-    const key = shared.variantGeos.has(t.variant) ? t.variant : 'broad_0';
-    if (!byVariant.has(key)) byVariant.set(key, []);
-    byVariant.get(key).push(t);
-  }
-
-  const dummy = new THREE.Object3D();
-  const color = new THREE.Color();
-  const scalableBatches = [];
-
-  byVariant.forEach((list, variantKey) => {
-    const geo = shared.variantGeos.get(variantKey);
-    if (!geo || list.length === 0) return;
-
-    list.sort((a, b) => a.priority - b.priority);
-
-    const mesh = new THREE.InstancedMesh(geo, shared.treeMat, list.length);
-    mesh.name = `chunk_${chunkId}_trees_${variantKey}`;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = true;
-
-    for (let i = 0; i < list.length; i++) {
-      const t = list[i];
-      dummy.position.set(t.position[0], t.position[1] || 0, t.position[2]);
-      dummy.rotation.set(t.rotation[0] || 0, t.rotation[1] || 0, t.rotation[2] || 0);
-      dummy.scale.set(t.scale[0] || 1, t.scale[1] || 1, t.scale[2] || 1);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-
-      color.setRGB(t.tint[0] ?? 0.9, t.tint[1] ?? 0.95, t.tint[2] ?? 0.85);
-      mesh.setColorAt(i, color);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingBox();
-    mesh.computeBoundingSphere();
-
-    let visibleCount = 0;
-    for (let i = 0; i < list.length; i++) {
-      if (list[i].priority <= densityMultiplier) visibleCount++;
-    }
-    mesh.count = visibleCount;
-
-    parentGroup.add(mesh);
-    meshes.push(mesh);
-    scalableBatches.push({ mesh, list });
-  });
-
-  function updateDensity(nextDensity) {
-    for (let b = 0; b < scalableBatches.length; b++) {
-      const batch = scalableBatches[b];
-      let count = 0;
-      for (let i = 0; i < batch.list.length; i++) {
-        if (batch.list[i].priority <= nextDensity) count++;
-      }
-      batch.mesh.count = count;
-    }
-  }
-
-  function dispose() {
-    for (let i = 0; i < modelHandles.length; i++) {
-      modelHandles[i].dispose();
-    }
-    for (let i = 0; i < meshes.length; i++) {
-      meshes[i].dispose();
-    }
-    meshes.length = 0;
   }
 
   return {
-    updateDensity,
-    dispose,
+    updateDensity() {},
+    dispose() {
+      for (let i = 0; i < modelHandles.length; i++) {
+        modelHandles[i].dispose();
+      }
+    },
   };
 }

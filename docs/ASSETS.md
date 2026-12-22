@@ -7,6 +7,7 @@ Track every external library, font, and asset used in this project along with it
 | Name | Version | Purpose | Licence |
 | --- | --- | --- | --- |
 | `three` | `0.174.0` | 3D rendering engine (`WebGLRenderer`, `FogExp2`, `InstancedMesh`, `LOD`, `GLTFLoader`) | MIT |
+| `@dgreenheck/ez-tree` | `1.1.0` | Procedural deciduous broadleaf trees (Neem, Peepal, Gulmohar) & bundled bark/leaf textures | MIT |
 | `DRACOLoader` + Draco decoders (`public/libs/draco/`) | `0.174.0` (Three.js bundle) | Offline WASM/JS decoder for Draco-compressed GLB models | Apache-2.0 |
 | `MeshoptDecoder` (`three/addons/libs/meshopt_decoder.module.js`) | `0.174.0` (Three.js bundle) | Meshopt-compressed GLB geometry decoder | MIT |
 | `@dimforge/rapier3d-compat` | `0.19.3` | 3D physics engine and kinematic character controller (inlined WASM) | Apache-2.0 |
@@ -38,7 +39,8 @@ Track every external library, font, and asset used in this project along with it
 | CRT Oscilloscope prop, taped label, teal glow & XY vector display | `src/fx/ScopeFX.js` | Procedurally generated Three.js geometry, GLSL shader & 256/512px canvas texture | Project original |
 | Gear icon SVG | `src/ui/ui.js` | Inline Lucide-style settings gear SVG path | ISC (Lucide) |
 | Seeded 512px PBR textures (color, normal, roughness: plaster, asphalt, soil, bark, concrete, window rain streaks) | `src/visuals/proceduralTextures.js`, `src/visuals/materials.js` | Procedurally generated in code | Project original |
-| Hero Zone 4-level fractal trees (3 variants, crossed leaf clusters `alphaTest: 0.5`, >30 m billboards) & alpha-cut grass/ferns/shrubs (256px canvas) | `src/visuals/heroFoliage.js` | Procedurally generated Three.js geometry & 2D Canvas | Project original |
+| Campus & Hero Zone Indian broadleaf trees (`neem`, `peepal`, `gulmohar`: 0–30 m detail, 30–70 m mid LOD, >70 m projected 256px billboards) | `src/world/trees.js` | `@dgreenheck/ez-tree@1.1.0` + Project original billboard baker | MIT / Project original |
+| Hero Zone alpha-cut grass tufts, ferns, and shrubs (256px canvas) | `src/visuals/heroFoliage.js` | Procedurally generated Three.js geometry & 2D Canvas | Project original |
 | Hero Zone equirectangular PMREM reflection map, flow/ripple water normal maps (64/128px DataTexture), slow mist particles & additive lamp cones | `src/visuals/heroAtmosphere.js` | Procedurally generated Three.js geometry & DataTexture/Canvas | Project original |
 
 ## External 3D Models / Audio / Textures

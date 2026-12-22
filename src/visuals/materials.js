@@ -269,13 +269,14 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
       swayEndY = 9.0,
       applyWallAo = true,
       normalStrength = 0.72,
+      foliageMode = 0,
     } = options;
 
     const pbrSet = surface && pbrSets[surface] ? pbrSets[surface] : null;
     const surfaceTex = pbrSet ? pbrSet.map : surface && textures[surface] ? textures[surface] : null;
     const hasPbrNormals = Boolean(pbrSet && material.isMeshStandardMaterial);
     const roadRoughPatch = Boolean((isRoad || hasPbrNormals) && material.isMeshStandardMaterial);
-    const cacheKey = `w13_v3_${surfaceTex ? 't' : 'n'}_${hasPbrNormals ? 'p' : 'x'}_${roadRoughPatch ? 'r' : 'x'}_${windowMode ? 'w' : 'x'}_${windSway ? 's' : 'x'}_${applyWallAo ? 'a' : 'x'}`;
+    const cacheKey = `w13_v4_${surfaceTex ? 't' : 'n'}_${hasPbrNormals ? 'p' : 'x'}_${roadRoughPatch ? 'r' : 'x'}_${windowMode ? 'w' : 'x'}_${windSway ? 's' : 'x'}_${applyWallAo ? 'a' : 'x'}_f${foliageMode}`;
 
     const prevCompile = material.onBeforeCompile;
     material.customProgramCacheKey = () => cacheKey;
@@ -300,6 +301,7 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
       shader.uniforms.uW13ApplyWallAo = { value: applyWallAo ? 1.0 : 0.0 };
       shader.uniforms.uW13SwayStartY = { value: swayStartY };
       shader.uniforms.uW13SwayEndY = { value: swayEndY };
+      shader.uniforms.uW13FoliageMode = { value: foliageMode };
 
       shader.vertexShader = shader.vertexShader.replace(
         '#include <common>',
@@ -390,6 +392,7 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
         uniform vec2 uW13HeroCenter;
         uniform float uW13HeroRadius;
         uniform float uW13LegacyMode;
+        uniform float uW13FoliageMode;
         varying vec3 vW13WorldPos;
         varying vec3 vW13WorldNormal;
         ${windowMode ? `
@@ -410,6 +413,25 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
         }
         `,
       );
+
+      if (foliageMode > 0) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          if (uW13FoliageMode > 1.5) {
+            // Remap yellow/gold aspen leaf blades to muted dark Peepal green while keeping woody stems dark
+            float leafMask = smoothstep(0.02, 0.14, diffuseColor.r - diffuseColor.b);
+            float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 peepalGreen = vec3(0.21, 0.34, 0.16) * (0.55 + lum * 0.95);
+            diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.62, 0.66, 0.58), peepalGreen, leafMask);
+          } else if (uW13FoliageMode > 0.5) {
+            // Desaturate and deepen broadleaf ash foliage to muted dark green
+            float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), 0.28) * vec3(0.56, 0.68, 0.52);
+          }
+          `,
+        );
+      }
 
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <color_fragment>',
