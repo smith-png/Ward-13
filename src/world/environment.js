@@ -136,12 +136,21 @@ export function createEnvironment(scene, renderer = null) {
     if (boundMaterials) {
       if (boundMaterials.groundMat) {
         boundMaterials.groundMat.color.setHex(preset.groundTint);
+        if (preset.groundTintBoost && preset.groundTintBoost !== 1.0) {
+          boundMaterials.groundMat.color.multiplyScalar(preset.groundTintBoost);
+        }
       }
       if (boundMaterials.groundsMat) {
         boundMaterials.groundsMat.color.setHex(preset.groundsTint);
+        if (preset.groundsTintBoost && preset.groundsTintBoost !== 1.0) {
+          boundMaterials.groundsMat.color.multiplyScalar(preset.groundsTintBoost);
+        }
       }
       if (boundMaterials.roadMat) {
         boundMaterials.roadMat.color.setHex(preset.roadTint);
+        if (preset.roadTintBoost && preset.roadTintBoost !== 1.0) {
+          boundMaterials.roadMat.color.multiplyScalar(preset.roadTintBoost);
+        }
       }
       if (boundMaterials.footpathMat && preset.footpathTint !== undefined) {
         boundMaterials.footpathMat.color.setHex(preset.footpathTint);

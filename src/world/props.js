@@ -354,19 +354,90 @@ export function buildPropMetadata(propsData, scene) {
         yaw: 0,
       });
     } else if (p.type === 'lampPost') {
+      const height = p.height || p.scale[1] || 5.2;
+      const yaw = p.rotation[1] || 0;
       lamps.push({
         id: p.id,
         x: p.position[0],
         z: p.position[2],
-        height: p.height || p.scale[1] || 5.2,
-        yaw: p.rotation[1] || 0,
+        height,
+        yaw,
+        hoodX: p.position[0] + Math.sin(yaw) * 0.62,
+        hoodY: (p.position[1] || 0) + height - 0.35,
+        hoodZ: p.position[2] + Math.cos(yaw) * 0.62,
         isLit: false,
+        explicitLit: false,
         light: null,
       });
     }
   }
 
-  function setLampLit(idOrIndex, enabled, options = {}) {
+  // Fixed reusable pool of shadowless PointLights (pre-added for 0 runtime shader recompiles, 0 shadows, 0 draw calls)
+  const LAMP_POOL_SIZE = 4;
+  const LAMP_RANGE_SQ = 38 * 38;
+  const lampPool = [];
+  for (let i = 0; i < LAMP_POOL_SIZE; i++) {
+    const pt = new THREE.PointLight(0xffb25c, 0, 22, 1.45);
+    pt.castShadow = false;
+    pt.visible = true;
+    scene.add(pt);
+    lampPool.push(pt);
+  }
+  const bestSlots = new Array(LAMP_POOL_SIZE);
+  const bestDistSq = new Float64Array(LAMP_POOL_SIZE);
+
+  function updateNearbyLamps(camX, camZ, isNight) {
+    if (!isNight || lamps.length === 0) {
+      for (let i = 0; i < lampPool.length; i++) {
+        lampPool[i].intensity = 0;
+      }
+      return;
+    }
+
+    for (let s = 0; s < LAMP_POOL_SIZE; s++) {
+      bestSlots[s] = null;
+      bestDistSq[s] = Infinity;
+    }
+
+    for (let i = 0; i < lamps.length; i++) {
+      const lamp = lamps[i];
+      const dx = lamp.x - camX;
+      const dz = lamp.z - camZ;
+      const dSq = dx * dx + dz * dz;
+      if (dSq > LAMP_RANGE_SQ && !lamp.explicitLit) continue;
+
+      // Prioritize explicitly lit lamps slightly, otherwise sort strictly by proximity
+      const score = lamp.explicitLit ? dSq * 0.25 : dSq;
+      if (score >= bestDistSq[LAMP_POOL_SIZE - 1]) continue;
+
+      let insertIdx = LAMP_POOL_SIZE - 1;
+      while (insertIdx > 0 && score < bestDistSq[insertIdx - 1]) {
+        bestDistSq[insertIdx] = bestDistSq[insertIdx - 1];
+        bestSlots[insertIdx] = bestSlots[insertIdx - 1];
+        insertIdx--;
+      }
+      bestDistSq[insertIdx] = score;
+      bestSlots[insertIdx] = lamp;
+    }
+
+    for (let s = 0; s < LAMP_POOL_SIZE; s++) {
+      const lamp = bestSlots[s];
+      const pt = lampPool[s];
+      if (!lamp) {
+        pt.intensity = 0;
+        continue;
+      }
+      const dist = Math.hypot(lamp.x - camX, lamp.z - camZ);
+      const fade = lamp.explicitLit
+        ? 1.0 - THREE.MathUtils.smoothstep(dist, 34, 48)
+        : 1.0 - THREE.MathUtils.smoothstep(dist, 26, 38);
+      pt.position.set(lamp.hoodX, lamp.hoodY, lamp.hoodZ);
+      pt.color.setHex(0xffb25c);
+      pt.intensity = 34 * fade;
+    }
+  }
+
+  function setLampLit(idOrIndex, enabled) {
     const idx =
       typeof idOrIndex === 'number'
         ? idOrIndex
@@ -376,39 +447,16 @@ export function buildPropMetadata(propsData, scene) {
     const lamp = lamps[idx];
     const next = Boolean(enabled);
     lamp.isLit = next;
-
-    if (next) {
-      if (!lamp.light) {
-        const pt = new THREE.PointLight(
-          options.color ?? 0xffb25c,
-          options.intensity ?? 18,
-          options.distance ?? 24,
-          1.7,
-        );
-        pt.position.set(
-          lamp.x + Math.sin(lamp.yaw) * 0.62,
-          lamp.height - 0.15,
-          lamp.z + Math.cos(lamp.yaw) * 0.62,
-        );
-        pt.castShadow = false;
-        scene.add(pt);
-        lamp.light = pt;
-      }
-      lamp.light.visible = true;
-    } else if (lamp.light) {
-      lamp.light.visible = false;
-    }
+    lamp.explicitLit = next;
     return lamp.isLit;
   }
 
   function disposeLamps() {
-    for (let i = 0; i < lamps.length; i++) {
-      if (lamps[i].light) {
-        scene.remove(lamps[i].light);
-        lamps[i].light.dispose();
-        lamps[i].light = null;
-      }
+    for (let i = 0; i < lampPool.length; i++) {
+      scene.remove(lampPool[i]);
+      lampPool[i].dispose();
     }
+    lampPool.length = 0;
   }
 
   return {
@@ -416,6 +464,7 @@ export function buildPropMetadata(propsData, scene) {
     labelTargets,
     fastTravelTargets,
     setLampLit,
+    updateNearbyLamps,
     disposeLamps,
   };
 }

@@ -49,7 +49,7 @@ export function createFlashlight(camera, initialOn = false) {
   camera.add(spotLight.target);
 
   // Cheap Fresnel-softened fake volumetric fog cone (1 draw call, soft edges, points forward along -Z)
-  const coneRadius = Math.tan(cfg.coneAngle * 0.72) * cfg.beamLength;
+  const coneRadius = Math.tan(cfg.coneAngle * 0.56) * cfg.beamLength;
   const coneGeo = new THREE.ConeGeometry(coneRadius, cfg.beamLength, 20, 1, true);
   coneGeo.translate(0, -cfg.beamLength * 0.5, 0);
   coneGeo.rotateX(-Math.PI / 2);
@@ -71,9 +71,12 @@ export function createFlashlight(camera, initialOn = false) {
       varying vec2 vUv;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
+      varying float vWorldY;
       void main() {
         vUv = uv;
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldY = worldPos.y;
+        vec4 mvPos = viewMatrix * worldPos;
         vViewNormal = normalize(normalMatrix * normal);
         vViewDir = normalize(-mvPos.xyz);
         gl_Position = projectionMatrix * mvPos;
@@ -86,12 +89,14 @@ export function createFlashlight(camera, initialOn = false) {
       varying vec2 vUv;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
+      varying float vWorldY;
       void main() {
         float nearFade = smoothstep(1.0, 0.88, vUv.y);
-        float farFade = pow(clamp(vUv.y, 0.0, 1.0), 1.65);
+        float farFade = smoothstep(0.12, 0.88, vUv.y);
+        float groundFade = smoothstep(0.32, 0.95, vWorldY);
         float edgeFade = pow(abs(dot(normalize(vViewNormal), normalize(vViewDir))), uFresnelPower);
         float core = pow(edgeFade, 2.2) * 0.45 + edgeFade * 0.55;
-        float alpha = nearFade * farFade * core * uOpacity;
+        float alpha = nearFade * farFade * groundFade * core * uOpacity;
         gl_FragColor = vec4(uColor, alpha);
       }
     `,

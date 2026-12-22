@@ -342,12 +342,12 @@ export function createAtmosphere(scene) {
     skyUniforms.uZenithColor.value.setHex(isNight ? cfgSky.nightZenith : cfgSky.dayZenith);
     if (fogColor) {
       skyUniforms.uHorizonColor.value.copy(fogColor);
-      fogMat.color.copy(fogColor).multiplyScalar(isNight ? 1.04 : 1.02);
+      fogMat.color.copy(fogColor);
     } else {
       skyUniforms.uHorizonColor.value.setHex(isNight ? cfgSky.nightHorizon : cfgSky.dayHorizon);
     }
 
-    const refNight = VISUAL_CONFIG.lighting.night.fogDensity || 0.025;
+    const refNight = VISUAL_CONFIG.lighting.night.fogDensity || 0.016;
     const fogBoost = isNight
       ? THREE.MathUtils.clamp((fogDensity ?? refNight) / refNight, 0.25, 1.8)
       : 1.0;

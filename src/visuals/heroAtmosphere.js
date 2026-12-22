@@ -507,7 +507,7 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
     lampConeMat = new THREE.ShaderMaterial({
       uniforms: {
         uColor: { value: new THREE.Color(0xffb25c) },
-        uOpacity: { value: 0.14 },
+        uOpacity: { value: 0.07 },
       },
       transparent: true,
       blending: THREE.AdditiveBlending,
@@ -533,11 +533,11 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
         varying vec3 vViewNormal;
         varying vec3 vViewDir;
         void main() {
-          // vUv.y = 1.0 at lamp bulb apex, 0.0 at ground base
+          // vUv.y = 1.0 at lamp bulb apex, 0.0 above ground
           float topFade = smoothstep(1.0, 0.86, vUv.y);
-          float groundFade = pow(clamp(vUv.y, 0.0, 1.0), 1.45);
-          float fresnel = pow(abs(dot(normalize(vViewNormal), normalize(vViewDir))), 1.55);
-          float alpha = topFade * groundFade * (0.28 + 0.72 * fresnel) * uOpacity;
+          float groundFade = smoothstep(0.14, 0.72, vUv.y);
+          float fresnel = pow(abs(dot(normalize(vViewNormal), normalize(vViewDir))), 1.65);
+          float alpha = topFade * groundFade * (0.24 + 0.76 * fresnel) * uOpacity;
           gl_FragColor = vec4(uColor, alpha);
         }
       `,
@@ -551,9 +551,9 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
       const hoodX = l.position[0] + Math.sin(yaw) * 0.62;
       const hoodY = (l.position[1] || 0) + h - 0.12;
       const hoodZ = l.position[2] + Math.cos(yaw) * 0.62;
-      const coneHeight = Math.max(2.0, hoodY - getGroundHeightAt(hoodX, hoodZ, worldData) + 0.15);
+      const coneHeight = Math.max(2.0, hoodY - getGroundHeightAt(hoodX, hoodZ, worldData) - 0.12);
 
-      const coneGeo = new THREE.ConeGeometry(2.35, coneHeight, 18, 1, true);
+      const coneGeo = new THREE.ConeGeometry(1.65, coneHeight, 24, 1, true);
       const coneMesh = new THREE.Mesh(coneGeo, lampConeMat);
       coneMesh.name = `hero_lamp_cone_${l.id}`;
       coneMesh.position.set(hoodX, hoodY - coneHeight * 0.5, hoodZ);
@@ -598,12 +598,9 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
     isNightMode = Boolean(envSync?.isNight);
     envFogEnabled = envSync?.fogEnabled !== false;
     if (envSync?.fogColor) {
-      mistUniforms.uMistColor.value.copy(envSync.fogColor).lerp(
-        new THREE.Color(isNightMode ? 0x263842 : 0xa5b1b8),
-        0.35,
-      );
+      mistUniforms.uMistColor.value.copy(envSync.fogColor);
     }
-    mistUniforms.uOpacity.value = isNightMode ? 0.16 : 0.09;
+    mistUniforms.uOpacity.value = isNightMode ? 0.025 : 0.0;
     puddleMat.envMapIntensity = isNightMode ? 1.35 : 0.8;
     puddleMat.color.setHex(isNightMode ? 0x162229 : 0x3b4950);
     syncHeroLampsAndVisibility();

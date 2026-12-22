@@ -65,10 +65,11 @@ function createHaloTexture() {
   c.height = s;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(s * 0.5, s * 0.5, 1, s * 0.5, s * 0.5, s * 0.5);
-  g.addColorStop(0.0, 'rgba(255, 224, 170, 0.95)');
-  g.addColorStop(0.28, 'rgba(255, 178, 92, 0.48)');
-  g.addColorStop(0.68, 'rgba(255, 148, 64, 0.12)');
-  g.addColorStop(1.0, 'rgba(255, 132, 48, 0.0)');
+  g.addColorStop(0.0, 'rgba(255, 255, 255, 0.85)');
+  g.addColorStop(0.25, 'rgba(255, 255, 255, 0.42)');
+  g.addColorStop(0.55, 'rgba(255, 255, 255, 0.12)');
+  g.addColorStop(0.82, 'rgba(255, 255, 255, 0.02)');
+  g.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, s, s);
   const tex = new THREE.CanvasTexture(c);
@@ -527,7 +528,7 @@ export function createSceneDressing(
     const haloGeo = new THREE.PlaneGeometry(cfg.lampHaloSize, cfg.lampHaloSize);
     const haloMat = new THREE.MeshBasicMaterial({
       map: haloTex,
-      color: 0xffba66,
+      color: 0xffb25c,
       transparent: true,
       opacity: cfg.lampHaloOpacity,
       blending: THREE.AdditiveBlending,
@@ -548,7 +549,7 @@ export function createSceneDressing(
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       haloMesh.setMatrixAt(i, dummy.matrix);
-      tmpColor.setHex(0xffba66);
+      tmpColor.setHex(0xffffff);
       haloMesh.setColorAt(i, tmpColor);
 
       if (rng() < VISUAL_CONFIG.animation.lampFlickerRate) {
@@ -615,6 +616,13 @@ export function createSceneDressing(
   }
 
   function update(elapsed, camera) {
+    if (camera && propMeta && typeof propMeta.updateNearbyLamps === 'function') {
+      propMeta.updateNearbyLamps(
+        camera.position.x,
+        camera.position.z,
+        cfg.enabled && !legacyMode && isNightMode,
+      );
+    }
     if (!cfg.enabled || legacyMode || !haloMesh || !haloMesh.visible || !camera) return;
 
     if (elapsed - lastBillboardUpdate > 0.05) {

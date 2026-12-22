@@ -198,6 +198,28 @@ function generateScaledEzTree(opts, targetHeight) {
   }
 
   barkGeo.computeBoundingSphere();
+
+  // Bend leaf normals outward from the crown centre with an upward bias so each crown
+  // shades as a single rounded mass rather than flat crossed quads.
+  const lPos = leafGeo.attributes.position;
+  const lNorm = leafGeo.attributes.normal;
+  if (lPos && lNorm && leafGeo.boundingBox) {
+    const lBox = leafGeo.boundingBox;
+    const cx = (lBox.min.x + lBox.max.x) * 0.5;
+    const cy = (lBox.min.y + lBox.max.y) * 0.5;
+    const cz = (lBox.min.z + lBox.max.z) * 0.5;
+    const spanY = Math.max(0.5, lBox.max.y - lBox.min.y);
+    const upBias = spanY * 0.35;
+    for (let i = 0; i < lPos.count; i++) {
+      const dx = lPos.getX(i) - cx;
+      const dy = lPos.getY(i) - cy + upBias;
+      const dz = lPos.getZ(i) - cz;
+      const len = Math.hypot(dx, dy, dz) || 1;
+      lNorm.setXYZ(i, dx / len, dy / len, dz / len);
+    }
+    lNorm.needsUpdate = true;
+  }
+
   leafGeo.computeBoundingSphere();
 
   const bounds = barkGeo.boundingBox.clone().union(leafGeo.boundingBox);
@@ -297,10 +319,10 @@ function bakeTreeBillboardTexture(barkGeo, leafGeo, bounds, speciesKey) {
 
     const tones =
       speciesKey === 'peepal'
-        ? ['#20341c', '#294222', '#1a2b17', '#314c27']
+        ? ['#4e5442', '#555b47', '#5a604c', '#5f6650']
         : speciesKey === 'gulmohar'
-          ? ['#23371e', '#2c4324', '#1d2d18', '#334c29']
-          : ['#21351d', '#2a4123', '#1b2c17', '#314927'];
+          ? ['#50624c', '#566a53', '#5b7057', '#61775d']
+          : ['#51624f', '#586a55', '#5d705b', '#637760'];
 
     const leafCountPerQuad = speciesKey === 'peepal' ? 4 : 5;
     for (let q = 0; q < quads.length; q++) {
@@ -537,8 +559,24 @@ export function createCampusTrees(worldData, scene, materialSystem) {
       hi.bounds.max.z - hi.bounds.min.z,
     ) * 0.96;
     const bbHeight = hi.bounds.max.y - hi.bounds.min.y;
-    const bbGeo = new THREE.PlaneGeometry(bbWidth, bbHeight);
+    const bbGeo = new THREE.PlaneGeometry(bbWidth, bbHeight, 2, 2);
     bbGeo.translate(0, bbHeight * 0.5, 0);
+    {
+      const lBox = hi.leafGeo.boundingBox || hi.bounds;
+      const cy = (lBox.min.y + lBox.max.y) * 0.5;
+      const spanY = Math.max(0.5, lBox.max.y - lBox.min.y);
+      const upBias = spanY * 0.35;
+      const bPos = bbGeo.attributes.position;
+      const bNorm = bbGeo.attributes.normal;
+      for (let i = 0; i < bPos.count; i++) {
+        const dx = bPos.getX(i);
+        const dy = bPos.getY(i) - cy + upBias;
+        const dz = bbWidth * 0.42;
+        const len = Math.hypot(dx, dy, dz) || 1;
+        bNorm.setXYZ(i, dx / len, dy / len, dz / len);
+      }
+      bNorm.needsUpdate = true;
+    }
     const bbTex = bakeTreeBillboardTexture(hi.barkGeo, hi.leafGeo, hi.bounds, speciesKey);
 
     const barkMat = new THREE.MeshStandardMaterial({
@@ -567,13 +605,13 @@ export function createCampusTrees(worldData, scene, materialSystem) {
 
     const bbMat = new THREE.MeshStandardMaterial({
       name: `tree_billboard_${speciesKey}`,
-      color: 0xd0d8cc,
+      color: 0xffffff,
       map: bbTex,
       alphaTest: 0.5,
       transparent: false,
       side: THREE.DoubleSide,
-      roughness: 0.92,
-      metalness: 0.0,
+      roughness: 0.88,
+      metalness: 0.01,
     });
 
     if (materialSystem) {
@@ -595,6 +633,8 @@ export function createCampusTrees(worldData, scene, materialSystem) {
         aoStrength: 0.14,
         applyWallAo: false,
         foliageMode: specCfg.foliageMode,
+        doubleSideNoFlip: true,
+        leafFill: true,
       });
       materialSystem.patchMaterial(bbMat, {
         surface: null,
@@ -602,6 +642,8 @@ export function createCampusTrees(worldData, scene, materialSystem) {
         windSway: false,
         aoStrength: 0.14,
         applyWallAo: false,
+        doubleSideNoFlip: true,
+        leafFill: true,
       });
     }
 
@@ -672,7 +714,7 @@ export function createCampusTrees(worldData, scene, materialSystem) {
       midTris: Math.round(mid.barkTris + mid.leafTris),
       midBarkTris: Math.round(mid.barkTris),
       midLeafTris: Math.round(mid.leafTris),
-      billboardTris: 2,
+      billboardTris: bbGeo.index ? bbGeo.index.count / 3 : 8,
     };
 
     variants.push({
@@ -754,7 +796,7 @@ export function createCampusTrees(worldData, scene, materialSystem) {
           midCount++;
         } else {
           const faceYaw = Math.atan2(refX - item.x, refZ - item.z);
-          setInstanceTransformAndColor(vr.bbMesh, null, bbCount, item, 0.96, faceYaw);
+          setInstanceTransformAndColor(vr.bbMesh, null, bbCount, item, 0.98, faceYaw);
           vr.bbList.push(item);
           bbCount++;
         }

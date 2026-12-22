@@ -270,13 +270,15 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
       applyWallAo = true,
       normalStrength = 0.72,
       foliageMode = 0,
+      doubleSideNoFlip = false,
+      leafFill = false,
     } = options;
 
     const pbrSet = surface && pbrSets[surface] ? pbrSets[surface] : null;
     const surfaceTex = pbrSet ? pbrSet.map : surface && textures[surface] ? textures[surface] : null;
     const hasPbrNormals = Boolean(pbrSet && material.isMeshStandardMaterial);
     const roadRoughPatch = Boolean((isRoad || hasPbrNormals) && material.isMeshStandardMaterial);
-    const cacheKey = `w13_v4_${surfaceTex ? 't' : 'n'}_${hasPbrNormals ? 'p' : 'x'}_${roadRoughPatch ? 'r' : 'x'}_${windowMode ? 'w' : 'x'}_${windSway ? 's' : 'x'}_${applyWallAo ? 'a' : 'x'}_f${foliageMode}`;
+    const cacheKey = `w13_v5_${surfaceTex ? 't' : 'n'}_${hasPbrNormals ? 'p' : 'x'}_${roadRoughPatch ? 'r' : 'x'}_${windowMode ? 'w' : 'x'}_${windSway ? 's' : 'x'}_${applyWallAo ? 'a' : 'x'}_f${foliageMode}_${doubleSideNoFlip ? 'd' : 'x'}_${leafFill ? 'l' : 'x'}`;
 
     const prevCompile = material.onBeforeCompile;
     material.customProgramCacheKey = () => cacheKey;
@@ -470,6 +472,17 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
         `,
       );
 
+      if (doubleSideNoFlip) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <normal_fragment_begin>',
+          `
+          float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;
+          vec3 normal = normalize( vNormal );
+          vec3 nonPerturbedNormal = normal;
+          `,
+        );
+      }
+
       if (hasPbrNormals) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <normal_fragment_maps>',
@@ -529,16 +542,24 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
         );
       }
 
-      if (windowMode) {
+      if (windowMode || leafFill) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
+          ${windowMode ? `
           if (uW13LegacyMode < 0.5 && uW13NightFactor > 0.02 && vW13WinSeed > uW13WindowLitCutoff) {
             float warmVar = fract(vW13WinSeed * 23.7);
             vec3 warmCol = mix(vec3(1.0, 0.66, 0.30), vec3(0.84, 0.88, 0.74), warmVar * 0.45);
             float paneGrad = 0.65 + 0.35 * vW13WinUvY;
             totalEmissiveRadiance += warmCol * (0.55 + 0.45 * warmVar) * paneGrad * uW13WindowEmissive * uW13NightFactor;
           }
+          ` : ''}
+          ${leafFill ? `
+          if (uW13LegacyMode < 0.5) {
+            float fillAmt = mix(0.25, 0.04, uW13NightFactor);
+            totalEmissiveRadiance += diffuseColor.rgb * fillAmt;
+          }
+          ` : ''}
           `,
         );
       }

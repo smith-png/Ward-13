@@ -102,7 +102,8 @@ export function createPostProcessor(renderer, rawRender) {
         float soft = clamp(br - uThreshold + knee, 0.0, 2.0 * knee);
         soft = (soft * soft) / (4.0 * knee);
         float contrib = max(soft, br - uThreshold) / max(br, 0.0001);
-        gl_FragColor = vec4(col * max(0.0, contrib), 1.0);
+        vec3 bloomCol = mix(mapped, clamp(col * 0.55, 0.0, 1.4), 0.35);
+        gl_FragColor = vec4(bloomCol * max(0.0, contrib), 1.0);
       }
     `,
   });
