@@ -349,8 +349,8 @@
   "roads": [
     {
       "id": "service_1",
-      "width": 5,
-      "kerbs": true,
+      "width": 6.5,
+      "kerbs": false,
       "points": [
         [
           -217,
@@ -384,8 +384,8 @@
     },
     {
       "id": "service_2",
-      "width": 5,
-      "kerbs": true,
+      "width": 6.5,
+      "kerbs": false,
       "points": [
         [
           -34,
@@ -411,7 +411,7 @@
     },
     {
       "id": "service_3",
-      "width": 5,
+      "width": 6.5,
       "kerbs": false,
       "points": [
         [
@@ -447,7 +447,7 @@
     {
       "id": "main_road",
       "width": 8,
-      "kerbs": true,
+      "kerbs": false,
       "points": [
         [
           -205,
@@ -513,8 +513,8 @@
     },
     {
       "id": "service_4",
-      "width": 5,
-      "kerbs": true,
+      "width": 6.5,
+      "kerbs": false,
       "points": [
         [
           280,
@@ -560,7 +560,7 @@
     },
     {
       "id": "service_5",
-      "width": 5,
+      "width": 6.5,
       "kerbs": false,
       "points": [
         [
@@ -639,7 +639,7 @@
     },
     {
       "id": "hostel_walk",
-      "width": 2.2,
+      "width": 7,
       "points": [
         [
           -42,
@@ -2275,6708 +2275,716 @@
     {
       "id": "tree_0",
       "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "perimeter_nw",
+      "variant": "round_0",
+      "chunkId": "grounds_main",
       "position": [
-        -200.66,
+        -67.08,
         0,
-        -301.12
+        -203.02
       ],
       "rotation": [
         0,
-        0.456,
+        5.578,
         0
       ],
       "scale": [
-        0.827,
-        0.827,
-        0.827
+        0.705,
+        0.705,
+        0.705
       ],
       "tint": [
-        0.924,
-        0.956,
-        0.85
+        1.001,
+        1.054,
+        0.882
       ],
-      "priority": 0.867,
+      "priority": 0,
       "model": null
     },
     {
       "id": "tree_1",
       "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "perimeter_nw",
+      "variant": "broad_0",
+      "chunkId": "grounds_main",
       "position": [
-        -192.44,
+        -126.77,
         0,
-        -318.76
+        -137.22
       ],
       "rotation": [
         0,
-        4.352,
+        4.889,
         0
       ],
       "scale": [
-        1.113,
-        1.113,
-        1.113
+        0.549,
+        0.549,
+        0.549
       ],
       "tint": [
-        0.873,
-        0.912,
-        0.803
+        0.892,
+        0.962,
+        0.811
       ],
-      "priority": 0.702,
+      "priority": 0.618,
       "model": null
     },
     {
       "id": "tree_2",
       "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "perimeter_nw",
+      "variant": "palm_1",
+      "chunkId": "grounds_main",
       "position": [
-        -177.57,
+        -38.05,
         0,
-        -292.8
+        -58.3
       ],
       "rotation": [
         0,
-        0.517,
+        2.425,
         0
       ],
       "scale": [
-        1.197,
-        1.197,
-        1.197
+        0.86,
+        0.86,
+        0.86
       ],
       "tint": [
-        0.984,
-        1.033,
-        0.905
+        0.991,
+        1.017,
+        0.92
       ],
-      "priority": 0.938,
+      "priority": 0.236,
       "model": null
     },
     {
       "id": "tree_3",
       "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "perimeter_nw",
+      "variant": "round_0",
+      "chunkId": "central_campus",
       "position": [
-        -170.03,
+        25.4,
         0,
-        -310.53
+        -46.08
       ],
       "rotation": [
         0,
-        2.111,
+        1.388,
         0
       ],
       "scale": [
-        1.129,
-        1.129,
-        1.129
+        0.702,
+        0.702,
+        0.702
       ],
       "tint": [
-        1.033,
-        1.015,
-        0.95
+        0.938,
+        0.992,
+        0.85
       ],
-      "priority": 0.676,
+      "priority": 0.854,
       "model": null
     },
     {
       "id": "tree_4",
       "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "perimeter_nw",
-      "position": [
-        -156.29,
-        0,
-        -281.86
-      ],
-      "rotation": [
-        0,
-        6.106,
-        0
-      ],
-      "scale": [
-        0.806,
-        0.806,
-        0.806
-      ],
-      "tint": [
-        1.071,
-        1.04,
-        0.985
-      ],
-      "priority": 0.698,
-      "model": null
-    },
-    {
-      "id": "tree_5",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "perimeter_nw",
-      "position": [
-        -147.43,
-        0,
-        -301.24
-      ],
-      "rotation": [
-        0,
-        4.845,
-        0
-      ],
-      "scale": [
-        0.887,
-        0.887,
-        0.887
-      ],
-      "tint": [
-        1.076,
-        1.092,
-        0.99
-      ],
-      "priority": 0.023,
-      "model": null
-    },
-    {
-      "id": "tree_6",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "perimeter_nw",
-      "position": [
-        -133.31,
-        0,
-        -273.14
-      ],
-      "rotation": [
-        0,
-        2.157,
-        0
-      ],
-      "scale": [
-        1.034,
-        1.034,
-        1.034
-      ],
-      "tint": [
-        1.009,
-        0.997,
-        0.928
-      ],
-      "priority": 0.274,
-      "model": null
-    },
-    {
-      "id": "tree_7",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "perimeter_nw",
-      "position": [
-        -126.39,
-        0,
-        -291.22
-      ],
-      "rotation": [
-        0,
-        2.122,
-        0
-      ],
-      "scale": [
-        0.889,
-        0.889,
-        0.889
-      ],
-      "tint": [
-        0.959,
-        0.971,
-        0.882
-      ],
-      "priority": 0.896,
-      "model": null
-    },
-    {
-      "id": "tree_8",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "perimeter_nw",
-      "position": [
-        -111.54,
-        0,
-        -262.91
-      ],
-      "rotation": [
-        0,
-        2.391,
-        0
-      ],
-      "scale": [
-        0.865,
-        0.865,
-        0.865
-      ],
-      "tint": [
-        0.899,
-        0.905,
-        0.827
-      ],
-      "priority": 0.567,
-      "model": null
-    },
-    {
-      "id": "tree_9",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "perimeter_nw",
-      "position": [
-        -104.35,
-        0,
-        -281.2
-      ],
-      "rotation": [
-        0,
-        5.512,
-        0
-      ],
-      "scale": [
-        1.115,
-        1.115,
-        1.115
-      ],
-      "tint": [
-        0.899,
-        0.948,
-        0.827
-      ],
-      "priority": 0.704,
-      "model": null
-    },
-    {
-      "id": "tree_10",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -88,
-        0,
-        -255.68
-      ],
-      "rotation": [
-        0,
-        3.89,
-        0
-      ],
-      "scale": [
-        0.845,
-        0.845,
-        0.845
-      ],
-      "tint": [
-        1.073,
-        1.07,
-        0.987
-      ],
-      "priority": 0.758,
-      "model": null
-    },
-    {
-      "id": "tree_11",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "perimeter_nw",
-      "position": [
-        -81.81,
-        0,
-        -274.19
-      ],
-      "rotation": [
-        0,
-        6.058,
-        0
-      ],
-      "scale": [
-        0.946,
-        0.946,
-        0.946
-      ],
-      "tint": [
-        0.952,
-        0.946,
-        0.876
-      ],
-      "priority": 0.619,
-      "model": null
-    },
-    {
-      "id": "tree_12",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -65.2,
-        0,
-        -248.19
-      ],
-      "rotation": [
-        0,
-        0.296,
-        0
-      ],
-      "scale": [
-        0.879,
-        0.879,
-        0.879
-      ],
-      "tint": [
-        1.091,
-        1.12,
-        1.004
-      ],
-      "priority": 0.93,
-      "model": null
-    },
-    {
-      "id": "tree_13",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "nursing_north",
-      "position": [
-        -58.72,
-        0,
-        -265.75
-      ],
-      "rotation": [
-        0,
-        2.013,
-        0
-      ],
-      "scale": [
-        0.82,
-        0.82,
-        0.82
-      ],
-      "tint": [
-        0.858,
-        0.867,
-        0.789
-      ],
-      "priority": 0.086,
-      "model": null
-    },
-    {
-      "id": "tree_14",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "nursing_north",
-      "position": [
-        -36.69,
-        0,
-        -257.53
-      ],
-      "rotation": [
-        0,
-        0.812,
-        0
-      ],
-      "scale": [
-        1.032,
-        1.032,
-        1.032
-      ],
-      "tint": [
-        1.099,
-        1.063,
-        1.011
-      ],
-      "priority": 0.229,
-      "model": null
-    },
-    {
-      "id": "tree_15",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -19.33,
-        0,
-        -231.53
-      ],
-      "rotation": [
-        0,
-        1.725,
-        0
-      ],
-      "scale": [
-        0.826,
-        0.826,
-        0.826
-      ],
-      "tint": [
-        0.94,
-        0.971,
-        0.865
-      ],
-      "priority": 0.796,
-      "model": null
-    },
-    {
-      "id": "tree_16",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "nursing_north",
-      "position": [
-        -14.7,
-        0,
-        -251.03
-      ],
-      "rotation": [
-        0,
-        2.917,
-        0
-      ],
-      "scale": [
-        0.967,
-        0.967,
-        0.967
-      ],
-      "tint": [
-        0.922,
-        0.959,
-        0.848
-      ],
-      "priority": 0.227,
-      "model": null
-    },
-    {
-      "id": "tree_17",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "grounds_main",
-      "position": [
-        4.47,
-        0,
-        -225.98
-      ],
-      "rotation": [
-        0,
-        4.432,
-        0
-      ],
-      "scale": [
-        1.034,
-        1.034,
-        1.034
-      ],
-      "tint": [
-        1.101,
-        1.077,
-        1.013
-      ],
-      "priority": 0.584,
-      "model": null
-    },
-    {
-      "id": "tree_18",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "nursing_north",
-      "position": [
-        8.19,
-        0,
-        -243.77
-      ],
-      "rotation": [
-        0,
-        0.28,
-        0
-      ],
-      "scale": [
-        0.8,
-        0.8,
-        0.8
-      ],
-      "tint": [
-        1.028,
-        0.999,
-        0.946
-      ],
-      "priority": 0.741,
-      "model": null
-    },
-    {
-      "id": "tree_19",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "grounds_main",
-      "position": [
-        25.08,
-        0,
-        -220.79
-      ],
-      "rotation": [
-        0,
-        2.966,
-        0
-      ],
-      "scale": [
-        0.866,
-        0.866,
-        0.866
-      ],
-      "tint": [
-        1.057,
-        1.108,
-        0.973
-      ],
-      "priority": 0.479,
-      "model": null
-    },
-    {
-      "id": "tree_20",
-      "type": "tree",
       "variant": "broad_1",
       "chunkId": "grounds_main",
       "position": [
-        33.92,
+        71.23,
         0,
-        -238.01
+        -112.86
       ],
       "rotation": [
         0,
-        5.391,
+        3.293,
         0
       ],
       "scale": [
-        0.823,
-        0.823,
-        0.823
+        0.48,
+        0.48,
+        0.48
       ],
       "tint": [
-        0.974,
-        1.031,
-        0.896
-      ],
-      "priority": 0.23,
-      "model": null
-    },
-    {
-      "id": "tree_21",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "grounds_main",
-      "position": [
-        46.92,
-        0,
-        -209.38
-      ],
-      "rotation": [
-        0,
-        4.933,
-        0
-      ],
-      "scale": [
-        1.183,
-        1.183,
-        1.183
-      ],
-      "tint": [
-        1.016,
-        0.982,
-        0.935
-      ],
-      "priority": 0.811,
-      "model": null
-    },
-    {
-      "id": "tree_22",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "grounds_main",
-      "position": [
-        54.94,
-        0,
-        -227.57
-      ],
-      "rotation": [
-        0,
-        5.68,
-        0
-      ],
-      "scale": [
-        0.957,
-        0.957,
-        0.957
-      ],
-      "tint": [
-        0.897,
-        0.935,
-        0.826
-      ],
-      "priority": 0.169,
-      "model": null
-    },
-    {
-      "id": "tree_23",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "college",
-      "position": [
-        68.97,
-        0,
-        -201.14
-      ],
-      "rotation": [
-        0,
-        4.898,
-        0
-      ],
-      "scale": [
-        0.887,
-        0.887,
-        0.887
-      ],
-      "tint": [
-        1.102,
-        1.113,
-        1.014
-      ],
-      "priority": 0.891,
-      "model": null
-    },
-    {
-      "id": "tree_24",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "college",
-      "position": [
-        77.15,
-        0,
-        -219.3
-      ],
-      "rotation": [
-        0,
-        1.027,
-        0
-      ],
-      "scale": [
-        1.179,
-        1.179,
-        1.179
-      ],
-      "tint": [
-        0.867,
-        0.898,
-        0.797
-      ],
-      "priority": 0.185,
-      "model": null
-    },
-    {
-      "id": "tree_25",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "college",
-      "position": [
-        89.81,
-        0,
-        -190.47
-      ],
-      "rotation": [
-        0,
-        4.975,
-        0
-      ],
-      "scale": [
-        1.146,
-        1.146,
-        1.146
-      ],
-      "tint": [
-        0.931,
-        0.992,
-        0.856
-      ],
-      "priority": 0.17,
-      "model": null
-    },
-    {
-      "id": "tree_26",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "college",
-      "position": [
-        99.5,
-        0,
-        -206.55
-      ],
-      "rotation": [
-        0,
-        1.475,
-        0
-      ],
-      "scale": [
-        1.153,
-        1.153,
-        1.153
-      ],
-      "tint": [
-        0.876,
-        0.927,
-        0.806
-      ],
-      "priority": 0.788,
-      "model": null
-    },
-    {
-      "id": "tree_27",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "college",
-      "position": [
-        107.88,
-        0,
-        -177.93
-      ],
-      "rotation": [
-        0,
-        3.524,
-        0
-      ],
-      "scale": [
-        1.145,
-        1.145,
-        1.145
-      ],
-      "tint": [
-        1.129,
-        1.128,
-        1.039
-      ],
-      "priority": 0.39,
-      "model": null
-    },
-    {
-      "id": "tree_28",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "college",
-      "position": [
-        120.77,
-        0,
-        -191.32
-      ],
-      "rotation": [
-        0,
-        4.478,
-        0
-      ],
-      "scale": [
-        0.829,
-        0.829,
-        0.829
-      ],
-      "tint": [
-        0.886,
-        0.877,
-        0.815
-      ],
-      "priority": 0.331,
-      "model": null
-    },
-    {
-      "id": "tree_29",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "college",
-      "position": [
-        123.91,
-        0,
-        -160.87
-      ],
-      "rotation": [
-        0,
-        0.343,
-        0
-      ],
-      "scale": [
-        1.162,
-        1.162,
-        1.162
-      ],
-      "tint": [
-        0.853,
-        0.848,
-        0.785
-      ],
-      "priority": 0.511,
-      "model": null
-    },
-    {
-      "id": "tree_30",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "college",
-      "position": [
-        138.9,
-        0,
-        -175.03
-      ],
-      "rotation": [
-        0,
-        4.009,
-        0
-      ],
-      "scale": [
-        1.044,
-        1.044,
-        1.044
-      ],
-      "tint": [
-        0.999,
-        1.023,
-        0.919
-      ],
-      "priority": 0.095,
-      "model": null
-    },
-    {
-      "id": "tree_31",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "hospital",
-      "position": [
-        140.84,
-        0,
-        -143.77
-      ],
-      "rotation": [
-        0,
-        5.499,
-        0
-      ],
-      "scale": [
-        0.878,
-        0.878,
-        0.878
-      ],
-      "tint": [
-        1.008,
-        1.052,
-        0.927
-      ],
-      "priority": 0.424,
-      "model": null
-    },
-    {
-      "id": "tree_32",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "college",
-      "position": [
-        156.36,
-        0,
-        -158.93
-      ],
-      "rotation": [
-        0,
-        3.752,
-        0
-      ],
-      "scale": [
-        0.916,
-        0.916,
-        0.916
-      ],
-      "tint": [
-        1.006,
-        1.019,
-        0.926
-      ],
-      "priority": 0.633,
-      "model": null
-    },
-    {
-      "id": "tree_33",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "hospital",
-      "position": [
-        157.73,
-        0,
-        -127.08
-      ],
-      "rotation": [
-        0,
-        2.811,
-        0
-      ],
-      "scale": [
-        0.926,
-        0.926,
-        0.926
-      ],
-      "tint": [
-        1.07,
-        1.135,
-        0.984
-      ],
-      "priority": 0.716,
-      "model": null
-    },
-    {
-      "id": "tree_34",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "hospital",
-      "position": [
-        171.76,
-        0,
-        -140.59
-      ],
-      "rotation": [
-        0,
-        1.88,
-        0
-      ],
-      "scale": [
-        0.856,
-        0.856,
-        0.856
-      ],
-      "tint": [
-        1.059,
-        1.014,
-        0.974
-      ],
-      "priority": 0.769,
-      "model": null
-    },
-    {
-      "id": "tree_35",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "hospital",
-      "position": [
-        175.5,
-        0,
-        -109.77
-      ],
-      "rotation": [
-        0,
-        2.77,
-        0
-      ],
-      "scale": [
-        0.985,
-        0.985,
-        0.985
-      ],
-      "tint": [
-        0.881,
-        0.848,
-        0.81
-      ],
-      "priority": 0.001,
-      "model": null
-    },
-    {
-      "id": "tree_36",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "hospital",
-      "position": [
-        189.53,
-        0,
-        -124.72
-      ],
-      "rotation": [
-        0,
-        4.449,
-        0
-      ],
-      "scale": [
-        0.965,
-        0.965,
-        0.965
-      ],
-      "tint": [
-        1.048,
-        1.084,
-        0.965
-      ],
-      "priority": 0.892,
-      "model": null
-    },
-    {
-      "id": "tree_37",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "hospital",
-      "position": [
-        191.58,
-        0,
-        -91.83
-      ],
-      "rotation": [
-        0,
-        0.833,
-        0
-      ],
-      "scale": [
-        1.027,
-        1.027,
-        1.027
-      ],
-      "tint": [
-        0.846,
-        0.9,
-        0.778
-      ],
-      "priority": 0.584,
-      "model": null
-    },
-    {
-      "id": "tree_38",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "hospital",
-      "position": [
-        206.49,
-        0,
-        -106.94
-      ],
-      "rotation": [
-        0,
-        0.376,
-        0
-      ],
-      "scale": [
-        1.083,
-        1.083,
-        1.083
-      ],
-      "tint": [
-        0.886,
-        0.921,
-        0.815
-      ],
-      "priority": 0.433,
-      "model": null
-    },
-    {
-      "id": "tree_39",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "hospital",
-      "position": [
-        208.31,
-        0,
-        -75.76
-      ],
-      "rotation": [
-        0,
-        4.146,
-        0
-      ],
-      "scale": [
-        0.825,
-        0.825,
-        0.825
-      ],
-      "tint": [
-        0.962,
-        0.964,
-        0.885
-      ],
-      "priority": 0.475,
-      "model": null
-    },
-    {
-      "id": "tree_40",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "hospital",
-      "position": [
-        222.55,
-        0,
-        -89.65
-      ],
-      "rotation": [
-        0,
-        2.136,
-        0
-      ],
-      "scale": [
-        0.832,
-        0.832,
-        0.832
-      ],
-      "tint": [
-        0.935,
-        0.989,
-        0.861
-      ],
-      "priority": 0.669,
-      "model": null
-    },
-    {
-      "id": "tree_41",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "hospital",
-      "position": [
-        226.35,
-        0,
-        -59.22
-      ],
-      "rotation": [
-        0,
-        2.312,
-        0
-      ],
-      "scale": [
-        0.915,
-        0.915,
-        0.915
-      ],
-      "tint": [
-        0.969,
-        1.015,
-        0.891
-      ],
-      "priority": 0.014,
-      "model": null
-    },
-    {
-      "id": "tree_42",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "hospital",
-      "position": [
-        240.13,
-        0,
-        -73.14
-      ],
-      "rotation": [
-        0,
-        0.331,
-        0
-      ],
-      "scale": [
-        0.908,
-        0.908,
-        0.908
-      ],
-      "tint": [
-        1.023,
-        1.07,
-        0.941
-      ],
-      "priority": 0.238,
-      "model": null
-    },
-    {
-      "id": "tree_43",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "hospital",
-      "position": [
-        241.84,
-        0,
-        -40.45
-      ],
-      "rotation": [
-        0,
-        4.439,
-        0
-      ],
-      "scale": [
-        1.143,
-        1.143,
-        1.143
-      ],
-      "tint": [
-        0.979,
-        0.958,
-        0.901
-      ],
-      "priority": 0.635,
-      "model": null
-    },
-    {
-      "id": "tree_44",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "hospital",
-      "position": [
-        257.17,
-        0,
-        -55.93
-      ],
-      "rotation": [
-        0,
-        2.242,
-        0
-      ],
-      "scale": [
-        0.996,
-        0.996,
-        0.996
-      ],
-      "tint": [
-        1.038,
-        1.084,
-        0.955
-      ],
-      "priority": 0.02,
-      "model": null
-    },
-    {
-      "id": "tree_45",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "hospital",
-      "position": [
-        258.73,
-        0,
-        -23.7
-      ],
-      "rotation": [
-        0,
-        2.361,
-        0
-      ],
-      "scale": [
-        0.981,
-        0.981,
-        0.981
-      ],
-      "tint": [
-        0.844,
-        0.878,
-        0.777
-      ],
-      "priority": 0.51,
-      "model": null
-    },
-    {
-      "id": "tree_46",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "hospital",
-      "position": [
-        271.74,
-        0,
-        -38.01
-      ],
-      "rotation": [
-        0,
-        5.648,
-        0
-      ],
-      "scale": [
-        0.943,
-        0.943,
-        0.943
-      ],
-      "tint": [
-        1.096,
-        1.084,
-        1.008
-      ],
-      "priority": 0.254,
-      "model": null
-    },
-    {
-      "id": "tree_47",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "east_gate",
-      "position": [
-        275.53,
-        0,
-        -7.47
-      ],
-      "rotation": [
-        0,
-        4.258,
-        0
-      ],
-      "scale": [
-        1.123,
-        1.123,
-        1.123
-      ],
-      "tint": [
-        1.061,
-        1.108,
-        0.976
-      ],
-      "priority": 0.121,
-      "model": null
-    },
-    {
-      "id": "tree_48",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "east_gate",
-      "position": [
-        290.11,
-        0,
-        -21.77
-      ],
-      "rotation": [
-        0,
-        5.783,
-        0
-      ],
-      "scale": [
-        1.16,
-        1.16,
-        1.16
-      ],
-      "tint": [
-        1.119,
-        1.176,
-        1.029
-      ],
-      "priority": 0.048,
-      "model": null
-    },
-    {
-      "id": "tree_49",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "east_gate",
-      "position": [
-        292.55,
-        0,
-        9.91
-      ],
-      "rotation": [
-        0,
-        1.723,
-        0
-      ],
-      "scale": [
-        1.179,
-        1.179,
-        1.179
-      ],
-      "tint": [
-        0.923,
-        0.924,
-        0.849
-      ],
-      "priority": 0.995,
-      "model": null
-    },
-    {
-      "id": "tree_50",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "east_gate",
-      "position": [
-        305.34,
-        0,
-        -2.74
-      ],
-      "rotation": [
-        0,
-        2.937,
-        0
-      ],
-      "scale": [
-        1.101,
-        1.101,
-        1.101
-      ],
-      "tint": [
-        0.975,
-        1.022,
-        0.897
-      ],
-      "priority": 0.673,
-      "model": null
-    },
-    {
-      "id": "tree_51",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "east_gate",
-      "position": [
-        310.47,
-        0,
-        26.54
-      ],
-      "rotation": [
-        0,
-        5.06,
-        0
-      ],
-      "scale": [
-        1.159,
-        1.159,
-        1.159
-      ],
-      "tint": [
-        1.067,
-        1.037,
-        0.982
-      ],
-      "priority": 0.14,
-      "model": null
-    },
-    {
-      "id": "tree_52",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "east_gate",
-      "position": [
-        323.35,
-        0,
-        13.13
-      ],
-      "rotation": [
-        0,
-        4.91,
-        0
-      ],
-      "scale": [
-        1.184,
-        1.184,
-        1.184
-      ],
-      "tint": [
-        0.863,
-        0.872,
-        0.794
-      ],
-      "priority": 0.263,
-      "model": null
-    },
-    {
-      "id": "tree_53",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "east_gate",
-      "position": [
-        326.09,
-        0,
-        44.16
-      ],
-      "rotation": [
-        0,
-        0.45,
-        0
-      ],
-      "scale": [
-        0.959,
-        0.959,
-        0.959
-      ],
-      "tint": [
-        0.881,
-        0.929,
-        0.81
-      ],
-      "priority": 0.936,
-      "model": null
-    },
-    {
-      "id": "tree_54",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "east_gate",
-      "position": [
-        340.12,
-        0,
-        31.91
-      ],
-      "rotation": [
-        0,
-        1.244,
-        0
-      ],
-      "scale": [
-        1.193,
-        1.193,
-        1.193
-      ],
-      "tint": [
-        1.136,
-        1.155,
-        1.045
-      ],
-      "priority": 0.834,
-      "model": null
-    },
-    {
-      "id": "tree_55",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "east_gate",
-      "position": [
-        341.46,
-        0,
-        62.82
-      ],
-      "rotation": [
-        0,
-        4.601,
-        0
-      ],
-      "scale": [
-        0.959,
-        0.959,
-        0.959
-      ],
-      "tint": [
-        1.061,
-        1.12,
-        0.976
-      ],
-      "priority": 0.499,
-      "model": null
-    },
-    {
-      "id": "tree_56",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "east_gate",
-      "position": [
-        355.56,
-        0,
-        49.46
-      ],
-      "rotation": [
-        0,
-        0.837,
-        0
-      ],
-      "scale": [
-        1.143,
-        1.143,
-        1.143
-      ],
-      "tint": [
-        1.111,
-        1.11,
-        1.023
-      ],
-      "priority": 0.753,
-      "model": null
-    },
-    {
-      "id": "tree_57",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "east_gate",
-      "position": [
-        359.22,
-        0,
-        78.86
-      ],
-      "rotation": [
-        0,
-        4.546,
-        0
-      ],
-      "scale": [
-        0.933,
-        0.933,
-        0.933
-      ],
-      "tint": [
-        1.04,
-        0.994,
-        0.957
-      ],
-      "priority": 0.787,
-      "model": null
-    },
-    {
-      "id": "tree_58",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "east_gate",
-      "position": [
-        372.48,
-        0,
-        66.19
-      ],
-      "rotation": [
-        0,
-        6.19,
-        0
-      ],
-      "scale": [
-        1.041,
-        1.041,
-        1.041
-      ],
-      "tint": [
-        1.005,
-        0.98,
-        0.924
-      ],
-      "priority": 0.043,
-      "model": null
-    },
-    {
-      "id": "tree_59",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "east_gate",
-      "position": [
-        380.09,
-        0,
-        93.6
-      ],
-      "rotation": [
-        0,
-        5.339,
-        0
-      ],
-      "scale": [
-        0.974,
-        0.974,
-        0.974
-      ],
-      "tint": [
-        1.13,
-        1.176,
-        1.04
-      ],
-      "priority": 0.955,
-      "model": null
-    },
-    {
-      "id": "tree_60",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "east_gate",
-      "position": [
-        391.02,
-        0,
-        77.65
-      ],
-      "rotation": [
-        0,
-        0.173,
-        0
-      ],
-      "scale": [
-        0.909,
-        0.909,
-        0.909
-      ],
-      "tint": [
-        0.98,
-        1.016,
-        0.902
-      ],
-      "priority": 0.174,
-      "model": null
-    },
-    {
-      "id": "tree_61",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "east_gate",
-      "position": [
-        400.62,
-        0,
-        106.62
-      ],
-      "rotation": [
-        0,
-        1.576,
-        0
-      ],
-      "scale": [
-        1.06,
-        1.06,
-        1.06
-      ],
-      "tint": [
-        1.034,
-        0.986,
-        0.952
-      ],
-      "priority": 0.739,
-      "model": null
-    },
-    {
-      "id": "tree_62",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "east_gate",
-      "position": [
-        410.32,
-        0,
-        91.41
-      ],
-      "rotation": [
-        0,
-        3.934,
-        0
-      ],
-      "scale": [
-        0.929,
-        0.929,
-        0.929
-      ],
-      "tint": [
-        1.007,
-        1.004,
-        0.926
-      ],
-      "priority": 0.223,
-      "model": null
-    },
-    {
-      "id": "tree_63",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "engineering",
-      "position": [
-        -219.93,
-        0,
-        -22.02
-      ],
-      "rotation": [
-        0,
-        0.105,
-        0
-      ],
-      "scale": [
-        1.079,
-        1.079,
-        1.079
-      ],
-      "tint": [
-        1.086,
-        1.145,
-        0.999
-      ],
-      "priority": 0.856,
-      "model": null
-    },
-    {
-      "id": "tree_64",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "engineering",
-      "position": [
-        -241.82,
-        0,
-        -5.04
-      ],
-      "rotation": [
-        0,
-        3.177,
-        0
-      ],
-      "scale": [
-        1.116,
-        1.116,
-        1.116
-      ],
-      "tint": [
-        1.005,
-        0.966,
-        0.924
-      ],
-      "priority": 0.165,
-      "model": null
-    },
-    {
-      "id": "tree_65",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "engineering",
-      "position": [
-        -261.75,
-        0,
-        14.51
-      ],
-      "rotation": [
-        0,
-        4.931,
-        0
-      ],
-      "scale": [
-        1.066,
-        1.066,
-        1.066
-      ],
-      "tint": [
-        1.043,
-        1.005,
-        0.96
-      ],
-      "priority": 0.569,
-      "model": null
-    },
-    {
-      "id": "tree_66",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "engineering",
-      "position": [
-        -293.16,
-        0,
-        21.36
-      ],
-      "rotation": [
-        0,
-        1.859,
-        0
-      ],
-      "scale": [
-        0.947,
-        0.947,
-        0.947
-      ],
-      "tint": [
-        1.075,
-        1.118,
-        0.989
-      ],
-      "priority": 0.276,
-      "model": null
-    },
-    {
-      "id": "tree_67",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "engineering",
-      "position": [
-        -248,
-        0,
-        44.88
-      ],
-      "rotation": [
-        0,
-        1.565,
-        0
-      ],
-      "scale": [
-        1.2,
-        1.2,
-        1.2
-      ],
-      "tint": [
-        0.953,
-        1.009,
-        0.877
-      ],
-      "priority": 0.115,
-      "model": null
-    },
-    {
-      "id": "tree_68",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "engineering",
-      "position": [
-        -221.47,
-        0,
-        59.54
-      ],
-      "rotation": [
-        0,
-        3.139,
-        0
-      ],
-      "scale": [
-        1.169,
-        1.169,
-        1.169
-      ],
-      "tint": [
-        1.002,
-        1.054,
-        0.921
-      ],
-      "priority": 0.094,
-      "model": null
-    },
-    {
-      "id": "tree_69",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "engineering",
-      "position": [
-        -200.44,
-        0,
-        40.4
-      ],
-      "rotation": [
-        0,
-        1.661,
-        0
-      ],
-      "scale": [
-        1.116,
-        1.116,
-        1.116
-      ],
-      "tint": [
-        0.96,
-        1.005,
-        0.883
-      ],
-      "priority": 0.426,
-      "model": null
-    },
-    {
-      "id": "tree_70",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "engineering",
-      "position": [
-        -180.66,
-        0,
-        14.69
-      ],
-      "rotation": [
-        0,
-        0.45,
-        0
-      ],
-      "scale": [
-        0.871,
-        0.871,
-        0.871
-      ],
-      "tint": [
-        1.042,
-        1.048,
-        0.958
-      ],
-      "priority": 0.855,
-      "model": null
-    },
-    {
-      "id": "tree_71",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -35.51,
-        0,
-        -232.72
-      ],
-      "rotation": [
-        0,
-        3.468,
-        0
-      ],
-      "scale": [
-        1.094,
-        1.094,
-        1.094
-      ],
-      "tint": [
-        1.095,
-        1.15,
-        1.007
-      ],
-      "priority": 0.964,
-      "model": null
-    },
-    {
-      "id": "tree_72",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -57.31,
-        0,
-        -214.41
-      ],
-      "rotation": [
-        0,
-        5.691,
-        0
-      ],
-      "scale": [
-        1.082,
-        1.082,
-        1.082
-      ],
-      "tint": [
-        0.981,
-        1.003,
-        0.902
-      ],
-      "priority": 0.641,
-      "model": null
-    },
-    {
-      "id": "tree_73",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -75.74,
-        0,
-        -194.07
-      ],
-      "rotation": [
-        0,
-        4.405,
-        0
-      ],
-      "scale": [
-        0.867,
-        0.867,
-        0.867
-      ],
-      "tint": [
-        0.979,
-        1.027,
-        0.901
-      ],
-      "priority": 0.84,
-      "model": null
-    },
-    {
-      "id": "tree_74",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -106.87,
-        0,
-        -184.21
-      ],
-      "rotation": [
-        0,
-        1.798,
-        0
-      ],
-      "scale": [
-        0.834,
-        0.834,
-        0.834
-      ],
-      "tint": [
-        0.955,
-        1.01,
-        0.879
-      ],
-      "priority": 0.632,
-      "model": null
-    },
-    {
-      "id": "tree_75",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -124.69,
-        0,
-        -163.8
-      ],
-      "rotation": [
-        0,
-        3.201,
-        0
-      ],
-      "scale": [
-        1.087,
-        1.087,
-        1.087
-      ],
-      "tint": [
-        1.057,
-        1.061,
-        0.972
-      ],
-      "priority": 0.772,
-      "model": null
-    },
-    {
-      "id": "tree_76",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -134.98,
-        0,
-        -134.23
-      ],
-      "rotation": [
-        0,
-        1.418,
-        0
-      ],
-      "scale": [
-        0.881,
-        0.881,
-        0.881
-      ],
-      "tint": [
-        0.867,
-        0.881,
-        0.797
-      ],
-      "priority": 0.573,
-      "model": null
-    },
-    {
-      "id": "tree_77",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -165.83,
-        0,
-        -124.9
-      ],
-      "rotation": [
-        0,
-        6.128,
-        0
-      ],
-      "scale": [
-        0.959,
-        0.959,
-        0.959
-      ],
-      "tint": [
-        0.868,
-        0.863,
-        0.799
-      ],
-      "priority": 0.771,
-      "model": null
-    },
-    {
-      "id": "tree_78",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -185.75,
-        0,
-        -105.73
-      ],
-      "rotation": [
-        0,
-        0.507,
-        0
-      ],
-      "scale": [
-        0.903,
-        0.903,
-        0.903
-      ],
-      "tint": [
-        1.134,
-        1.102,
-        1.043
-      ],
-      "priority": 0.789,
-      "model": null
-    },
-    {
-      "id": "tree_79",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -192.83,
-        0,
-        -73.28
-      ],
-      "rotation": [
-        0,
-        1.727,
-        0
-      ],
-      "scale": [
-        1.008,
-        1.008,
-        1.008
-      ],
-      "tint": [
-        1.01,
-        1.039,
-        0.929
-      ],
-      "priority": 0.353,
-      "model": null
-    },
-    {
-      "id": "tree_80",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -212.29,
-        0,
-        -54.14
-      ],
-      "rotation": [
-        0,
-        2.882,
-        0
-      ],
-      "scale": [
-        1.119,
-        1.119,
-        1.119
-      ],
-      "tint": [
-        1.018,
-        1.04,
-        0.936
-      ],
-      "priority": 0.878,
-      "model": null
-    },
-    {
-      "id": "tree_81",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "engineering",
-      "position": [
-        -203.48,
-        0,
-        -9.04
-      ],
-      "rotation": [
-        0,
-        5.038,
-        0
-      ],
-      "scale": [
-        1.069,
-        1.069,
-        1.069
-      ],
-      "tint": [
-        1.083,
-        1.114,
-        0.996
-      ],
-      "priority": 0.557,
-      "model": null
-    },
-    {
-      "id": "tree_82",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "engineering",
-      "position": [
-        -175.21,
-        0,
-        -9.92
-      ],
-      "rotation": [
-        0,
-        1.399,
-        0
-      ],
-      "scale": [
-        1.022,
-        1.022,
-        1.022
-      ],
-      "tint": [
-        0.862,
-        0.84,
-        0.793
-      ],
-      "priority": 0.406,
-      "model": null
-    },
-    {
-      "id": "tree_83",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "engineering",
-      "position": [
-        -157.4,
-        0,
-        -19.96
-      ],
-      "rotation": [
-        0,
-        4.061,
-        0
-      ],
-      "scale": [
-        0.868,
-        0.868,
-        0.868
-      ],
-      "tint": [
-        0.938,
-        0.977,
-        0.863
-      ],
-      "priority": 0.107,
-      "model": null
-    },
-    {
-      "id": "tree_84",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "pharmacy_east",
-      "position": [
-        243.74,
-        0,
-        -0.56
-      ],
-      "rotation": [
-        0,
-        4.617,
-        0
-      ],
-      "scale": [
-        0.927,
-        0.927,
-        0.927
-      ],
-      "tint": [
-        1.122,
-        1.072,
-        1.032
-      ],
-      "priority": 0.079,
-      "model": null
-    },
-    {
-      "id": "tree_85",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "pharmacy_east",
-      "position": [
-        228.46,
-        0,
-        27.02
-      ],
-      "rotation": [
-        0,
-        5.396,
-        0
-      ],
-      "scale": [
-        0.962,
-        0.962,
-        0.962
-      ],
-      "tint": [
-        1.108,
-        1.156,
-        1.019
-      ],
-      "priority": 0.429,
-      "model": null
-    },
-    {
-      "id": "tree_86",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "pharmacy_east",
-      "position": [
-        205.11,
-        0,
-        41.46
-      ],
-      "rotation": [
-        0,
-        5.43,
-        0
-      ],
-      "scale": [
-        0.869,
-        0.869,
-        0.869
-      ],
-      "tint": [
-        0.911,
-        0.913,
-        0.838
-      ],
-      "priority": 0.856,
-      "model": null
-    },
-    {
-      "id": "tree_87",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "pharmacy_east",
-      "position": [
-        180.93,
-        0,
-        56.01
-      ],
-      "rotation": [
-        0,
-        3.975,
-        0
-      ],
-      "scale": [
-        1.003,
-        1.003,
-        1.003
-      ],
-      "tint": [
-        0.891,
-        0.879,
-        0.819
-      ],
-      "priority": 0.458,
-      "model": null
-    },
-    {
-      "id": "tree_88",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "pharmacy_east",
-      "position": [
-        149.95,
-        0,
-        59.43
-      ],
-      "rotation": [
-        0,
-        3.095,
-        0
-      ],
-      "scale": [
-        0.84,
-        0.84,
-        0.84
-      ],
-      "tint": [
-        0.914,
-        0.975,
-        0.841
-      ],
-      "priority": 0.996,
-      "model": null
-    },
-    {
-      "id": "tree_89",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "pharmacy_east",
-      "position": [
-        129.37,
-        0,
-        57.05
-      ],
-      "rotation": [
-        0,
-        5.74,
-        0
-      ],
-      "scale": [
-        1.096,
-        1.096,
-        1.096
-      ],
-      "tint": [
-        1.083,
-        1.154,
-        0.996
-      ],
-      "priority": 0.149,
-      "model": null
-    },
-    {
-      "id": "tree_90",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "pharmacy_east",
-      "position": [
-        97.46,
-        0,
-        63.98
-      ],
-      "rotation": [
-        0,
-        2.837,
-        0
-      ],
-      "scale": [
-        0.927,
-        0.927,
-        0.927
-      ],
-      "tint": [
-        0.871,
-        0.896,
-        0.802
-      ],
-      "priority": 0.148,
-      "model": null
-    },
-    {
-      "id": "tree_91",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "central_campus",
-      "position": [
-        75.44,
-        0,
-        40.11
-      ],
-      "rotation": [
-        0,
-        5.673,
-        0
-      ],
-      "scale": [
-        0.948,
-        0.948,
-        0.948
-      ],
-      "tint": [
-        0.853,
-        0.834,
-        0.785
-      ],
-      "priority": 0.649,
-      "model": null
-    },
-    {
-      "id": "tree_92",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "central_campus",
-      "position": [
-        49.62,
-        0,
-        31.48
-      ],
-      "rotation": [
-        0,
-        6.037,
-        0
-      ],
-      "scale": [
-        0.887,
-        0.887,
-        0.887
-      ],
-      "tint": [
-        1.032,
-        1.09,
-        0.95
-      ],
-      "priority": 0.306,
-      "model": null
-    },
-    {
-      "id": "tree_93",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "central_campus",
-      "position": [
-        21.45,
-        0,
-        24.46
-      ],
-      "rotation": [
-        0,
-        3.14,
-        0
-      ],
-      "scale": [
-        0.907,
-        0.907,
-        0.907
-      ],
-      "tint": [
-        1.067,
-        1.037,
-        0.982
-      ],
-      "priority": 0.84,
-      "model": null
-    },
-    {
-      "id": "tree_94",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "central_campus",
-      "position": [
-        -3.75,
-        0,
-        15.53
-      ],
-      "rotation": [
-        0,
-        5.988,
-        0
-      ],
-      "scale": [
-        1.174,
-        1.174,
-        1.174
-      ],
-      "tint": [
-        0.963,
-        0.928,
-        0.886
-      ],
-      "priority": 0.193,
-      "model": null
-    },
-    {
-      "id": "tree_95",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "central_campus",
-      "position": [
-        -35.77,
-        0,
-        20.86
-      ],
-      "rotation": [
-        0,
-        2.405,
-        0
-      ],
-      "scale": [
-        0.875,
-        0.875,
-        0.875
-      ],
-      "tint": [
-        0.886,
-        0.944,
-        0.815
-      ],
-      "priority": 0.008,
-      "model": null
-    },
-    {
-      "id": "tree_96",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "central_campus",
-      "position": [
-        -62.74,
-        0,
-        13.63
-      ],
-      "rotation": [
-        0,
-        5.425,
-        0
-      ],
-      "scale": [
-        0.895,
-        0.895,
-        0.895
-      ],
-      "tint": [
-        0.988,
-        1.004,
-        0.909
-      ],
-      "priority": 0.266,
-      "model": null
-    },
-    {
-      "id": "tree_97",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "engineering",
-      "position": [
-        -142.98,
-        0,
-        -33.69
-      ],
-      "rotation": [
-        0,
-        2.433,
-        0
-      ],
-      "scale": [
-        0.852,
-        0.852,
-        0.852
-      ],
-      "tint": [
-        0.892,
-        0.931,
-        0.82
-      ],
-      "priority": 0.555,
-      "model": null
-    },
-    {
-      "id": "tree_98",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -161.73,
-        0,
-        -55.77
-      ],
-      "rotation": [
-        0,
-        3.549,
-        0
-      ],
-      "scale": [
-        1.146,
-        1.146,
-        1.146
-      ],
-      "tint": [
-        1.069,
-        1.04,
-        0.983
-      ],
-      "priority": 0.648,
-      "model": null
-    },
-    {
-      "id": "tree_99",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -170.84,
-        0,
-        -66.46
-      ],
-      "rotation": [
-        0,
-        3.141,
-        0
-      ],
-      "scale": [
-        0.897,
-        0.897,
-        0.897
-      ],
-      "tint": [
-        1.131,
-        1.192,
-        1.04
-      ],
-      "priority": 0.538,
-      "model": null
-    },
-    {
-      "id": "tree_100",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -201.28,
-        0,
-        -58.69
-      ],
-      "rotation": [
-        0,
-        6.226,
-        0
-      ],
-      "scale": [
-        0.989,
-        0.989,
-        0.989
-      ],
-      "tint": [
-        0.992,
-        1.024,
-        0.912
-      ],
-      "priority": 0.636,
-      "model": null
-    },
-    {
-      "id": "tree_101",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -51.72,
-        0,
-        -214.11
-      ],
-      "rotation": [
-        0,
-        1.403,
-        0
-      ],
-      "scale": [
-        0.949,
-        0.949,
-        0.949
-      ],
-      "tint": [
-        0.869,
-        0.831,
-        0.8
-      ],
-      "priority": 0.45,
-      "model": null
-    },
-    {
-      "id": "tree_102",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -63.34,
-        0,
-        -202.36
-      ],
-      "rotation": [
-        0,
-        0.075,
-        0
-      ],
-      "scale": [
-        1.151,
-        1.151,
-        1.151
-      ],
-      "tint": [
-        0.853,
-        0.817,
-        0.784
-      ],
-      "priority": 0.428,
-      "model": null
-    },
-    {
-      "id": "tree_103",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -74.96,
-        0,
-        -186.85
-      ],
-      "rotation": [
-        0,
-        5.086,
-        0
-      ],
-      "scale": [
-        1.031,
-        1.031,
-        1.031
-      ],
-      "tint": [
-        1.051,
-        1.078,
-        0.967
-      ],
-      "priority": 0.11,
-      "model": null
-    },
-    {
-      "id": "tree_104",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -82.48,
-        0,
-        -178.14
-      ],
-      "rotation": [
-        0,
-        6.196,
-        0
-      ],
-      "scale": [
-        1.092,
-        1.092,
-        1.092
-      ],
-      "tint": [
-        0.921,
-        0.933,
-        0.847
-      ],
-      "priority": 0.122,
-      "model": null
-    },
-    {
-      "id": "tree_105",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -95.01,
-        0,
-        -166.35
-      ],
-      "rotation": [
-        0,
-        3.736,
-        0
-      ],
-      "scale": [
-        1.058,
-        1.058,
-        1.058
-      ],
-      "tint": [
-        0.942,
-        0.936,
-        0.866
-      ],
-      "priority": 0.788,
-      "model": null
-    },
-    {
-      "id": "tree_106",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -108.38,
-        0,
-        -153
-      ],
-      "rotation": [
-        0,
-        0.007,
-        0
-      ],
-      "scale": [
-        0.992,
-        0.992,
-        0.992
-      ],
-      "tint": [
-        1.034,
-        1.043,
-        0.951
-      ],
-      "priority": 0.997,
-      "model": null
-    },
-    {
-      "id": "tree_107",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -122.74,
-        0,
-        -139.38
-      ],
-      "rotation": [
-        0,
-        6.178,
-        0
-      ],
-      "scale": [
-        0.954,
-        0.954,
-        0.954
-      ],
-      "tint": [
-        1.035,
-        1.027,
-        0.952
-      ],
-      "priority": 0.027,
-      "model": null
-    },
-    {
-      "id": "tree_108",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -131.77,
-        0,
-        -123.87
-      ],
-      "rotation": [
-        0,
-        3.027,
-        0
-      ],
-      "scale": [
-        1.02,
-        1.02,
-        1.02
-      ],
-      "tint": [
-        0.858,
-        0.899,
-        0.789
-      ],
-      "priority": 0.322,
-      "model": null
-    },
-    {
-      "id": "tree_109",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -144.7,
-        0,
-        -113.22
-      ],
-      "rotation": [
-        0,
-        4.737,
-        0
-      ],
-      "scale": [
-        0.868,
-        0.868,
-        0.868
-      ],
-      "tint": [
-        0.964,
-        0.931,
-        0.887
-      ],
-      "priority": 0.416,
-      "model": null
-    },
-    {
-      "id": "tree_110",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -153.69,
-        0,
-        -99.7
-      ],
-      "rotation": [
-        0,
-        4.307,
-        0
-      ],
-      "scale": [
-        0.917,
-        0.917,
-        0.917
-      ],
-      "tint": [
-        0.892,
-        0.954,
-        0.821
-      ],
-      "priority": 0.085,
-      "model": null
-    },
-    {
-      "id": "tree_111",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -159.92,
-        0,
-        -93.05
-      ],
-      "rotation": [
-        0,
-        4.185,
-        0
-      ],
-      "scale": [
-        1.147,
-        1.147,
-        1.147
-      ],
-      "tint": [
-        0.998,
-        0.984,
-        0.918
-      ],
-      "priority": 0.795,
-      "model": null
-    },
-    {
-      "id": "tree_112",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -160.84,
-        0,
-        -83.99
-      ],
-      "rotation": [
-        0,
-        5.136,
-        0
-      ],
-      "scale": [
-        0.853,
-        0.853,
-        0.853
-      ],
-      "tint": [
-        0.916,
-        0.934,
-        0.843
-      ],
-      "priority": 0.41,
-      "model": null
-    },
-    {
-      "id": "tree_113",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -148.68,
-        0,
-        -83.23
-      ],
-      "rotation": [
-        0,
-        3.755,
-        0
-      ],
-      "scale": [
-        0.901,
-        0.901,
-        0.901
-      ],
-      "tint": [
-        1.032,
-        1.028,
-        0.949
-      ],
-      "priority": 0.144,
-      "model": null
-    },
-    {
-      "id": "tree_114",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -140.22,
-        0,
-        -82.85
-      ],
-      "rotation": [
-        0,
-        4.933,
-        0
-      ],
-      "scale": [
-        0.892,
-        0.892,
-        0.892
-      ],
-      "tint": [
-        1.053,
-        1.023,
-        0.969
-      ],
-      "priority": 0.465,
-      "model": null
-    },
-    {
-      "id": "tree_115",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -120.59,
-        0,
-        -81.7
-      ],
-      "rotation": [
-        0,
-        4.187,
-        0
-      ],
-      "scale": [
-        1.023,
-        1.023,
-        1.023
-      ],
-      "tint": [
-        0.991,
-        1.06,
-        0.912
-      ],
-      "priority": 0.72,
-      "model": null
-    },
-    {
-      "id": "tree_116",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -105.49,
-        0,
-        -77.88
-      ],
-      "rotation": [
-        0,
-        2.437,
-        0
-      ],
-      "scale": [
-        1.044,
-        1.044,
-        1.044
-      ],
-      "tint": [
-        0.874,
-        0.877,
-        0.804
-      ],
-      "priority": 0.027,
-      "model": null
-    },
-    {
-      "id": "tree_117",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -82.53,
-        0,
-        -70.95
-      ],
-      "rotation": [
-        0,
-        5.012,
-        0
-      ],
-      "scale": [
-        0.926,
-        0.926,
-        0.926
-      ],
-      "tint": [
-        1.07,
-        1.083,
-        0.984
-      ],
-      "priority": 0.369,
-      "model": null
-    },
-    {
-      "id": "tree_118",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -69.82,
-        0,
-        -67.9
-      ],
-      "rotation": [
-        0,
-        4.252,
-        0
-      ],
-      "scale": [
-        0.814,
-        0.814,
-        0.814
-      ],
-      "tint": [
-        0.903,
-        0.886,
-        0.831
-      ],
-      "priority": 0.361,
-      "model": null
-    },
-    {
-      "id": "tree_119",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "grounds_main",
-      "position": [
-        -47.84,
-        0,
-        -63.86
-      ],
-      "rotation": [
-        0,
-        4.161,
-        0
-      ],
-      "scale": [
-        1.159,
-        1.159,
-        1.159
-      ],
-      "tint": [
-        0.941,
-        0.921,
-        0.865
-      ],
-      "priority": 0.73,
-      "model": null
-    },
-    {
-      "id": "tree_120",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -31.8,
-        0,
-        -62.75
-      ],
-      "rotation": [
-        0,
-        1.334,
-        0
-      ],
-      "scale": [
-        0.825,
-        0.825,
-        0.825
-      ],
-      "tint": [
-        1.089,
-        1.143,
-        1.002
-      ],
-      "priority": 0.381,
-      "model": null
-    },
-    {
-      "id": "tree_121",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -11.21,
-        0,
-        -56.18
-      ],
-      "rotation": [
-        0,
-        0.754,
-        0
-      ],
-      "scale": [
-        1.048,
-        1.048,
-        1.048
-      ],
-      "tint": [
-        1.097,
-        1.152,
-        1.009
-      ],
-      "priority": 0.657,
-      "model": null
-    },
-    {
-      "id": "tree_122",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_main",
-      "position": [
-        1.79,
-        0,
-        -54.9
-      ],
-      "rotation": [
-        0,
-        0.18,
-        0
-      ],
-      "scale": [
-        1.129,
-        1.129,
-        1.129
-      ],
-      "tint": [
-        0.869,
-        0.864,
-        0.8
-      ],
-      "priority": 0.525,
-      "model": null
-    },
-    {
-      "id": "tree_123",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_main",
-      "position": [
-        19.92,
-        0,
-        -51.89
-      ],
-      "rotation": [
-        0,
-        0.6,
-        0
-      ],
-      "scale": [
-        0.882,
-        0.882,
-        0.882
-      ],
-      "tint": [
-        0.975,
-        0.968,
-        0.897
-      ],
-      "priority": 0.845,
-      "model": null
-    },
-    {
-      "id": "tree_124",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "central_campus",
-      "position": [
-        38.66,
-        0,
-        -47.8
-      ],
-      "rotation": [
-        0,
-        5.457,
-        0
-      ],
-      "scale": [
-        0.811,
-        0.811,
-        0.811
-      ],
-      "tint": [
-        1.074,
-        1.064,
-        0.988
-      ],
-      "priority": 0.164,
-      "model": null
-    },
-    {
-      "id": "tree_125",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "central_campus",
-      "position": [
-        51.53,
-        0,
-        -45.5
-      ],
-      "rotation": [
-        0,
-        2.992,
-        0
-      ],
-      "scale": [
-        0.854,
-        0.854,
-        0.854
-      ],
-      "tint": [
-        0.883,
-        0.928,
-        0.813
-      ],
-      "priority": 0.82,
-      "model": null
-    },
-    {
-      "id": "tree_126",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_main",
-      "position": [
-        60.51,
-        0,
-        -52.73
-      ],
-      "rotation": [
-        0,
-        4.563,
-        0
-      ],
-      "scale": [
-        1.098,
-        1.098,
-        1.098
-      ],
-      "tint": [
-        0.882,
-        0.932,
-        0.811
-      ],
-      "priority": 0.013,
-      "model": null
-    },
-    {
-      "id": "tree_127",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "grounds_main",
-      "position": [
-        61.98,
-        0,
-        -66.82
-      ],
-      "rotation": [
-        0,
-        6.235,
-        0
-      ],
-      "scale": [
-        0.888,
-        0.888,
-        0.888
-      ],
-      "tint": [
-        1.017,
         0.97,
-        0.936
-      ],
-      "priority": 0.222,
-      "model": null
-    },
-    {
-      "id": "tree_128",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "grounds_main",
-      "position": [
-        66.24,
-        0,
-        -85.04
-      ],
-      "rotation": [
-        0,
-        3.187,
-        0
-      ],
-      "scale": [
-        1.028,
-        1.028,
-        1.028
-      ],
-      "tint": [
-        0.925,
-        0.936,
-        0.851
-      ],
-      "priority": 0.751,
-      "model": null
-    },
-    {
-      "id": "tree_129",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "grounds_main",
-      "position": [
-        66.55,
-        0,
-        -105.89
-      ],
-      "rotation": [
-        0,
-        2.561,
-        0
-      ],
-      "scale": [
-        1.19,
-        1.19,
-        1.19
-      ],
-      "tint": [
-        0.863,
-        0.913,
-        0.794
-      ],
-      "priority": 0.232,
-      "model": null
-    },
-    {
-      "id": "tree_130",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_main",
-      "position": [
-        66.68,
-        0,
-        -120.1
-      ],
-      "rotation": [
-        0,
-        4.573,
-        0
-      ],
-      "scale": [
-        0.8,
-        0.8,
-        0.8
-      ],
-      "tint": [
-        1.115,
-        1.068,
-        1.026
-      ],
-      "priority": 0.141,
-      "model": null
-    },
-    {
-      "id": "tree_131",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "grounds_main",
-      "position": [
-        68.21,
-        0,
-        -138.86
-      ],
-      "rotation": [
-        0,
-        3.387,
-        0
-      ],
-      "scale": [
-        0.933,
-        0.933,
-        0.933
-      ],
-      "tint": [
-        1.069,
-        1.118,
-        0.984
-      ],
-      "priority": 0.195,
-      "model": null
-    },
-    {
-      "id": "tree_132",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "college",
-      "position": [
-        69.94,
-        0,
-        -156.37
-      ],
-      "rotation": [
-        0,
-        1.322,
-        0
-      ],
-      "scale": [
-        0.913,
-        0.913,
-        0.913
-      ],
-      "tint": [
-        0.953,
-        1,
-        0.877
-      ],
-      "priority": 0.27,
-      "model": null
-    },
-    {
-      "id": "tree_133",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "college",
-      "position": [
-        70.58,
-        0,
-        -168.57
-      ],
-      "rotation": [
-        0,
-        6.025,
-        0
-      ],
-      "scale": [
-        0.892,
-        0.892,
-        0.892
-      ],
-      "tint": [
-        1.102,
-        1.105,
-        1.014
-      ],
-      "priority": 0.417,
-      "model": null
-    },
-    {
-      "id": "tree_134",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "college",
-      "position": [
-        74.39,
-        0,
-        -187.63
-      ],
-      "rotation": [
-        0,
-        4.665,
-        0
-      ],
-      "scale": [
-        1.056,
-        1.056,
-        1.056
-      ],
-      "tint": [
-        0.984,
-        0.977,
-        0.905
-      ],
-      "priority": 0.311,
-      "model": null
-    },
-    {
-      "id": "tree_135",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_main",
-      "position": [
-        26.79,
-        0,
-        -215.31
-      ],
-      "rotation": [
-        0,
-        0.647,
-        0
-      ],
-      "scale": [
-        1.168,
-        1.168,
-        1.168
-      ],
-      "tint": [
-        0.933,
-        0.918,
-        0.859
-      ],
-      "priority": 0.786,
-      "model": null
-    },
-    {
-      "id": "tree_136",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_main",
-      "position": [
-        9.83,
-        0,
-        -219.77
-      ],
-      "rotation": [
-        0,
-        3.342,
-        0
-      ],
-      "scale": [
-        0.944,
-        0.944,
-        0.944
-      ],
-      "tint": [
-        1.023,
-        1.029,
-        0.941
-      ],
-      "priority": 0.428,
-      "model": null
-    },
-    {
-      "id": "tree_137",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -2.99,
-        0,
-        -223.83
-      ],
-      "rotation": [
-        0,
-        2.304,
-        0
-      ],
-      "scale": [
-        0.87,
-        0.87,
-        0.87
-      ],
-      "tint": [
-        1.135,
-        1.138,
-        1.044
-      ],
-      "priority": 0.356,
-      "model": null
-    },
-    {
-      "id": "tree_138",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "grounds_main",
-      "position": [
-        -25.68,
-        0,
-        -235.5
-      ],
-      "rotation": [
-        0,
-        2.147,
-        0
-      ],
-      "scale": [
-        1.064,
-        1.064,
-        1.064
-      ],
-      "tint": [
-        1.099,
-        1.116,
-        1.011
-      ],
-      "priority": 0.526,
-      "model": null
-    },
-    {
-      "id": "tree_139",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "central_campus",
-      "position": [
-        -89.68,
-        0,
-        26.55
-      ],
-      "rotation": [
-        0,
-        3.023,
-        0
-      ],
-      "scale": [
-        1.011,
-        1.011,
-        1.011
-      ],
-      "tint": [
-        0.948,
-        0.95,
-        0.872
-      ],
-      "priority": 0.104,
-      "model": null
-    },
-    {
-      "id": "tree_140",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "central_campus",
-      "position": [
-        -95.27,
-        0,
-        44.56
-      ],
-      "rotation": [
-        0,
-        0.676,
-        0
-      ],
-      "scale": [
-        1.082,
-        1.082,
-        1.082
-      ],
-      "tint": [
-        1.122,
-        1.131,
-        1.032
-      ],
-      "priority": 0.091,
-      "model": null
-    },
-    {
-      "id": "tree_141",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_south",
-      "position": [
-        -99.55,
-        0,
-        63.29
-      ],
-      "rotation": [
-        0,
-        0.148,
-        0
-      ],
-      "scale": [
-        1.096,
-        1.096,
-        1.096
-      ],
-      "tint": [
-        0.948,
-        0.954,
-        0.872
-      ],
-      "priority": 0.94,
-      "model": null
-    },
-    {
-      "id": "tree_142",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_south",
-      "position": [
-        -97.61,
-        0,
-        85.6
-      ],
-      "rotation": [
-        0,
-        3.09,
-        0
-      ],
-      "scale": [
-        1.096,
-        1.096,
-        1.096
-      ],
-      "tint": [
-        1.076,
-        1.089,
-        0.99
-      ],
-      "priority": 0.359,
-      "model": null
-    },
-    {
-      "id": "tree_143",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_south",
-      "position": [
-        -88.66,
-        0,
-        99.49
-      ],
-      "rotation": [
-        0,
-        0.293,
-        0
-      ],
-      "scale": [
-        1.176,
-        1.176,
-        1.176
-      ],
-      "tint": [
-        1.121,
-        1.12,
-        1.031
-      ],
-      "priority": 0.273,
-      "model": null
-    },
-    {
-      "id": "tree_144",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "grounds_south",
-      "position": [
-        -81.4,
-        0,
-        110.28
-      ],
-      "rotation": [
-        0,
-        6.242,
-        0
-      ],
-      "scale": [
-        1.059,
-        1.059,
-        1.059
-      ],
-      "tint": [
-        0.896,
-        0.901,
-        0.825
-      ],
-      "priority": 0.689,
-      "model": null
-    },
-    {
-      "id": "tree_145",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_south",
-      "position": [
-        -75,
-        0,
-        118
-      ],
-      "rotation": [
-        0,
-        2.702,
-        0
-      ],
-      "scale": [
-        1.108,
-        1.108,
-        1.108
-      ],
-      "tint": [
-        0.858,
-        0.898,
-        0.789
-      ],
-      "priority": 0.035,
-      "model": null
-    },
-    {
-      "id": "tree_146",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "grounds_south",
-      "position": [
-        -71.31,
-        0,
-        122.81
-      ],
-      "rotation": [
-        0,
-        1.908,
-        0
-      ],
-      "scale": [
-        1.069,
-        1.069,
-        1.069
-      ],
-      "tint": [
-        1.048,
-        1.109,
-        0.965
-      ],
-      "priority": 0.567,
-      "model": null
-    },
-    {
-      "id": "tree_147",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "grounds_south",
-      "position": [
-        -64.04,
-        0,
-        124.48
-      ],
-      "rotation": [
-        0,
-        1.905,
-        0
-      ],
-      "scale": [
-        1.085,
-        1.085,
-        1.085
-      ],
-      "tint": [
-        0.96,
-        0.94,
-        0.883
-      ],
-      "priority": 0.336,
-      "model": null
-    },
-    {
-      "id": "tree_148",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "grounds_south",
-      "position": [
-        -50.15,
-        0,
-        125.96
-      ],
-      "rotation": [
-        0,
-        1.239,
-        0
-      ],
-      "scale": [
-        1.007,
-        1.007,
-        1.007
-      ],
-      "tint": [
-        1.073,
-        1.1,
-        0.987
-      ],
-      "priority": 0.347,
-      "model": null
-    },
-    {
-      "id": "tree_149",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "grounds_south",
-      "position": [
-        -28.88,
-        0,
-        134.61
-      ],
-      "rotation": [
-        0,
-        5.97,
-        0
-      ],
-      "scale": [
-        1.158,
-        1.158,
-        1.158
-      ],
-      "tint": [
-        1.062,
-        1.045,
-        0.977
-      ],
-      "priority": 0.416,
-      "model": null
-    },
-    {
-      "id": "tree_150",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_south",
-      "position": [
-        -17.91,
-        0,
-        142.28
-      ],
-      "rotation": [
-        0,
-        2.319,
-        0
-      ],
-      "scale": [
-        1.101,
-        1.101,
-        1.101
-      ],
-      "tint": [
-        0.926,
-        0.944,
-        0.852
-      ],
-      "priority": 0.783,
-      "model": null
-    },
-    {
-      "id": "tree_151",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_south",
-      "position": [
-        -9.28,
-        0,
-        139.22
-      ],
-      "rotation": [
-        0,
-        0.054,
-        0
-      ],
-      "scale": [
-        1.189,
-        1.189,
-        1.189
-      ],
-      "tint": [
-        1.072,
-        1.025,
-        0.986
-      ],
-      "priority": 0.703,
-      "model": null
-    },
-    {
-      "id": "tree_152",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_south",
-      "position": [
-        -3.21,
-        0,
-        141.76
-      ],
-      "rotation": [
-        0,
-        5.466,
-        0
-      ],
-      "scale": [
-        0.966,
-        0.966,
-        0.966
-      ],
-      "tint": [
-        1.085,
-        1.062,
-        0.998
+        1.016,
+        0.897
       ],
       "priority": 0.472,
       "model": null
     },
     {
-      "id": "tree_153",
+      "id": "tree_5",
       "type": "tree",
       "variant": "palm_0",
-      "chunkId": "grounds_south",
+      "chunkId": "grounds_main",
       "position": [
-        4.09,
+        22.97,
         0,
-        138.63
+        -220.75
       ],
       "rotation": [
         0,
-        2.419,
+        1.455,
         0
       ],
       "scale": [
-        0.985,
-        0.985,
-        0.985
+        0.717,
+        0.717,
+        0.717
       ],
       "tint": [
-        0.962,
-        0.966,
-        0.885
+        0.914,
+        0.92,
+        0.794
       ],
-      "priority": 0.818,
+      "priority": 0.09,
       "model": null
     },
     {
-      "id": "tree_154",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "grounds_south",
-      "position": [
-        11.97,
-        0,
-        128.3
-      ],
-      "rotation": [
-        0,
-        2.331,
-        0
-      ],
-      "scale": [
-        1.054,
-        1.054,
-        1.054
-      ],
-      "tint": [
-        0.966,
-        0.959,
-        0.889
-      ],
-      "priority": 0.746,
-      "model": null
-    },
-    {
-      "id": "tree_155",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_south",
-      "position": [
-        15.32,
-        0,
-        119.98
-      ],
-      "rotation": [
-        0,
-        4.153,
-        0
-      ],
-      "scale": [
-        0.848,
-        0.848,
-        0.848
-      ],
-      "tint": [
-        0.963,
-        0.992,
-        0.886
-      ],
-      "priority": 0.653,
-      "model": null
-    },
-    {
-      "id": "tree_156",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "grounds_south",
-      "position": [
-        16.39,
-        0,
-        110.69
-      ],
-      "rotation": [
-        0,
-        3.984,
-        0
-      ],
-      "scale": [
-        1.195,
-        1.195,
-        1.195
-      ],
-      "tint": [
-        1.104,
-        1.125,
-        1.015
-      ],
-      "priority": 0.68,
-      "model": null
-    },
-    {
-      "id": "tree_157",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "grounds_south",
-      "position": [
-        17.93,
-        0,
-        104.06
-      ],
-      "rotation": [
-        0,
-        6.271,
-        0
-      ],
-      "scale": [
-        0.801,
-        0.801,
-        0.801
-      ],
-      "tint": [
-        1.018,
-        0.993,
-        0.937
-      ],
-      "priority": 0.63,
-      "model": null
-    },
-    {
-      "id": "tree_158",
+      "id": "tree_6",
       "type": "tree",
       "variant": "round_1",
-      "chunkId": "grounds_south",
-      "position": [
-        20.37,
-        0,
-        96.59
-      ],
-      "rotation": [
-        0,
-        5.828,
-        0
-      ],
-      "scale": [
-        0.993,
-        0.993,
-        0.993
-      ],
-      "tint": [
-        1.124,
-        1.18,
-        1.034
-      ],
-      "priority": 0.147,
-      "model": null
-    },
-    {
-      "id": "tree_159",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_south",
-      "position": [
-        26.98,
-        0,
-        89.62
-      ],
-      "rotation": [
-        0,
-        2.886,
-        0
-      ],
-      "scale": [
-        1.02,
-        1.02,
-        1.02
-      ],
-      "tint": [
-        0.856,
-        0.84,
-        0.787
-      ],
-      "priority": 0.081,
-      "model": null
-    },
-    {
-      "id": "tree_160",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "grounds_south",
-      "position": [
-        29.48,
-        0,
-        80.75
-      ],
-      "rotation": [
-        0,
-        4.972,
-        0
-      ],
-      "scale": [
-        0.91,
-        0.91,
-        0.91
-      ],
-      "tint": [
-        0.955,
-        0.99,
-        0.879
-      ],
-      "priority": 0.434,
-      "model": null
-    },
-    {
-      "id": "tree_161",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "grounds_south",
-      "position": [
-        30.19,
-        0,
-        75
-      ],
-      "rotation": [
-        0,
-        5.056,
-        0
-      ],
-      "scale": [
-        1.115,
-        1.115,
-        1.115
-      ],
-      "tint": [
-        0.897,
-        0.923,
-        0.825
-      ],
-      "priority": 0.978,
-      "model": null
-    },
-    {
-      "id": "tree_162",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "grounds_south",
-      "position": [
-        34.05,
-        0,
-        70.42
-      ],
-      "rotation": [
-        0,
-        4.546,
-        0
-      ],
-      "scale": [
-        0.83,
-        0.83,
-        0.83
-      ],
-      "tint": [
-        0.962,
-        0.996,
-        0.885
-      ],
-      "priority": 0.159,
-      "model": null
-    },
-    {
-      "id": "tree_163",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "grounds_south",
-      "position": [
-        36.44,
-        0,
-        63.39
-      ],
-      "rotation": [
-        0,
-        0.026,
-        0
-      ],
-      "scale": [
-        1.004,
-        1.004,
-        1.004
-      ],
-      "tint": [
-        0.943,
-        0.974,
-        0.868
-      ],
-      "priority": 0.258,
-      "model": null
-    },
-    {
-      "id": "tree_164",
-      "type": "tree",
-      "variant": "round_0",
       "chunkId": "central_campus",
       "position": [
-        42.26,
+        -96.93,
         0,
-        53.84
+        42.38
       ],
       "rotation": [
         0,
-        5.753,
+        1.73,
         0
       ],
       "scale": [
-        0.978,
-        0.978,
-        0.978
+        0.713,
+        0.713,
+        0.713
       ],
       "tint": [
-        0.942,
-        0.949,
+        0.904,
+        0.918,
+        0.838
+      ],
+      "priority": 0.708,
+      "model": null
+    },
+    {
+      "id": "tree_7",
+      "type": "tree",
+      "variant": "tall_0",
+      "chunkId": "grounds_south",
+      "position": [
+        -95.33,
+        0,
+        94.72
+      ],
+      "rotation": [
+        0,
+        3.447,
+        0
+      ],
+      "scale": [
+        0.696,
+        0.696,
+        0.696
+      ],
+      "tint": [
+        0.948,
+        0.984,
+        0.857
+      ],
+      "priority": 0.326,
+      "model": null
+    },
+    {
+      "id": "tree_8",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "grounds_south",
+      "position": [
+        -24.32,
+        0,
+        141.28
+      ],
+      "rotation": [
+        0,
+        1.949,
+        0
+      ],
+      "scale": [
+        0.575,
+        0.575,
+        0.575
+      ],
+      "tint": [
+        0.86,
+        0.894,
+        0.789
+      ],
+      "priority": 0.944,
+      "model": null
+    },
+    {
+      "id": "tree_9",
+      "type": "tree",
+      "variant": "palm_0",
+      "chunkId": "grounds_south",
+      "position": [
+        22.55,
+        0,
+        108.75
+      ],
+      "rotation": [
+        0,
+        2.52,
+        0
+      ],
+      "scale": [
+        0.679,
+        0.679,
+        0.679
+      ],
+      "tint": [
+        0.929,
+        0.931,
+        0.833
+      ],
+      "priority": 0.562,
+      "model": null
+    },
+    {
+      "id": "tree_10",
+      "type": "tree",
+      "variant": "tall_1",
+      "chunkId": "central_campus",
+      "position": [
+        -7.74,
+        0,
+        34.14
+      ],
+      "rotation": [
+        0,
+        2.139,
+        0
+      ],
+      "scale": [
+        0.741,
+        0.741,
+        0.741
+      ],
+      "tint": [
+        0.991,
+        1.009,
         0.866
       ],
-      "priority": 0.51,
+      "priority": 0.18,
       "model": null
     },
     {
-      "id": "tree_165",
+      "id": "tree_11",
       "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "central_campus",
+      "variant": "tall_0",
+      "chunkId": "pharmacy_east",
       "position": [
-        34.76,
+        172,
         0,
-        51.48
+        62
       ],
       "rotation": [
         0,
-        1.371,
+        2.174,
         0
       ],
       "scale": [
-        1.021,
-        1.021,
-        1.021
+        0.585,
+        0.585,
+        0.585
       ],
       "tint": [
-        0.869,
-        0.88,
-        0.8
+        0.941,
+        0.931,
+        0.839
+      ],
+      "priority": 0.798,
+      "model": null
+    },
+    {
+      "id": "tree_12",
+      "type": "tree",
+      "variant": "round_1",
+      "chunkId": "pharmacy_east",
+      "position": [
+        182,
+        0,
+        57
+      ],
+      "rotation": [
+        0,
+        5.241,
+        0
+      ],
+      "scale": [
+        0.704,
+        0.704,
+        0.704
+      ],
+      "tint": [
+        0.913,
+        0.94,
+        0.84
+      ],
+      "priority": 0.416,
+      "model": null
+    },
+    {
+      "id": "tree_13",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "pharmacy_east",
+      "position": [
+        193,
+        0,
+        55
+      ],
+      "rotation": [
+        0,
+        0.61,
+        0
+      ],
+      "scale": [
+        0.433,
+        0.433,
+        0.433
+      ],
+      "tint": [
+        0.843,
+        0.9,
+        0.802
+      ],
+      "priority": 0.034,
+      "model": null
+    },
+    {
+      "id": "tree_14",
+      "type": "tree",
+      "variant": "round_0",
+      "chunkId": "pharmacy_east",
+      "position": [
+        204,
+        0,
+        57
+      ],
+      "rotation": [
+        0,
+        5.21,
+        0
+      ],
+      "scale": [
+        0.717,
+        0.717,
+        0.717
+      ],
+      "tint": [
+        0.861,
+        0.902,
+        0.778
+      ],
+      "priority": 0.652,
+      "model": null
+    },
+    {
+      "id": "tree_15",
+      "type": "tree",
+      "variant": "round_1",
+      "chunkId": "pharmacy_east",
+      "position": [
+        214,
+        0,
+        62
+      ],
+      "rotation": [
+        0,
+        4.136,
+        0
+      ],
+      "scale": [
+        0.732,
+        0.732,
+        0.732
+      ],
+      "tint": [
+        0.876,
+        0.908,
+        0.778
+      ],
+      "priority": 0.271,
+      "model": null
+    },
+    {
+      "id": "tree_16",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "pharmacy_east",
+      "position": [
+        188,
+        0,
+        63
+      ],
+      "rotation": [
+        0,
+        1.624,
+        0
+      ],
+      "scale": [
+        0.524,
+        0.524,
+        0.524
+      ],
+      "tint": [
+        0.973,
+        1.002,
+        0.932
+      ],
+      "priority": 0.889,
+      "model": null
+    },
+    {
+      "id": "tree_17",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "perimeter_sw",
+      "position": [
+        -364.85,
+        0,
+        65.88
+      ],
+      "rotation": [
+        0,
+        5.972,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "tint": [
+        0.98,
+        1.059,
+        0.93
+      ],
+      "priority": 0.507,
+      "model": null
+    },
+    {
+      "id": "tree_18",
+      "type": "tree",
+      "variant": "round_0",
+      "chunkId": "perimeter_sw",
+      "position": [
+        -358.4,
+        0,
+        68.54
+      ],
+      "rotation": [
+        0,
+        2.545,
+        0
+      ],
+      "scale": [
+        0.698,
+        0.698,
+        0.698
+      ],
+      "tint": [
+        0.886,
+        0.938,
+        0.839
       ],
       "priority": 0.125,
       "model": null
     },
     {
-      "id": "tree_166",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "central_campus",
-      "position": [
-        14.81,
-        0,
-        43.4
-      ],
-      "rotation": [
-        0,
-        3.857,
-        0
-      ],
-      "scale": [
-        1.198,
-        1.198,
-        1.198
-      ],
-      "tint": [
-        1.017,
-        1.014,
-        0.935
-      ],
-      "priority": 0.338,
-      "model": null
-    },
-    {
-      "id": "tree_167",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "central_campus",
-      "position": [
-        -0.1,
-        0,
-        37.57
-      ],
-      "rotation": [
-        0,
-        0.418,
-        0
-      ],
-      "scale": [
-        1.128,
-        1.128,
-        1.128
-      ],
-      "tint": [
-        1.035,
-        1.066,
-        0.952
-      ],
-      "priority": 0.012,
-      "model": null
-    },
-    {
-      "id": "tree_168",
+      "id": "tree_19",
       "type": "tree",
       "variant": "palm_1",
-      "chunkId": "central_campus",
+      "chunkId": "perimeter_sw",
       "position": [
-        -23.54,
+        -353.23,
         0,
-        32.58
+        65.86
       ],
       "rotation": [
         0,
-        3.535,
+        0.17,
         0
       ],
       "scale": [
-        0.836,
-        0.836,
-        0.836
+        0.785,
+        0.785,
+        0.785
       ],
       "tint": [
-        0.848,
-        0.856,
-        0.78
-      ],
-      "priority": 0.086,
-      "model": null
-    },
-    {
-      "id": "tree_169",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "central_campus",
-      "position": [
-        -41.12,
-        0,
-        27.14
-      ],
-      "rotation": [
-        0,
-        3.702,
-        0
-      ],
-      "scale": [
-        0.948,
-        0.948,
-        0.948
-      ],
-      "tint": [
-        1.122,
-        1.1,
-        1.032
-      ],
-      "priority": 0.491,
-      "model": null
-    },
-    {
-      "id": "tree_170",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "central_campus",
-      "position": [
-        -57.55,
-        0,
-        25.03
-      ],
-      "rotation": [
-        0,
-        2.892,
-        0
-      ],
-      "scale": [
-        0.845,
-        0.845,
-        0.845
-      ],
-      "tint": [
-        1.002,
-        1.07,
-        0.922
-      ],
-      "priority": 0.771,
-      "model": null
-    },
-    {
-      "id": "tree_171",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "central_campus",
-      "position": [
-        -78.08,
-        0,
-        19.54
-      ],
-      "rotation": [
-        0,
-        2.871,
-        0
-      ],
-      "scale": [
-        0.876,
-        0.876,
-        0.876
-      ],
-      "tint": [
-        0.904,
-        0.863,
-        0.831
-      ],
-      "priority": 0.167,
-      "model": null
-    },
-    {
-      "id": "tree_172",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "engineering",
-      "position": [
-        -213.65,
-        0,
-        49.72
-      ],
-      "rotation": [
-        0,
-        1.743,
-        0
-      ],
-      "scale": [
-        1.028,
-        1.028,
-        1.028
-      ],
-      "tint": [
-        0.938,
-        1.002,
-        0.863
-      ],
-      "priority": 0.509,
-      "model": null
-    },
-    {
-      "id": "tree_173",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "engineering",
-      "position": [
-        -208.96,
-        0,
-        26.51
-      ],
-      "rotation": [
-        0,
-        2.497,
-        0
-      ],
-      "scale": [
-        0.808,
-        0.808,
-        0.808
-      ],
-      "tint": [
-        1.1,
-        1.049,
-        1.012
-      ],
-      "priority": 0.029,
-      "model": null
-    },
-    {
-      "id": "tree_174",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "engineering",
-      "position": [
-        -209.29,
-        0,
-        20.57
-      ],
-      "rotation": [
-        0,
-        4.849,
-        0
-      ],
-      "scale": [
-        1.08,
-        1.08,
-        1.08
-      ],
-      "tint": [
-        0.965,
-        0.928,
-        0.888
-      ],
-      "priority": 0.534,
-      "model": null
-    },
-    {
-      "id": "tree_175",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "engineering",
-      "position": [
-        -215.47,
-        0,
-        25.67
-      ],
-      "rotation": [
-        0,
-        0.388,
-        0
-      ],
-      "scale": [
-        1.188,
-        1.188,
-        1.188
-      ],
-      "tint": [
-        0.855,
-        0.854,
-        0.787
-      ],
-      "priority": 0.476,
-      "model": null
-    },
-    {
-      "id": "tree_176",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "engineering",
-      "position": [
-        -222.83,
-        0,
-        34.02
-      ],
-      "rotation": [
-        0,
-        5.453,
-        0
-      ],
-      "scale": [
-        1.079,
-        1.079,
-        1.079
-      ],
-      "tint": [
-        0.852,
-        0.857,
-        0.784
-      ],
-      "priority": 0.948,
-      "model": null
-    },
-    {
-      "id": "tree_177",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "engineering",
-      "position": [
-        -227.8,
-        0,
-        41.58
-      ],
-      "rotation": [
-        0,
-        3.654,
-        0
-      ],
-      "scale": [
-        1.024,
-        1.024,
-        1.024
-      ],
-      "tint": [
-        1.014,
-        1.004,
-        0.933
-      ],
-      "priority": 0.805,
-      "model": null
-    },
-    {
-      "id": "tree_178",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "engineering",
-      "position": [
-        -225,
-        0,
-        18.48
-      ],
-      "rotation": [
-        0,
-        5.394,
-        0
-      ],
-      "scale": [
-        0.924,
-        0.924,
-        0.924
-      ],
-      "tint": [
-        0.975,
-        0.962,
-        0.897
-      ],
-      "priority": 0.624,
-      "model": null
-    },
-    {
-      "id": "tree_179",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "engineering",
-      "position": [
-        -220.34,
-        0,
-        29.04
-      ],
-      "rotation": [
-        0,
-        2.377,
-        0
-      ],
-      "scale": [
-        0.85,
-        0.85,
-        0.85
-      ],
-      "tint": [
-        1.062,
-        1.098,
-        0.977
-      ],
-      "priority": 0.559,
-      "model": null
-    },
-    {
-      "id": "tree_180",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "engineering",
-      "position": [
-        -203.82,
-        0,
-        19.65
-      ],
-      "rotation": [
-        0,
-        5.874,
-        0
-      ],
-      "scale": [
-        1.156,
-        1.156,
-        1.156
-      ],
-      "tint": [
-        1.106,
-        1.13,
-        1.018
-      ],
-      "priority": 0.518,
-      "model": null
-    },
-    {
-      "id": "tree_181",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "engineering",
-      "position": [
-        -206.39,
-        0,
-        42.59
-      ],
-      "rotation": [
-        0,
-        4.439,
-        0
-      ],
-      "scale": [
-        0.955,
-        0.955,
-        0.955
-      ],
-      "tint": [
-        0.949,
-        0.934,
-        0.873
-      ],
-      "priority": 0.291,
-      "model": null
-    },
-    {
-      "id": "tree_182",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "engineering",
-      "position": [
-        -217.15,
-        0,
-        19.32
-      ],
-      "rotation": [
-        0,
-        6.148,
-        0
-      ],
-      "scale": [
-        0.877,
-        0.877,
-        0.877
-      ],
-      "tint": [
-        1,
-        1.064,
-        0.92
-      ],
-      "priority": 0.906,
-      "model": null
-    },
-    {
-      "id": "tree_183",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "engineering",
-      "position": [
-        -229.01,
-        0,
-        32.63
-      ],
-      "rotation": [
-        0,
-        3.458,
-        0
-      ],
-      "scale": [
-        1.111,
-        1.111,
-        1.111
-      ],
-      "tint": [
-        0.89,
-        0.851,
-        0.819
-      ],
-      "priority": 0.011,
-      "model": null
-    },
-    {
-      "id": "tree_184",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "engineering",
-      "position": [
-        -226.7,
-        0,
-        24.38
-      ],
-      "rotation": [
-        0,
-        1.973,
-        0
-      ],
-      "scale": [
-        0.931,
-        0.931,
-        0.931
-      ],
-      "tint": [
-        1.042,
-        1.069,
-        0.959
-      ],
-      "priority": 0.228,
-      "model": null
-    },
-    {
-      "id": "tree_185",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "dental_west",
-      "position": [
-        -189.43,
-        0,
-        85.07
-      ],
-      "rotation": [
-        0,
-        0.48,
-        0
-      ],
-      "scale": [
-        0.853,
-        0.853,
-        0.853
-      ],
-      "tint": [
-        1.025,
-        1.077,
-        0.943
-      ],
-      "priority": 0.722,
-      "model": null
-    },
-    {
-      "id": "tree_186",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "engineering",
-      "position": [
-        -201.27,
-        0,
-        74.54
-      ],
-      "rotation": [
-        0,
-        0.394,
-        0
-      ],
-      "scale": [
-        1.016,
-        1.016,
-        1.016
-      ],
-      "tint": [
-        1.135,
-        1.099,
-        1.044
-      ],
-      "priority": 0.995,
-      "model": null
-    },
-    {
-      "id": "tree_187",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "engineering",
-      "position": [
-        -203.77,
-        0,
-        83.28
-      ],
-      "rotation": [
-        0,
-        3.811,
-        0
-      ],
-      "scale": [
-        1.089,
-        1.089,
-        1.089
-      ],
-      "tint": [
-        1.07,
-        1.104,
-        0.984
-      ],
-      "priority": 0.599,
-      "model": null
-    },
-    {
-      "id": "tree_188",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "engineering",
-      "position": [
-        -193.83,
-        0,
-        80.73
-      ],
-      "rotation": [
-        0,
-        0.23,
-        0
-      ],
-      "scale": [
-        1.01,
-        1.01,
-        1.01
-      ],
-      "tint": [
-        1.11,
-        1.125,
-        1.021
-      ],
-      "priority": 0.572,
-      "model": null
-    },
-    {
-      "id": "tree_189",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "engineering",
-      "position": [
-        -192.19,
-        0,
-        72.56
-      ],
-      "rotation": [
-        0,
-        2.102,
-        0
-      ],
-      "scale": [
-        1.051,
-        1.051,
-        1.051
-      ],
-      "tint": [
-        0.914,
-        0.957,
-        0.841
-      ],
-      "priority": 0.405,
-      "model": null
-    },
-    {
-      "id": "tree_190",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "engineering",
-      "position": [
-        -210.03,
-        0,
-        73.46
-      ],
-      "rotation": [
-        0,
-        3.396,
-        0
-      ],
-      "scale": [
-        0.885,
-        0.885,
-        0.885
-      ],
-      "tint": [
-        0.858,
-        0.819,
-        0.79
-      ],
-      "priority": 0.588,
-      "model": null
-    },
-    {
-      "id": "tree_191",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "dental_west",
-      "position": [
-        -199.94,
-        0,
-        91.27
-      ],
-      "rotation": [
-        0,
-        1.573,
-        0
-      ],
-      "scale": [
-        0.851,
-        0.851,
-        0.851
-      ],
-      "tint": [
-        1.061,
-        1.088,
-        0.976
-      ],
-      "priority": 0.23,
-      "model": null
-    },
-    {
-      "id": "tree_192",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "dental_west",
-      "position": [
-        -190,
-        0,
-        91.07
-      ],
-      "rotation": [
-        0,
-        3.632,
-        0
-      ],
-      "scale": [
-        1.123,
-        1.123,
-        1.123
-      ],
-      "tint": [
-        0.84,
-        0.875,
-        0.773
-      ],
-      "priority": 0.101,
-      "model": null
-    },
-    {
-      "id": "tree_193",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "engineering",
-      "position": [
-        -213,
-        0,
-        78.72
-      ],
-      "rotation": [
-        0,
-        2.501,
-        0
-      ],
-      "scale": [
-        1.063,
-        1.063,
-        1.063
-      ],
-      "tint": [
-        0.845,
-        0.889,
-        0.778
-      ],
-      "priority": 0.759,
-      "model": null
-    },
-    {
-      "id": "tree_194",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "dental_west",
-      "position": [
-        -210.24,
-        0,
-        85.97
-      ],
-      "rotation": [
-        0,
-        5.355,
-        0
-      ],
-      "scale": [
-        1.135,
-        1.135,
-        1.135
-      ],
-      "tint": [
-        1.113,
-        1.125,
-        1.024
-      ],
-      "priority": 0.37,
-      "model": null
-    },
-    {
-      "id": "tree_195",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "engineering",
-      "position": [
-        -203.69,
-        0,
-        67.59
-      ],
-      "rotation": [
-        0,
-        4.65,
-        0
-      ],
-      "scale": [
-        0.806,
-        0.806,
-        0.806
-      ],
-      "tint": [
-        0.937,
         0.959,
-        0.862
+        0.978,
+        0.875
       ],
-      "priority": 0.336,
+      "priority": 0.743,
       "model": null
     },
     {
-      "id": "tree_196",
+      "id": "tree_20",
       "type": "tree",
-      "variant": "broad_1",
+      "variant": "broad_0",
+      "chunkId": "perimeter_sw",
+      "position": [
+        -345.07,
+        0,
+        67.69
+      ],
+      "rotation": [
+        0,
+        3.371,
+        0
+      ],
+      "scale": [
+        0.624,
+        0.624,
+        0.624
+      ],
+      "tint": [
+        0.944,
+        0.995,
+        0.84
+      ],
+      "priority": 0.361,
+      "model": null
+    },
+    {
+      "id": "tree_21",
+      "type": "tree",
+      "variant": "round_0",
       "chunkId": "dental_west",
       "position": [
-        -209.54,
+        -209.67,
         0,
-        97.7
+        104
       ],
       "rotation": [
         0,
-        0.507,
+        3.769,
         0
       ],
       "scale": [
-        0.941,
-        0.941,
-        0.941
+        0.732,
+        0.732,
+        0.732
       ],
       "tint": [
-        1.108,
-        1.061,
-        1.02
+        0.907,
+        0.943,
+        0.844
       ],
-      "priority": 0.48,
+      "priority": 0.979,
       "model": null
     },
     {
-      "id": "tree_197",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "engineering",
-      "position": [
-        -206.36,
-        0,
-        77.36
-      ],
-      "rotation": [
-        0,
-        6.016,
-        0
-      ],
-      "scale": [
-        0.913,
-        0.913,
-        0.913
-      ],
-      "tint": [
-        0.927,
-        0.883,
-        0.853
-      ],
-      "priority": 0.701,
-      "model": null
-    },
-    {
-      "id": "tree_198",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "engineering",
-      "position": [
-        -184.24,
-        0,
-        76.5
-      ],
-      "rotation": [
-        0,
-        2.556,
-        0
-      ],
-      "scale": [
-        0.838,
-        0.838,
-        0.838
-      ],
-      "tint": [
-        0.88,
-        0.902,
-        0.81
-      ],
-      "priority": 0.387,
-      "model": null
-    },
-    {
-      "id": "tree_199",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "engineering",
-      "position": [
-        -158.1,
-        0,
-        -31.95
-      ],
-      "rotation": [
-        0,
-        4.038,
-        0
-      ],
-      "scale": [
-        1.03,
-        1.03,
-        1.03
-      ],
-      "tint": [
-        0.84,
-        0.828,
-        0.773
-      ],
-      "priority": 0.157,
-      "model": null
-    },
-    {
-      "id": "tree_200",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "engineering",
-      "position": [
-        -165,
-        0,
-        -23.83
-      ],
-      "rotation": [
-        0,
-        0.979,
-        0
-      ],
-      "scale": [
-        0.861,
-        0.861,
-        0.861
-      ],
-      "tint": [
-        0.885,
-        0.926,
-        0.814
-      ],
-      "priority": 0.334,
-      "model": null
-    },
-    {
-      "id": "tree_201",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "engineering",
-      "position": [
-        -167.8,
-        0,
-        -16.97
-      ],
-      "rotation": [
-        0,
-        4.267,
-        0
-      ],
-      "scale": [
-        0.957,
-        0.957,
-        0.957
-      ],
-      "tint": [
-        0.904,
-        0.937,
-        0.831
-      ],
-      "priority": 0.689,
-      "model": null
-    },
-    {
-      "id": "tree_202",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "engineering",
-      "position": [
-        -171.61,
-        0,
-        -26.47
-      ],
-      "rotation": [
-        0,
-        3.283,
-        0
-      ],
-      "scale": [
-        0.85,
-        0.85,
-        0.85
-      ],
-      "tint": [
-        1.059,
-        1.056,
-        0.974
-      ],
-      "priority": 0.735,
-      "model": null
-    },
-    {
-      "id": "tree_203",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "engineering",
-      "position": [
-        -163.63,
-        0,
-        -33.77
-      ],
-      "rotation": [
-        0,
-        2.787,
-        0
-      ],
-      "scale": [
-        1.138,
-        1.138,
-        1.138
-      ],
-      "tint": [
-        0.955,
-        1.003,
-        0.878
-      ],
-      "priority": 0.05,
-      "model": null
-    },
-    {
-      "id": "tree_204",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "engineering",
-      "position": [
-        -151.04,
-        0,
-        -20.98
-      ],
-      "rotation": [
-        0,
-        2.74,
-        0
-      ],
-      "scale": [
-        0.966,
-        0.966,
-        0.966
-      ],
-      "tint": [
-        1.107,
-        1.081,
-        1.019
-      ],
-      "priority": 0.927,
-      "model": null
-    },
-    {
-      "id": "tree_205",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "engineering",
-      "position": [
-        -152.36,
-        0,
-        -27.15
-      ],
-      "rotation": [
-        0,
-        1.023,
-        0
-      ],
-      "scale": [
-        0.891,
-        0.891,
-        0.891
-      ],
-      "tint": [
-        1.012,
-        1.055,
-        0.931
-      ],
-      "priority": 0.758,
-      "model": null
-    },
-    {
-      "id": "tree_206",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "engineering",
-      "position": [
-        -160.47,
-        0,
-        -14.59
-      ],
-      "rotation": [
-        0,
-        3.99,
-        0
-      ],
-      "scale": [
-        1.113,
-        1.113,
-        1.113
-      ],
-      "tint": [
-        0.881,
-        0.918,
-        0.811
-      ],
-      "priority": 0.238,
-      "model": null
-    },
-    {
-      "id": "tree_207",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "hostels",
-      "position": [
-        -21.11,
-        0,
-        199.44
-      ],
-      "rotation": [
-        0,
-        2.939,
-        0
-      ],
-      "scale": [
-        1.176,
-        1.176,
-        1.176
-      ],
-      "tint": [
-        1.005,
-        1.071,
-        0.924
-      ],
-      "priority": 0.325,
-      "model": null
-    },
-    {
-      "id": "tree_208",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "hostels",
-      "position": [
-        -7.28,
-        0,
-        218.27
-      ],
-      "rotation": [
-        0,
-        4.363,
-        0
-      ],
-      "scale": [
-        1.083,
-        1.083,
-        1.083
-      ],
-      "tint": [
-        1.114,
-        1.192,
-        1.025
-      ],
-      "priority": 0.43,
-      "model": null
-    },
-    {
-      "id": "tree_209",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "hostels",
-      "position": [
-        -10.78,
-        0,
-        213.06
-      ],
-      "rotation": [
-        0,
-        3.517,
-        0
-      ],
-      "scale": [
-        1.169,
-        1.169,
-        1.169
-      ],
-      "tint": [
-        1.111,
-        1.061,
-        1.022
-      ],
-      "priority": 0.914,
-      "model": null
-    },
-    {
-      "id": "tree_210",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "hostels",
-      "position": [
-        -15.73,
-        0,
-        184.38
-      ],
-      "rotation": [
-        0,
-        2.684,
-        0
-      ],
-      "scale": [
-        0.963,
-        0.963,
-        0.963
-      ],
-      "tint": [
-        1.109,
-        1.065,
-        1.021
-      ],
-      "priority": 0.37,
-      "model": null
-    },
-    {
-      "id": "tree_211",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "hostels",
-      "position": [
-        -13.89,
-        0,
-        189.69
-      ],
-      "rotation": [
-        0,
-        1.252,
-        0
-      ],
-      "scale": [
-        1.063,
-        1.063,
-        1.063
-      ],
-      "tint": [
-        0.914,
-        0.929,
-        0.841
-      ],
-      "priority": 0.617,
-      "model": null
-    },
-    {
-      "id": "tree_212",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "hostels",
-      "position": [
-        -13.17,
-        0,
-        221.74
-      ],
-      "rotation": [
-        0,
-        1.648,
-        0
-      ],
-      "scale": [
-        1.01,
-        1.01,
-        1.01
-      ],
-      "tint": [
-        0.991,
-        0.957,
-        0.911
-      ],
-      "priority": 0.885,
-      "model": null
-    },
-    {
-      "id": "tree_213",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "hostels",
-      "position": [
-        -18.38,
-        0,
-        207.82
-      ],
-      "rotation": [
-        0,
-        0.875,
-        0
-      ],
-      "scale": [
-        0.804,
-        0.804,
-        0.804
-      ],
-      "tint": [
-        0.981,
-        0.999,
-        0.903
-      ],
-      "priority": 0.747,
-      "model": null
-    },
-    {
-      "id": "tree_214",
-      "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "hostels",
-      "position": [
-        5.15,
-        0,
-        209.5
-      ],
-      "rotation": [
-        0,
-        5.875,
-        0
-      ],
-      "scale": [
-        1.108,
-        1.108,
-        1.108
-      ],
-      "tint": [
-        0.916,
-        0.902,
-        0.843
-      ],
-      "priority": 0.39,
-      "model": null
-    },
-    {
-      "id": "tree_215",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "hostels",
-      "position": [
-        -17.16,
-        0,
-        226.18
-      ],
-      "rotation": [
-        0,
-        1.054,
-        0
-      ],
-      "scale": [
-        0.979,
-        0.979,
-        0.979
-      ],
-      "tint": [
-        0.847,
-        0.817,
-        0.779
-      ],
-      "priority": 0.287,
-      "model": null
-    },
-    {
-      "id": "tree_216",
+      "id": "tree_22",
       "type": "tree",
       "variant": "palm_1",
-      "chunkId": "hostels",
+      "chunkId": "dental_west",
       "position": [
-        -18.8,
+        -201.26,
         0,
-        193.9
+        107.05
       ],
       "rotation": [
         0,
-        5.405,
+        5.096,
         0
       ],
       "scale": [
-        1.169,
-        1.169,
-        1.169
+        0.684,
+        0.684,
+        0.684
       ],
       "tint": [
-        0.936,
-        0.958,
-        0.861
+        0.888,
+        0.945,
+        0.817
       ],
-      "priority": 0.206,
+      "priority": 0.597,
       "model": null
     },
     {
-      "id": "tree_217",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "hostels",
-      "position": [
-        -6.64,
-        0,
-        184.94
-      ],
-      "rotation": [
-        0,
-        6.102,
-        0
-      ],
-      "scale": [
-        0.889,
-        0.889,
-        0.889
-      ],
-      "tint": [
-        0.879,
-        0.931,
-        0.809
-      ],
-      "priority": 0.054,
-      "model": null
-    },
-    {
-      "id": "tree_218",
+      "id": "tree_23",
       "type": "tree",
       "variant": "broad_0",
-      "chunkId": "hostels",
+      "chunkId": "dental_west",
       "position": [
-        -4.82,
+        -194.3,
         0,
-        207.69
+        106.87
       ],
       "rotation": [
         0,
-        5.42,
+        3.16,
         0
       ],
       "scale": [
-        0.945,
-        0.945,
-        0.945
+        0.47,
+        0.47,
+        0.47
       ],
       "tint": [
-        0.958,
-        0.922,
-        0.882
-      ],
-      "priority": 0.385,
-      "model": null
-    },
-    {
-      "id": "tree_219",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "hostels",
-      "position": [
-        -15.35,
-        0,
-        198.37
-      ],
-      "rotation": [
-        0,
-        3.376,
-        0
-      ],
-      "scale": [
-        1.151,
-        1.151,
-        1.151
-      ],
-      "tint": [
-        1.087,
-        1.11,
-        1
-      ],
-      "priority": 0.841,
-      "model": null
-    },
-    {
-      "id": "tree_220",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "hostels",
-      "position": [
-        -16.05,
-        0,
-        214.98
-      ],
-      "rotation": [
-        0,
-        0.983,
-        0
-      ],
-      "scale": [
-        1.132,
-        1.132,
-        1.132
-      ],
-      "tint": [
-        0.946,
-        0.989,
-        0.87
-      ],
-      "priority": 0.835,
-      "model": null
-    },
-    {
-      "id": "tree_221",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "hostels",
-      "position": [
-        -4.32,
-        0,
-        226.26
-      ],
-      "rotation": [
-        0,
-        4.456,
-        0
-      ],
-      "scale": [
-        1.181,
-        1.181,
-        1.181
-      ],
-      "tint": [
-        0.846,
-        0.859,
-        0.778
+        0.889,
+        0.906,
+        0.824
       ],
       "priority": 0.215,
       "model": null
     },
     {
-      "id": "tree_222",
+      "id": "tree_24",
       "type": "tree",
-      "variant": "round_1",
-      "chunkId": "hostels",
+      "variant": "tall_0",
+      "chunkId": "dental_west",
       "position": [
-        -0.41,
+        -188.99,
         0,
-        193.56
+        108.24
       ],
       "rotation": [
         0,
-        5.339,
+        4.67,
         0
       ],
       "scale": [
-        0.804,
-        0.804,
-        0.804
+        0.664,
+        0.664,
+        0.664
       ],
       "tint": [
-        0.867,
-        0.923,
-        0.797
-      ],
-      "priority": 0.3,
-      "model": null
-    },
-    {
-      "id": "tree_223",
-      "type": "tree",
-      "variant": "round_0",
-      "chunkId": "hostels",
-      "position": [
-        -24.43,
-        0,
-        219.07
-      ],
-      "rotation": [
-        0,
-        2.235,
-        0
-      ],
-      "scale": [
-        1.06,
-        1.06,
-        1.06
-      ],
-      "tint": [
-        0.988,
-        0.956,
-        0.909
-      ],
-      "priority": 0.118,
-      "model": null
-    },
-    {
-      "id": "tree_224",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "hostels",
-      "position": [
-        2.37,
-        0,
-        217.69
-      ],
-      "rotation": [
-        0,
-        3.523,
-        0
-      ],
-      "scale": [
-        1.09,
-        1.09,
-        1.09
-      ],
-      "tint": [
-        0.912,
-        0.871,
-        0.839
-      ],
-      "priority": 0.65,
-      "model": null
-    },
-    {
-      "id": "tree_225",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "hostels",
-      "position": [
-        -109.76,
-        0,
-        214.53
-      ],
-      "rotation": [
-        0,
-        2.972,
-        0
-      ],
-      "scale": [
-        0.82,
-        0.82,
-        0.82
-      ],
-      "tint": [
-        0.91,
+        0.881,
         0.95,
-        0.838
+        0.794
       ],
-      "priority": 0.496,
+      "priority": 0.833,
       "model": null
     },
     {
-      "id": "tree_226",
+      "id": "tree_25",
       "type": "tree",
       "variant": "round_1",
       "chunkId": "hostels",
       "position": [
-        -121.3,
+        60.2,
         0,
-        200.1
+        183.05
       ],
       "rotation": [
         0,
-        2.032,
-        0
-      ],
-      "scale": [
-        0.884,
-        0.884,
-        0.884
-      ],
-      "tint": [
-        0.971,
-        1.031,
-        0.893
-      ],
-      "priority": 0.089,
-      "model": null
-    },
-    {
-      "id": "tree_227",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "hostels",
-      "position": [
-        -92.47,
-        0,
-        182.18
-      ],
-      "rotation": [
-        0,
-        0.656,
-        0
-      ],
-      "scale": [
-        0.902,
-        0.902,
-        0.902
-      ],
-      "tint": [
-        1.007,
-        1.038,
-        0.926
-      ],
-      "priority": 0.663,
-      "model": null
-    },
-    {
-      "id": "tree_228",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "hostels",
-      "position": [
-        -85.04,
-        0,
-        186
-      ],
-      "rotation": [
-        0,
-        2.492,
-        0
-      ],
-      "scale": [
-        0.88,
-        0.88,
-        0.88
-      ],
-      "tint": [
-        0.968,
-        0.973,
-        0.89
-      ],
-      "priority": 0.542,
-      "model": null
-    },
-    {
-      "id": "tree_229",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "hostels",
-      "position": [
-        -100.31,
-        0,
-        203.63
-      ],
-      "rotation": [
-        0,
-        5.156,
-        0
-      ],
-      "scale": [
-        0.846,
-        0.846,
-        0.846
-      ],
-      "tint": [
-        1.055,
-        1.025,
-        0.971
-      ],
-      "priority": 0.663,
-      "model": null
-    },
-    {
-      "id": "tree_230",
-      "type": "tree",
-      "variant": "tall_0",
-      "chunkId": "hostels",
-      "position": [
-        -99.69,
-        0,
-        211.23
-      ],
-      "rotation": [
-        0,
-        3.645,
-        0
-      ],
-      "scale": [
-        0.838,
-        0.838,
-        0.838
-      ],
-      "tint": [
-        0.968,
-        0.947,
-        0.89
-      ],
-      "priority": 0.901,
-      "model": null
-    },
-    {
-      "id": "tree_231",
-      "type": "tree",
-      "variant": "broad_1",
-      "chunkId": "hostels",
-      "position": [
-        -91.8,
-        0,
-        192.21
-      ],
-      "rotation": [
-        0,
-        5.612,
-        0
-      ],
-      "scale": [
-        0.879,
-        0.879,
-        0.879
-      ],
-      "tint": [
-        1.049,
-        1.065,
-        0.965
-      ],
-      "priority": 0.067,
-      "model": null
-    },
-    {
-      "id": "tree_232",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "hostels",
-      "position": [
-        -99.15,
-        0,
-        219.8
-      ],
-      "rotation": [
-        0,
-        4.835,
-        0
-      ],
-      "scale": [
-        0.858,
-        0.858,
-        0.858
-      ],
-      "tint": [
-        0.874,
-        0.884,
-        0.804
-      ],
-      "priority": 0.181,
-      "model": null
-    },
-    {
-      "id": "tree_233",
-      "type": "tree",
-      "variant": "round_1",
-      "chunkId": "hostels",
-      "position": [
-        -89.92,
-        0,
-        199.91
-      ],
-      "rotation": [
-        0,
-        0.003,
-        0
-      ],
-      "scale": [
-        0.998,
-        0.998,
-        0.998
-      ],
-      "tint": [
-        0.926,
-        0.915,
-        0.852
-      ],
-      "priority": 0.639,
-      "model": null
-    },
-    {
-      "id": "tree_234",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "hostels",
-      "position": [
-        -87.66,
-        0,
-        211.74
-      ],
-      "rotation": [
-        0,
-        4.147,
-        0
-      ],
-      "scale": [
-        0.899,
-        0.899,
-        0.899
-      ],
-      "tint": [
-        0.937,
-        0.949,
-        0.862
-      ],
-      "priority": 0.469,
-      "model": null
-    },
-    {
-      "id": "tree_235",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "hostels",
-      "position": [
-        -118.78,
-        0,
-        208.56
-      ],
-      "rotation": [
-        0,
-        2.975,
-        0
-      ],
-      "scale": [
-        1.079,
-        1.079,
-        1.079
-      ],
-      "tint": [
-        0.89,
-        0.899,
-        0.819
-      ],
-      "priority": 0.016,
-      "model": null
-    },
-    {
-      "id": "tree_236",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "hospital",
-      "position": [
-        199,
-        0,
-        -71.88
-      ],
-      "rotation": [
-        0,
-        3.799,
-        0
-      ],
-      "scale": [
-        1.001,
-        1.001,
-        1.001
-      ],
-      "tint": [
-        1.098,
-        1.128,
-        1.01
-      ],
-      "priority": 0.083,
-      "model": null
-    },
-    {
-      "id": "tree_237",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "hospital",
-      "position": [
-        176.73,
-        0,
-        -92
-      ],
-      "rotation": [
-        0,
-        4.758,
-        0
-      ],
-      "scale": [
-        0.809,
-        0.809,
-        0.809
-      ],
-      "tint": [
-        0.843,
-        0.83,
-        0.775
-      ],
-      "priority": 0.13,
-      "model": null
-    },
-    {
-      "id": "tree_238",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "hospital",
-      "position": [
-        189.02,
-        0,
-        -80.42
-      ],
-      "rotation": [
-        0,
-        0.542,
-        0
-      ],
-      "scale": [
-        0.889,
-        0.889,
-        0.889
-      ],
-      "tint": [
-        0.935,
-        0.971,
-        0.86
-      ],
-      "priority": 0.021,
-      "model": null
-    },
-    {
-      "id": "tree_239",
-      "type": "tree",
-      "variant": "tall_1",
-      "chunkId": "hospital",
-      "position": [
-        212.59,
-        0,
-        -69.62
-      ],
-      "rotation": [
-        0,
-        0.642,
+        4.214,
         0
       ],
       "scale": [
@@ -8985,235 +2993,1803 @@
         0.812
       ],
       "tint": [
-        0.847,
-        0.815,
-        0.78
+        0.995,
+        0.994,
+        0.861
       ],
-      "priority": 0.545,
+      "priority": 0.451,
       "model": null
     },
     {
-      "id": "tree_240",
+      "id": "tree_26",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "hostels",
+      "position": [
+        71.75,
+        0,
+        186.8
+      ],
+      "rotation": [
+        0,
+        3.584,
+        0
+      ],
+      "scale": [
+        0.543,
+        0.543,
+        0.543
+      ],
+      "tint": [
+        0.952,
+        1.049,
+        0.873
+      ],
+      "priority": 0.069,
+      "model": null
+    },
+    {
+      "id": "tree_27",
+      "type": "tree",
+      "variant": "tall_1",
+      "chunkId": "hostels",
+      "position": [
+        66.51,
+        0,
+        186.21
+      ],
+      "rotation": [
+        0,
+        6.122,
+        0
+      ],
+      "scale": [
+        0.68,
+        0.68,
+        0.68
+      ],
+      "tint": [
+        0.934,
+        0.963,
+        0.895
+      ],
+      "priority": 0.687,
+      "model": null
+    },
+    {
+      "id": "tree_28",
+      "type": "tree",
+      "variant": "palm_1",
+      "chunkId": "hostels",
+      "position": [
+        77.33,
+        0,
+        186.71
+      ],
+      "rotation": [
+        0,
+        5.994,
+        0
+      ],
+      "scale": [
+        0.688,
+        0.688,
+        0.688
+      ],
+      "tint": [
+        0.861,
+        0.872,
+        0.799
+      ],
+      "priority": 0.305,
+      "model": null
+    },
+    {
+      "id": "tree_29",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "perimeter_se",
+      "position": [
+        222.91,
+        0,
+        269.74
+      ],
+      "rotation": [
+        0,
+        6.014,
+        0
+      ],
+      "scale": [
+        0.518,
+        0.518,
+        0.518
+      ],
+      "tint": [
+        0.862,
+        0.93,
+        0.813
+      ],
+      "priority": 0.923,
+      "model": null
+    },
+    {
+      "id": "tree_30",
+      "type": "tree",
+      "variant": "tall_0",
+      "chunkId": "perimeter_se",
+      "position": [
+        224.76,
+        0,
+        277.82
+      ],
+      "rotation": [
+        0,
+        3.473,
+        0
+      ],
+      "scale": [
+        0.711,
+        0.711,
+        0.711
+      ],
+      "tint": [
+        0.918,
+        0.969,
+        0.808
+      ],
+      "priority": 0.541,
+      "model": null
+    },
+    {
+      "id": "tree_31",
+      "type": "tree",
+      "variant": "palm_1",
+      "chunkId": "perimeter_se",
+      "position": [
+        231.88,
+        0,
+        280.9
+      ],
+      "rotation": [
+        0,
+        2.209,
+        0
+      ],
+      "scale": [
+        0.599,
+        0.599,
+        0.599
+      ],
+      "tint": [
+        0.87,
+        0.874,
+        0.812
+      ],
+      "priority": 0.159,
+      "model": null
+    },
+    {
+      "id": "tree_32",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "perimeter_se",
+      "position": [
+        235.74,
+        0,
+        286.56
+      ],
+      "rotation": [
+        0,
+        1.251,
+        0
+      ],
+      "scale": [
+        0.524,
+        0.524,
+        0.524
+      ],
+      "tint": [
+        0.915,
+        0.923,
+        0.827
+      ],
+      "priority": 0.777,
+      "model": null
+    },
+    {
+      "id": "tree_33",
+      "type": "tree",
+      "variant": "tall_1",
+      "chunkId": "perimeter_nw",
+      "position": [
+        -186.07,
+        0,
+        -297.12
+      ],
+      "rotation": [
+        0,
+        1.061,
+        0
+      ],
+      "scale": [
+        0.388,
+        0.388,
+        0.388
+      ],
+      "tint": [
+        0.931,
+        1.006,
+        0.888
+      ],
+      "priority": 0.395,
+      "model": null
+    },
+    {
+      "id": "tree_34",
+      "type": "tree",
+      "variant": "palm_0",
+      "chunkId": "perimeter_nw",
+      "position": [
+        -141.84,
+        0,
+        -278.47
+      ],
+      "rotation": [
+        0,
+        0.424,
+        0
+      ],
+      "scale": [
+        0.543,
+        0.543,
+        0.543
+      ],
+      "tint": [
+        0.885,
+        0.902,
+        0.795
+      ],
+      "priority": 0.013,
+      "model": null
+    },
+    {
+      "id": "tree_35",
+      "type": "tree",
+      "variant": "round_0",
+      "chunkId": "perimeter_nw",
+      "position": [
+        -96.97,
+        0,
+        -260.16
+      ],
+      "rotation": [
+        0,
+        2.112,
+        0
+      ],
+      "scale": [
+        0.495,
+        0.495,
+        0.495
+      ],
+      "tint": [
+        0.917,
+        0.969,
+        0.864
+      ],
+      "priority": 0.631,
+      "model": null
+    },
+    {
+      "id": "tree_36",
+      "type": "tree",
+      "variant": "palm_1",
+      "chunkId": "nursing_north",
+      "position": [
+        -51.73,
+        0,
+        -244.11
+      ],
+      "rotation": [
+        0,
+        3.479,
+        0
+      ],
+      "scale": [
+        0.519,
+        0.519,
+        0.519
+      ],
+      "tint": [
+        0.93,
+        0.997,
+        0.825
+      ],
+      "priority": 0.249,
+      "model": null
+    },
+    {
+      "id": "tree_37",
+      "type": "tree",
+      "variant": "round_0",
+      "chunkId": "college",
+      "position": [
+        91.9,
+        0,
+        -189.9
+      ],
+      "rotation": [
+        0,
+        1.08,
+        0
+      ],
+      "scale": [
+        0.362,
+        0.362,
+        0.362
+      ],
+      "tint": [
+        0.891,
+        0.919,
+        0.823
+      ],
+      "priority": 0.867,
+      "model": null
+    },
+    {
+      "id": "tree_38",
+      "type": "tree",
+      "variant": "palm_1",
+      "chunkId": "college",
+      "position": [
+        127.27,
+        0,
+        -160.55
+      ],
+      "rotation": [
+        0,
+        3.559,
+        0
+      ],
+      "scale": [
+        0.466,
+        0.466,
+        0.466
+      ],
+      "tint": [
+        0.913,
+        0.988,
+        0.844
+      ],
+      "priority": 0.485,
+      "model": null
+    },
+    {
+      "id": "tree_39",
       "type": "tree",
       "variant": "tall_1",
       "chunkId": "hospital",
       "position": [
-        203.37,
+        161.3,
         0,
-        -78.97
+        -126.98
       ],
       "rotation": [
         0,
-        3.051,
+        4.229,
         0
       ],
       "scale": [
-        1.034,
-        1.034,
-        1.034
+        0.419,
+        0.419,
+        0.419
+      ],
+      "tint": [
+        0.97,
+        1.006,
+        0.882
+      ],
+      "priority": 0.103,
+      "model": null
+    },
+    {
+      "id": "tree_40",
+      "type": "tree",
+      "variant": "palm_1",
+      "chunkId": "hospital",
+      "position": [
+        194.78,
+        0,
+        -92.58
+      ],
+      "rotation": [
+        0,
+        2.439,
+        0
+      ],
+      "scale": [
+        0.471,
+        0.471,
+        0.471
+      ],
+      "tint": [
+        0.949,
+        1.048,
+        0.871
+      ],
+      "priority": 0.721,
+      "model": null
+    },
+    {
+      "id": "tree_41",
+      "type": "tree",
+      "variant": "tall_0",
+      "chunkId": "hospital",
+      "position": [
+        228.25,
+        0,
+        -58.18
+      ],
+      "rotation": [
+        0,
+        3.813,
+        0
+      ],
+      "scale": [
+        0.47,
+        0.47,
+        0.47
+      ],
+      "tint": [
+        0.929,
+        0.945,
+        0.808
+      ],
+      "priority": 0.339,
+      "model": null
+    },
+    {
+      "id": "tree_42",
+      "type": "tree",
+      "variant": "round_1",
+      "chunkId": "hospital",
+      "position": [
+        261.72,
+        0,
+        -23.78
+      ],
+      "rotation": [
+        0,
+        0.322,
+        0
+      ],
+      "scale": [
+        0.528,
+        0.528,
+        0.528
+      ],
+      "tint": [
+        0.9,
+        0.949,
+        0.853
+      ],
+      "priority": 0.957,
+      "model": null
+    },
+    {
+      "id": "tree_43",
+      "type": "tree",
+      "variant": "tall_0",
+      "chunkId": "east_gate",
+      "position": [
+        295.7,
+        0,
+        10.29
+      ],
+      "rotation": [
+        0,
+        6.252,
+        0
+      ],
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ],
+      "tint": [
+        0.86,
+        0.874,
+        0.787
+      ],
+      "priority": 0.575,
+      "model": null
+    },
+    {
+      "id": "tree_44",
+      "type": "tree",
+      "variant": "tall_1",
+      "chunkId": "engineering",
+      "position": [
+        -235.42,
+        0,
+        -29.67
+      ],
+      "rotation": [
+        0,
+        5.665,
+        0
+      ],
+      "scale": [
+        0.334,
+        0.334,
+        0.334
+      ],
+      "tint": [
+        0.895,
+        0.908,
+        0.799
+      ],
+      "priority": 0.193,
+      "model": null
+    },
+    {
+      "id": "tree_45",
+      "type": "tree",
+      "variant": "palm_1",
+      "chunkId": "engineering",
+      "position": [
+        -262.41,
+        0,
+        -5.84
+      ],
+      "rotation": [
+        0,
+        1.379,
+        0
+      ],
+      "scale": [
+        0.435,
+        0.435,
+        0.435
+      ],
+      "tint": [
+        0.944,
+        1.016,
+        0.878
+      ],
+      "priority": 0.812,
+      "model": null
+    },
+    {
+      "id": "tree_46",
+      "type": "tree",
+      "variant": "tall_1",
+      "chunkId": "engineering",
+      "position": [
+        -289.39,
+        0,
+        17.99
+      ],
+      "rotation": [
+        0,
+        4.1,
+        0
+      ],
+      "scale": [
+        0.413,
+        0.413,
+        0.413
+      ],
+      "tint": [
+        0.888,
+        0.94,
+        0.827
+      ],
+      "priority": 0.43,
+      "model": null
+    },
+    {
+      "id": "tree_47",
+      "type": "tree",
+      "variant": "round_1",
+      "chunkId": "engineering",
+      "position": [
+        -276.87,
+        0,
+        50.6
+      ],
+      "rotation": [
+        0,
+        0.385,
+        0
+      ],
+      "scale": [
+        0.485,
+        0.485,
+        0.485
+      ],
+      "tint": [
+        0.889,
+        0.937,
+        0.802
+      ],
+      "priority": 0.048,
+      "model": null
+    },
+    {
+      "id": "tree_48",
+      "type": "tree",
+      "variant": "tall_0",
+      "chunkId": "grounds_main",
+      "position": [
+        -177.37,
+        0,
+        -90.65
+      ],
+      "rotation": [
+        0,
+        5.943,
+        0
+      ],
+      "scale": [
+        0.382,
+        0.382,
+        0.382
+      ],
+      "tint": [
+        0.991,
+        1.027,
+        0.877
+      ],
+      "priority": 0.666,
+      "model": null
+    },
+    {
+      "id": "tree_49",
+      "type": "tree",
+      "variant": "palm_1",
+      "chunkId": "grounds_main",
+      "position": [
+        -210.54,
+        0,
+        -56.91
+      ],
+      "rotation": [
+        0,
+        5.829,
+        0
+      ],
+      "scale": [
+        0.379,
+        0.379,
+        0.379
+      ],
+      "tint": [
+        0.873,
+        0.922,
+        0.812
+      ],
+      "priority": 0.284,
+      "model": null
+    },
+    {
+      "id": "tree_50",
+      "type": "tree",
+      "variant": "tall_1",
+      "chunkId": "engineering",
+      "position": [
+        -217.38,
+        0,
+        -25.53
+      ],
+      "rotation": [
+        0,
+        5.467,
+        0
+      ],
+      "scale": [
+        0.482,
+        0.482,
+        0.482
+      ],
+      "tint": [
+        0.858,
+        0.919,
+        0.776
+      ],
+      "priority": 0.902,
+      "model": null
+    },
+    {
+      "id": "tree_51",
+      "type": "tree",
+      "variant": "palm_0",
+      "chunkId": "engineering",
+      "position": [
+        -193.46,
+        0,
+        1.4
+      ],
+      "rotation": [
+        0,
+        1.699,
+        0
+      ],
+      "scale": [
+        0.516,
+        0.516,
+        0.516
+      ],
+      "tint": [
+        0.856,
+        0.893,
+        0.767
+      ],
+      "priority": 0.52,
+      "model": null
+    },
+    {
+      "id": "tree_52",
+      "type": "tree",
+      "variant": "tall_1",
+      "chunkId": "pharmacy_east",
+      "position": [
+        263.92,
+        0,
+        2.31
+      ],
+      "rotation": [
+        0,
+        3.708,
+        0
+      ],
+      "scale": [
+        0.474,
+        0.474,
+        0.474
+      ],
+      "tint": [
+        0.996,
+        0.999,
+        0.909
+      ],
+      "priority": 0.138,
+      "model": null
+    },
+    {
+      "id": "tree_53",
+      "type": "tree",
+      "variant": "palm_0",
+      "chunkId": "pharmacy_east",
+      "position": [
+        223.64,
+        0,
+        28.42
+      ],
+      "rotation": [
+        0,
+        3.512,
+        0
+      ],
+      "scale": [
+        0.507,
+        0.507,
+        0.507
+      ],
+      "tint": [
+        0.952,
+        0.986,
+        0.869
+      ],
+      "priority": 0.756,
+      "model": null
+    },
+    {
+      "id": "tree_54",
+      "type": "tree",
+      "variant": "round_0",
+      "chunkId": "pharmacy_east",
+      "position": [
+        151.21,
+        0,
+        75.38
+      ],
+      "rotation": [
+        0,
+        1.766,
+        0
+      ],
+      "scale": [
+        0.493,
+        0.493,
+        0.493
+      ],
+      "tint": [
+        0.964,
+        1.008,
+        0.873
+      ],
+      "priority": 0.374,
+      "model": null
+    },
+    {
+      "id": "tree_55",
+      "type": "tree",
+      "variant": "palm_1",
+      "chunkId": "pharmacy_east",
+      "position": [
+        101.11,
+        0,
+        63.99
+      ],
+      "rotation": [
+        0,
+        2.965,
+        0
+      ],
+      "scale": [
+        0.463,
+        0.463,
+        0.463
+      ],
+      "tint": [
+        0.868,
+        0.918,
+        0.829
+      ],
+      "priority": 0.992,
+      "model": null
+    },
+    {
+      "id": "tree_56",
+      "type": "tree",
+      "variant": "round_0",
+      "chunkId": "central_campus",
+      "position": [
+        -93.65,
+        0,
+        3.28
+      ],
+      "rotation": [
+        0,
+        3.135,
+        0
+      ],
+      "scale": [
+        0.426,
+        0.426,
+        0.426
+      ],
+      "tint": [
+        0.859,
+        0.92,
+        0.789
+      ],
+      "priority": 0.61,
+      "model": null
+    },
+    {
+      "id": "tree_57",
+      "type": "tree",
+      "variant": "round_0",
+      "chunkId": "grounds_main",
+      "position": [
+        -136.04,
+        0,
+        -50.16
+      ],
+      "rotation": [
+        0,
+        6.279,
+        0
+      ],
+      "scale": [
+        0.406,
+        0.406,
+        0.406
+      ],
+      "tint": [
+        0.93,
+        0.988,
+        0.879
+      ],
+      "priority": 0.228,
+      "model": null
+    },
+    {
+      "id": "tree_58",
+      "type": "tree",
+      "variant": "round_1",
+      "chunkId": "grounds_main",
+      "position": [
+        -188.85,
+        0,
+        -70.35
+      ],
+      "rotation": [
+        0,
+        0.132,
+        0
+      ],
+      "scale": [
+        0.474,
+        0.474,
+        0.474
+      ],
+      "tint": [
+        0.876,
+        0.901,
+        0.782
+      ],
+      "priority": 0.846,
+      "model": null
+    },
+    {
+      "id": "tree_59",
+      "type": "tree",
+      "variant": "round_0",
+      "chunkId": "perimeter_nw",
+      "position": [
+        -321.41,
+        0,
+        -273.58
+      ],
+      "rotation": [
+        0,
+        0.934,
+        0
+      ],
+      "scale": [
+        0.51,
+        0.51,
+        0.51
+      ],
+      "tint": [
+        0.912,
+        0.929,
+        0.821
+      ],
+      "priority": 0.464,
+      "model": null
+    },
+    {
+      "id": "tree_60",
+      "type": "tree",
+      "variant": "round_1",
+      "chunkId": "perimeter_nw",
+      "position": [
+        -223.2,
+        0,
+        -270.56
+      ],
+      "rotation": [
+        0,
+        6.042,
+        0
+      ],
+      "scale": [
+        0.693,
+        0.693,
+        0.693
+      ],
+      "tint": [
+        0.941,
+        0.995,
+        0.841
+      ],
+      "priority": 0.082,
+      "model": null
+    },
+    {
+      "id": "tree_61",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "nursing_north",
+      "position": [
+        -20.5,
+        0,
+        -323.6
+      ],
+      "rotation": [
+        0,
+        1.634,
+        0
+      ],
+      "scale": [
+        0.572,
+        0.572,
+        0.572
+      ],
+      "tint": [
+        0.848,
+        0.923,
+        0.795
+      ],
+      "priority": 0.7,
+      "model": null
+    },
+    {
+      "id": "tree_62",
+      "type": "tree",
+      "variant": "round_0",
+      "chunkId": "perimeter_ne",
+      "position": [
+        175.41,
+        0,
+        -310.58
+      ],
+      "rotation": [
+        0,
+        1.177,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "tint": [
+        0.907,
+        0.929,
+        0.813
+      ],
+      "priority": 0.318,
+      "model": null
+    },
+    {
+      "id": "tree_63",
+      "type": "tree",
+      "variant": "palm_1",
+      "chunkId": "ayurvedic_ne",
+      "position": [
+        328.59,
+        0,
+        -257.05
+      ],
+      "rotation": [
+        0,
+        2.288,
+        0
+      ],
+      "scale": [
+        0.787,
+        0.787,
+        0.787
+      ],
+      "tint": [
+        0.973,
+        0.996,
+        0.881
+      ],
+      "priority": 0.936,
+      "model": null
+    },
+    {
+      "id": "tree_64",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "east_gate",
+      "position": [
+        351.23,
+        0,
+        -69.97
+      ],
+      "rotation": [
+        0,
+        2.457,
+        0
+      ],
+      "scale": [
+        0.629,
+        0.629,
+        0.629
+      ],
+      "tint": [
+        0.94,
+        1.008,
+        0.894
+      ],
+      "priority": 0.554,
+      "model": null
+    },
+    {
+      "id": "tree_65",
+      "type": "tree",
+      "variant": "tall_1",
+      "chunkId": "perimeter_se",
+      "position": [
+        390.64,
+        0,
+        139.53
+      ],
+      "rotation": [
+        0,
+        0.221,
+        0
+      ],
+      "scale": [
+        0.549,
+        0.549,
+        0.549
+      ],
+      "tint": [
+        0.935,
+        0.99,
+        0.893
+      ],
+      "priority": 0.172,
+      "model": null
+    },
+    {
+      "id": "tree_66",
+      "type": "tree",
+      "variant": "round_1",
+      "chunkId": "perimeter_nw",
+      "position": [
+        -382.97,
+        0,
+        -46.97
+      ],
+      "rotation": [
+        0,
+        2.822,
+        0
+      ],
+      "scale": [
+        0.788,
+        0.788,
+        0.788
+      ],
+      "tint": [
+        0.91,
+        0.942,
+        0.854
+      ],
+      "priority": 0.79,
+      "model": null
+    },
+    {
+      "id": "tree_67",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "perimeter_sw",
+      "position": [
+        -339.09,
+        0,
+        195.23
+      ],
+      "rotation": [
+        0,
+        4.856,
+        0
+      ],
+      "scale": [
+        0.385,
+        0.385,
+        0.385
+      ],
+      "tint": [
+        0.929,
+        1.023,
+        0.86
+      ],
+      "priority": 0.408,
+      "model": null
+    },
+    {
+      "id": "tree_68",
+      "type": "tree",
+      "variant": "tall_0",
+      "chunkId": "hostels",
+      "position": [
+        32.18,
+        0,
+        243.57
+      ],
+      "rotation": [
+        0,
+        5.865,
+        0
+      ],
+      "scale": [
+        0.486,
+        0.486,
+        0.486
+      ],
+      "tint": [
+        0.926,
+        0.976,
+        0.878
+      ],
+      "priority": 0.026,
+      "model": null
+    },
+    {
+      "id": "tree_69",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "perimeter_nw",
+      "position": [
+        -323.16,
+        0,
+        -288.19
+      ],
+      "rotation": [
+        0,
+        2.896,
+        0
+      ],
+      "scale": [
+        0.47,
+        0.47,
+        0.47
+      ],
+      "tint": [
+        0.912,
+        0.927,
+        0.804
+      ],
+      "priority": 0.644,
+      "model": null
+    },
+    {
+      "id": "tree_70",
+      "type": "tree",
+      "variant": "tall_0",
+      "chunkId": "perimeter_nw",
+      "position": [
+        -190.76,
+        0,
+        -268.4
+      ],
+      "rotation": [
+        0,
+        1.2,
+        0
+      ],
+      "scale": [
+        0.533,
+        0.533,
+        0.533
+      ],
+      "tint": [
+        1.016,
+        1.058,
+        0.895
+      ],
+      "priority": 0.262,
+      "model": null
+    },
+    {
+      "id": "tree_71",
+      "type": "tree",
+      "variant": "palm_0",
+      "chunkId": "nursing_north",
+      "position": [
+        -4.35,
+        0,
+        -318.63
+      ],
+      "rotation": [
+        0,
+        5.064,
+        0
+      ],
+      "scale": [
+        0.667,
+        0.667,
+        0.667
+      ],
+      "tint": [
+        1.004,
+        1.029,
+        0.902
+      ],
+      "priority": 0.88,
+      "model": null
+    },
+    {
+      "id": "tree_72",
+      "type": "tree",
+      "variant": "broad_0",
+      "chunkId": "college",
+      "position": [
+        175.19,
+        0,
+        -278.47
+      ],
+      "rotation": [
+        0,
+        4.04,
+        0
+      ],
+      "scale": [
+        0.477,
+        0.477,
+        0.477
+      ],
+      "tint": [
+        0.953,
+        0.989,
+        0.871
+      ],
+      "priority": 0.498,
+      "model": null
+    },
+    {
+      "id": "tree_73",
+      "type": "tree",
+      "variant": "tall_1",
+      "chunkId": "perimeter_ne",
+      "position": [
+        359.57,
+        0,
+        -230.13
+      ],
+      "rotation": [
+        0,
+        6.281,
+        0
+      ],
+      "scale": [
+        0.435,
+        0.435,
+        0.435
+      ],
+      "tint": [
+        0.893,
+        0.908,
+        0.817
+      ],
+      "priority": 0.116,
+      "model": null
+    },
+    {
+      "id": "tree_74",
+      "type": "tree",
+      "variant": "palm_1",
+      "chunkId": "east_gate",
+      "position": [
+        382.27,
+        0,
+        -81.15
+      ],
+      "rotation": [
+        0,
+        4.039,
+        0
+      ],
+      "scale": [
+        0.713,
+        0.713,
+        0.713
+      ],
+      "tint": [
+        0.966,
+        0.997,
+        0.865
+      ],
+      "priority": 0.735,
+      "model": null
+    },
+    {
+      "id": "tree_75",
+      "type": "tree",
+      "variant": "broad_0",
+      "chunkId": "perimeter_se",
+      "position": [
+        373.58,
+        0,
+        172.75
+      ],
+      "rotation": [
+        0,
+        1.231,
+        0
+      ],
+      "scale": [
+        0.568,
+        0.568,
+        0.568
+      ],
+      "tint": [
+        0.913,
+        0.992,
+        0.869
+      ],
+      "priority": 0.353,
+      "model": null
+    },
+    {
+      "id": "tree_76",
+      "type": "tree",
+      "variant": "tall_1",
+      "chunkId": "perimeter_nw",
+      "position": [
+        -368.6,
+        0,
+        -42.62
+      ],
+      "rotation": [
+        0,
+        5.097,
+        0
+      ],
+      "scale": [
+        0.637,
+        0.637,
+        0.637
+      ],
+      "tint": [
+        0.912,
+        0.982,
+        0.868
+      ],
+      "priority": 0.971,
+      "model": null
+    },
+    {
+      "id": "tree_77",
+      "type": "tree",
+      "variant": "palm_1",
+      "chunkId": "perimeter_sw",
+      "position": [
+        -341.13,
+        0,
+        208.98
+      ],
+      "rotation": [
+        0,
+        0.976,
+        0
+      ],
+      "scale": [
+        0.664,
+        0.664,
+        0.664
+      ],
+      "tint": [
+        0.888,
+        0.913,
+        0.787
+      ],
+      "priority": 0.589,
+      "model": null
+    },
+    {
+      "id": "tree_78",
+      "type": "tree",
+      "variant": "broad_0",
+      "chunkId": "hostels",
+      "position": [
+        24.72,
+        0,
+        243.87
+      ],
+      "rotation": [
+        0,
+        1.272,
+        0
+      ],
+      "scale": [
+        0.424,
+        0.424,
+        0.424
       ],
       "tint": [
         0.905,
-        0.886,
-        0.833
+        0.942,
+        0.804
       ],
-      "priority": 0.684,
+      "priority": 0.207,
       "model": null
     },
     {
-      "id": "tree_241",
+      "id": "tree_79",
       "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "hospital",
+      "variant": "round_1",
+      "chunkId": "perimeter_nw",
       "position": [
-        210.64,
+        -329.79,
         0,
-        -101.8
+        -296.38
       ],
       "rotation": [
         0,
-        0.992,
+        2.995,
         0
       ],
       "scale": [
-        1.048,
-        1.048,
-        1.048
+        0.48,
+        0.48,
+        0.48
       ],
       "tint": [
-        1.049,
-        1.051,
-        0.965
+        1.003,
+        1.025,
+        0.883
       ],
-      "priority": 0.418,
+      "priority": 0.825,
       "model": null
     },
     {
-      "id": "tree_242",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "hospital",
-      "position": [
-        188.69,
-        0,
-        -100.68
-      ],
-      "rotation": [
-        0,
-        0.505,
-        0
-      ],
-      "scale": [
-        1.019,
-        1.019,
-        1.019
-      ],
-      "tint": [
-        0.894,
-        0.903,
-        0.823
-      ],
-      "priority": 0.956,
-      "model": null
-    },
-    {
-      "id": "tree_243",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "hospital",
-      "position": [
-        213.49,
-        0,
-        -95.15
-      ],
-      "rotation": [
-        0,
-        4.228,
-        0
-      ],
-      "scale": [
-        1.053,
-        1.053,
-        1.053
-      ],
-      "tint": [
-        0.915,
-        0.893,
-        0.842
-      ],
-      "priority": 0.434,
-      "model": null
-    },
-    {
-      "id": "tree_244",
-      "type": "tree",
-      "variant": "palm_0",
-      "chunkId": "hospital",
-      "position": [
-        197.98,
-        0,
-        -87.15
-      ],
-      "rotation": [
-        0,
-        2.716,
-        0
-      ],
-      "scale": [
-        0.917,
-        0.917,
-        0.917
-      ],
-      "tint": [
-        1.111,
-        1.118,
-        1.022
-      ],
-      "priority": 0.863,
-      "model": null
-    },
-    {
-      "id": "tree_245",
-      "type": "tree",
-      "variant": "palm_1",
-      "chunkId": "hospital",
-      "position": [
-        178.76,
-        0,
-        -99.17
-      ],
-      "rotation": [
-        0,
-        2.132,
-        0
-      ],
-      "scale": [
-        1.016,
-        1.016,
-        1.016
-      ],
-      "tint": [
-        1.017,
-        0.977,
-        0.936
-      ],
-      "priority": 0.636,
-      "model": null
-    },
-    {
-      "id": "tree_246",
+      "id": "tree_80",
       "type": "tree",
       "variant": "broad_1",
-      "chunkId": "hospital",
+      "chunkId": "perimeter_nw",
       "position": [
-        203.74,
+        -205.77,
         0,
-        -67.66
+        -278.25
       ],
       "rotation": [
         0,
-        4.508,
+        0.384,
         0
       ],
       "scale": [
-        1.013,
-        1.013,
-        1.013
+        0.375,
+        0.375,
+        0.375
       ],
       "tint": [
-        0.898,
-        0.954,
-        0.826
+        0.916,
+        1.007,
+        0.887
       ],
-      "priority": 0.065,
+      "priority": 0.443,
       "model": null
     },
     {
-      "id": "tree_247",
+      "id": "tree_81",
       "type": "tree",
-      "variant": "broad_0",
-      "chunkId": "hospital",
+      "variant": "tall_1",
+      "chunkId": "nursing_north",
       "position": [
-        186.19,
+        -38.75,
         0,
-        -90.26
+        -291.36
       ],
       "rotation": [
         0,
-        1.857,
+        5.488,
         0
       ],
       "scale": [
-        0.868,
-        0.868,
-        0.868
+        0.678,
+        0.678,
+        0.678
       ],
       "tint": [
-        1.095,
-        1.049,
-        1.008
+        0.907,
+        0.965,
+        0.852
       ],
-      "priority": 0.345,
+      "priority": 0.061,
+      "model": null
+    },
+    {
+      "id": "tree_82",
+      "type": "tree",
+      "variant": "round_1",
+      "chunkId": "perimeter_ne",
+      "position": [
+        202.31,
+        0,
+        -282.95
+      ],
+      "rotation": [
+        0,
+        0.9,
+        0
+      ],
+      "scale": [
+        0.627,
+        0.627,
+        0.627
+      ],
+      "tint": [
+        0.848,
+        0.906,
+        0.803
+      ],
+      "priority": 0.679,
+      "model": null
+    },
+    {
+      "id": "tree_83",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "perimeter_ne",
+      "position": [
+        350.69,
+        0,
+        -206.75
+      ],
+      "rotation": [
+        0,
+        3.412,
+        0
+      ],
+      "scale": [
+        0.357,
+        0.357,
+        0.357
+      ],
+      "tint": [
+        0.909,
+        0.948,
+        0.799
+      ],
+      "priority": 0.297,
+      "model": null
+    },
+    {
+      "id": "tree_84",
+      "type": "tree",
+      "variant": "tall_0",
+      "chunkId": "east_gate",
+      "position": [
+        359.01,
+        0,
+        -68.47
+      ],
+      "rotation": [
+        0,
+        4.987,
+        0
+      ],
+      "scale": [
+        0.645,
+        0.645,
+        0.645
+      ],
+      "tint": [
+        0.939,
+        0.985,
+        0.876
+      ],
+      "priority": 0.915,
+      "model": null
+    },
+    {
+      "id": "tree_85",
+      "type": "tree",
+      "variant": "round_1",
+      "chunkId": "east_gate",
+      "position": [
+        416.23,
+        0,
+        127.22
+      ],
+      "rotation": [
+        0,
+        1.491,
+        0
+      ],
+      "scale": [
+        0.861,
+        0.861,
+        0.861
+      ],
+      "tint": [
+        0.941,
+        0.989,
+        0.876
+      ],
+      "priority": 0.533,
+      "model": null
+    },
+    {
+      "id": "tree_86",
+      "type": "tree",
+      "variant": "broad_1",
+      "chunkId": "perimeter_nw",
+      "position": [
+        -360.01,
+        0,
+        -48.91
+      ],
+      "rotation": [
+        0,
+        0.4,
+        0
+      ],
+      "scale": [
+        0.356,
+        0.356,
+        0.356
+      ],
+      "tint": [
+        0.865,
+        0.926,
+        0.786
+      ],
+      "priority": 0.151,
+      "model": null
+    },
+    {
+      "id": "tree_87",
+      "type": "tree",
+      "variant": "round_0",
+      "chunkId": "perimeter_sw",
+      "position": [
+        -344.23,
+        0,
+        173.49
+      ],
+      "rotation": [
+        0,
+        2.329,
+        0
+      ],
+      "scale": [
+        0.583,
+        0.583,
+        0.583
+      ],
+      "tint": [
+        0.864,
+        0.915,
+        0.843
+      ],
+      "priority": 0.769,
+      "model": null
+    },
+    {
+      "id": "tree_88",
+      "type": "tree",
+      "variant": "round_1",
+      "chunkId": "hostels",
+      "position": [
+        23.56,
+        0,
+        262.06
+      ],
+      "rotation": [
+        0,
+        0.968,
+        0
+      ],
+      "scale": [
+        0.524,
+        0.524,
+        0.524
+      ],
+      "tint": [
+        0.941,
+        0.995,
+        0.889
+      ],
+      "priority": 0.387,
+      "model": null
+    },
+    {
+      "id": "tree_89",
+      "type": "tree",
+      "variant": "tall_1",
+      "chunkId": "perimeter_nw",
+      "position": [
+        -278.77,
+        0,
+        -279.88
+      ],
+      "rotation": [
+        0,
+        4.18,
+        0
+      ],
+      "scale": [
+        0.735,
+        0.735,
+        0.735
+      ],
+      "tint": [
+        0.937,
+        0.99,
+        0.864
+      ],
+      "priority": 0.005,
       "model": null
     }
   ],
@@ -9223,9 +4799,9 @@
       "type": "lampPost",
       "chunkId": "engineering",
       "position": [
-        -226.6,
+        -227.1,
         0,
-        -32.06
+        -32.62
       ],
       "rotation": [
         0,
@@ -9246,9 +4822,9 @@
       "type": "lampPost",
       "chunkId": "engineering",
       "position": [
-        -243.08,
+        -242.58,
         0,
-        -8.43
+        -7.87
       ],
       "rotation": [
         0,
@@ -9269,9 +4845,9 @@
       "type": "lampPost",
       "chunkId": "engineering",
       "position": [
-        -268.57,
+        -269.07,
         0,
-        5.01
+        4.45
       ],
       "rotation": [
         0,
@@ -9292,9 +4868,9 @@
       "type": "lampPost",
       "chunkId": "engineering",
       "position": [
-        -285.06,
+        -284.56,
         0,
-        28.64
+        29.2
       ],
       "rotation": [
         0,
@@ -9315,9 +4891,9 @@
       "type": "lampPost",
       "chunkId": "engineering",
       "position": [
-        -279.76,
+        -280,
         0,
-        46
+        46.71
       ],
       "rotation": [
         0,
@@ -9338,9 +4914,9 @@
       "type": "lampPost",
       "chunkId": "engineering",
       "position": [
-        -251.05,
+        -250.81,
         0,
-        48.4
+        47.69
       ],
       "rotation": [
         0,
@@ -9361,9 +4937,9 @@
       "type": "lampPost",
       "chunkId": "engineering",
       "position": [
-        -224.29,
+        -223.76,
         0,
-        58.1
+        58.63
       ],
       "rotation": [
         0,
@@ -9384,9 +4960,9 @@
       "type": "lampPost",
       "chunkId": "engineering",
       "position": [
-        -209.3,
+        -209.83,
         0,
-        33.49
+        32.96
       ],
       "rotation": [
         0,
@@ -9407,9 +4983,9 @@
       "type": "lampPost",
       "chunkId": "engineering",
       "position": [
-        -185.92,
+        -185.18,
         0,
-        15.57
+        15.7
       ],
       "rotation": [
         0,
@@ -9430,9 +5006,9 @@
       "type": "lampPost",
       "chunkId": "nursing_north",
       "position": [
-        -43.3,
+        -43.83,
         0,
-        -242.4
+        -242.92
       ],
       "rotation": [
         0,
@@ -9453,9 +5029,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -58.09,
+        -57.55,
         0,
-        -217.67
+        -217.14
       ],
       "rotation": [
         0,
@@ -9476,9 +5052,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -82.57,
+        -83.1,
         0,
-        -202.48
+        -203
       ],
       "rotation": [
         0,
@@ -9499,9 +5075,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -97.36,
+        -96.82,
         0,
-        -177.75
+        -177.22
       ],
       "rotation": [
         0,
@@ -9522,9 +5098,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -121.84,
+        -122.37,
         0,
-        -162.56
+        -163.09
       ],
       "rotation": [
         0,
@@ -9545,9 +5121,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -136.63,
+        -136.1,
         0,
-        -137.83
+        -137.3
       ],
       "rotation": [
         0,
@@ -9568,9 +5144,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -161.12,
+        -161.65,
         0,
-        -122.64
+        -123.16
       ],
       "rotation": [
         0,
@@ -9591,9 +5167,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -175.9,
+        -175.37,
         0,
-        -97.91
+        -97.39
       ],
       "rotation": [
         0,
@@ -9614,9 +5190,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -200.39,
+        -200.92,
         0,
-        -82.72
+        -83.24
       ],
       "rotation": [
         0,
@@ -9637,9 +5213,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -214.81,
+        -214.23,
         0,
-        -58.08
+        -57.61
       ],
       "rotation": [
         0,
@@ -9660,9 +5236,9 @@
       "type": "lampPost",
       "chunkId": "engineering",
       "position": [
-        -195.92,
+        -195.38,
         0,
-        -18.53
+        -19.04
       ],
       "rotation": [
         0,
@@ -9685,7 +5261,7 @@
       "position": [
         -176.39,
         0,
-        2.4
+        3.15
       ],
       "rotation": [
         0,
@@ -9706,9 +5282,9 @@
       "type": "lampPost",
       "chunkId": "engineering",
       "position": [
-        -154.34,
+        -154.82,
         0,
-        -14.86
+        -15.43
       ],
       "rotation": [
         0,
@@ -10327,9 +5903,9 @@
       "type": "lampPost",
       "chunkId": "pharmacy_east",
       "position": [
-        250.13,
+        250.54,
         0,
-        6.42
+        7.05
       ],
       "rotation": [
         0,
@@ -10350,9 +5926,9 @@
       "type": "lampPost",
       "chunkId": "pharmacy_east",
       "position": [
-        222.94,
+        222.53,
         0,
-        15.95
+        15.32
       ],
       "rotation": [
         0,
@@ -10373,9 +5949,9 @@
       "type": "lampPost",
       "chunkId": "pharmacy_east",
       "position": [
-        203.15,
+        203.56,
         0,
-        36.89
+        37.52
       ],
       "rotation": [
         0,
@@ -10396,9 +5972,9 @@
       "type": "lampPost",
       "chunkId": "pharmacy_east",
       "position": [
-        175.95,
+        175.55,
         0,
-        46.41
+        45.79
       ],
       "rotation": [
         0,
@@ -10419,9 +5995,9 @@
       "type": "lampPost",
       "chunkId": "pharmacy_east",
       "position": [
-        156.16,
+        156.57,
         0,
-        67.35
+        67.98
       ],
       "rotation": [
         0,
@@ -10442,9 +6018,9 @@
       "type": "lampPost",
       "chunkId": "pharmacy_east",
       "position": [
-        129.35,
+        129.57,
         0,
-        61.43
+        60.71
       ],
       "rotation": [
         0,
@@ -10465,9 +6041,9 @@
       "type": "lampPost",
       "chunkId": "pharmacy_east",
       "position": [
-        100.59,
+        100.37,
         0,
-        59.59
+        60.3
       ],
       "rotation": [
         0,
@@ -10488,9 +6064,9 @@
       "type": "lampPost",
       "chunkId": "central_campus",
       "position": [
-        75.89,
+        76.11,
         0,
-        44.76
+        44.05
       ],
       "rotation": [
         0,
@@ -10511,9 +6087,9 @@
       "type": "lampPost",
       "chunkId": "central_campus",
       "position": [
-        47.13,
+        46.91,
         0,
-        42.92
+        43.64
       ],
       "rotation": [
         0,
@@ -10534,9 +6110,9 @@
       "type": "lampPost",
       "chunkId": "central_campus",
       "position": [
-        22.42,
+        22.64,
         0,
-        28.1
+        27.38
       ],
       "rotation": [
         0,
@@ -10557,9 +6133,9 @@
       "type": "lampPost",
       "chunkId": "central_campus",
       "position": [
-        -6.33,
+        -6.55,
         0,
-        26.26
+        26.97
       ],
       "rotation": [
         0,
@@ -10580,9 +6156,9 @@
       "type": "lampPost",
       "chunkId": "central_campus",
       "position": [
-        -31.04,
+        -30.82,
         0,
-        11.43
+        10.71
       ],
       "rotation": [
         0,
@@ -10603,9 +6179,9 @@
       "type": "lampPost",
       "chunkId": "central_campus",
       "position": [
-        -59.79,
+        -60.01,
         0,
-        9.59
+        10.31
       ],
       "rotation": [
         0,
@@ -10626,9 +6202,9 @@
       "type": "lampPost",
       "chunkId": "central_campus",
       "position": [
-        -84.5,
+        -84.28,
         0,
-        -5.24
+        -5.95
       ],
       "rotation": [
         0,
@@ -10649,9 +6225,9 @@
       "type": "lampPost",
       "chunkId": "central_campus",
       "position": [
-        -114.31,
+        -114.84,
         0,
-        -8.5
+        -7.97
       ],
       "rotation": [
         0,
@@ -10672,9 +6248,9 @@
       "type": "lampPost",
       "chunkId": "central_campus",
       "position": [
-        -133.31,
+        -132.77,
         0,
-        -41.44
+        -41.96
       ],
       "rotation": [
         0,
@@ -10695,9 +6271,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -157.56,
+        -158.1,
         0,
-        -57
+        -56.48
       ],
       "rotation": [
         0,
@@ -10718,9 +6294,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -176.98,
+        -177.47,
         0,
-        -75.3
+        -75.87
       ],
       "rotation": [
         0,
@@ -10741,9 +6317,9 @@
       "type": "lampPost",
       "chunkId": "grounds_main",
       "position": [
-        -193.65,
+        -193.16,
         0,
-        -51.8
+        -51.23
       ],
       "rotation": [
         0,
@@ -10879,9 +6455,9 @@
       "type": "lampPost",
       "chunkId": "grounds_south",
       "position": [
-        -44.97,
+        -46.87,
         0,
-        143.55
+        137.96
       ],
       "rotation": [
         0,
@@ -10902,9 +6478,9 @@
       "type": "lampPost",
       "chunkId": "hostels",
       "position": [
-        -43.77,
+        -41.33,
         0,
-        171.81
+        172.05
       ],
       "rotation": [
         0,
@@ -11219,13 +6795,13 @@
       "type": "bench",
       "chunkId": "grounds_south",
       "position": [
-        -45.28,
+        -37.63,
         0,
-        141.71
+        136.05
       ],
       "rotation": [
         0,
-        1.471,
+        -1.67,
         0
       ],
       "scale": [
@@ -11241,9 +6817,9 @@
       "type": "bench",
       "chunkId": "hostels",
       "position": [
-        -42.9,
+        -40.96,
         0,
-        168.08
+        168.27
       ],
       "rotation": [
         0,
@@ -12629,9 +8205,9 @@
       "type": "signboard",
       "chunkId": "east_gate",
       "position": [
-        284.8,
+        287.11,
         0,
-        -14.5
+        -16.81
       ],
       "rotation": [
         0,
@@ -12651,9 +8227,9 @@
       "type": "signboard",
       "chunkId": "nursing_north",
       "position": [
-        -29.2,
+        -30.82,
         0,
-        -244.5
+        -240.45
       ],
       "rotation": [
         0,
@@ -12937,9 +8513,9 @@
       "type": "hedge",
       "chunkId": "grounds_south",
       "position": [
-        -44.49,
+        -46.51,
         0,
-        136.77
+        134.36
       ],
       "rotation": [
         0,
@@ -12959,9 +8535,9 @@
       "type": "hedge",
       "chunkId": "grounds_south",
       "position": [
-        -45.58,
+        -49.03,
         0,
-        147.71
+        159.56
       ],
       "rotation": [
         0,
@@ -12981,9 +8557,9 @@
       "type": "hedge",
       "chunkId": "grounds_south",
       "position": [
-        -46.13,
+        -48.63,
         0,
-        153.18
+        155.56
       ],
       "rotation": [
         0,
@@ -13003,9 +8579,9 @@
       "type": "hedge",
       "chunkId": "grounds_south",
       "position": [
-        -47.22,
+        -49.46,
         0,
-        164.13
+        163.91
       ],
       "rotation": [
         0,
@@ -13025,9 +8601,9 @@
       "type": "hedge",
       "chunkId": "hostels",
       "position": [
-        -47.77,
+        -50.01,
         0,
-        169.6
+        169.38
       ],
       "rotation": [
         0,
@@ -13732,9 +9308,9 @@
       "type": "parkedCar",
       "chunkId": "hospital",
       "position": [
-        161.78,
+        162.2,
         0,
-        -144.21
+        -144.64
       ],
       "rotation": [
         0,
@@ -13778,9 +9354,9 @@
       "type": "parkedBike",
       "chunkId": "hospital",
       "position": [
-        163.5,
+        164.74,
         0,
-        -140.89
+        -142.16
       ],
       "rotation": [
         0,
@@ -13979,9 +9555,9 @@
       "type": "parkedBike",
       "chunkId": "engineering",
       "position": [
-        -155.25,
+        -155.59,
         0,
-        -14.38
+        -14.78
       ],
       "rotation": [
         0,
@@ -14378,9 +9954,9 @@
       "type": "bin",
       "chunkId": "engineering",
       "position": [
-        -157.5,
+        -156.78,
         0,
-        -3.7
+        -2.85
       ],
       "rotation": [
         0,
@@ -14400,9 +9976,9 @@
       "type": "bin",
       "chunkId": "grounds_south",
       "position": [
-        -40.11,
+        -38.02,
         0,
-        139.21
+        138.44
       ],
       "rotation": [
         0,

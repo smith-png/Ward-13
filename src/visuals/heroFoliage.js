@@ -13,38 +13,6 @@ import {
 import { getGroundHeightAt } from '../world/ground.js';
 import { seededRand } from './proceduralTextures.js';
 
-function createGrassTuftTexture() {
-  const s = 256;
-  const c = document.createElement('canvas');
-  c.width = s;
-  c.height = s;
-  const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, s, s);
-  const rng = seededRand(6111);
-
-  const colors = ['#2a3c25', '#34472c', '#3c4d30', '#485233', '#23311f'];
-  for (let i = 0; i < 24; i++) {
-    const bx = s * 0.5 + (rng() - 0.5) * s * 0.44;
-    const h = s * (0.45 + rng() * 0.46);
-    const lean = (bx - s * 0.5) * 0.45 + (rng() - 0.5) * 42;
-    const w = 5 + rng() * 5;
-
-    ctx.fillStyle = colors[Math.floor(rng() * colors.length)];
-    ctx.beginPath();
-    ctx.moveTo(bx - w, s);
-    ctx.quadraticCurveTo(bx + lean * 0.4, s - h * 0.55, bx + lean, s - h);
-    ctx.quadraticCurveTo(bx + w + lean * 0.35, s - h * 0.45, bx + w, s);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 function createFernTexture() {
   const s = 256;
   const c = document.createElement('canvas');
@@ -169,6 +137,7 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
   const roads = Array.isArray(worldData.roads) ? worldData.roads : [];
   const parkingZones = Array.isArray(worldData.parkingZones) ? worldData.parkingZones : [];
   const props = Array.isArray(worldData.props) ? worldData.props : [];
+  const streamPts = Array.isArray(worldData.stream?.points) ? worldData.stream.points : [];
 
   function isClearGround(x, z, minWall = 1.0, minPath = 0.25, minProp = 1.2) {
     const dx = x - heroZone.x;
@@ -236,6 +205,25 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
       const pdx = x - p.position[0];
       const pdz = z - p.position[2];
       if (pdx * pdx + pdz * pdz < pSq) return false;
+    }
+
+    if (streamPts.length >= 2) {
+      const canalLimit = 5.5 + minPath;
+      const cSq = canalLimit * canalLimit;
+      for (let s = 0; s < streamPts.length - 1; s++) {
+        if (
+          distSqToSegment(
+            x,
+            z,
+            streamPts[s][0],
+            streamPts[s][1],
+            streamPts[s + 1][0],
+            streamPts[s + 1][1],
+          ) < cSq
+        ) {
+          return false;
+        }
+      }
     }
 
     return true;
@@ -343,26 +331,13 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
     return mat;
   }
 
-  const grassTex = createGrassTuftTexture();
   const fernTex = createFernTexture();
   const shrubTex = createShrubTexture();
-  disposables.push(grassTex, fernTex, shrubTex);
+  disposables.push(fernTex, shrubTex);
 
-  const grassGeo = buildCrossedPlantGeo(3, 0.62, 0.44, 0.04);
   const fernGeo = buildCrossedPlantGeo(4, 0.82, 0.52, 0.06);
   const shrubGeo = buildCrossedPlantGeo(4, 1.12, 0.86, 0.14);
 
-  const grassMat = patchFade25mPlantMaterial(
-    new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: grassTex,
-      alphaTest: 0.5,
-      transparent: false,
-      side: THREE.DoubleSide,
-      roughness: 0.9,
-      metalness: 0.0,
-    }),
-  );
   const fernMat = patchFade25mPlantMaterial(
     new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -385,11 +360,10 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
       metalness: 0.01,
     }),
   );
-  disposables.push(grassGeo, fernGeo, shrubGeo, grassMat, fernMat, shrubMat);
+  disposables.push(fernGeo, shrubGeo, fernMat, shrubMat);
 
-  // Collect wall-base and path-edge candidate slots in Hero Zone
+  // Collect wall-base and path-edge candidate slots in Hero Zone (ferns and shrubs, no grass tufts)
   const plantRng = seededRand(5519);
-  const grassSpots = [];
   const fernSpots = [];
   const shrubSpots = [];
 
@@ -404,8 +378,7 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
       sx: sc * (0.9 + plantRng() * 0.24),
       sy: sc * (0.85 + plantRng() * 0.3),
     };
-    if (kind === 'grass') grassSpots.push(entry);
-    else if (kind === 'fern') fernSpots.push(entry);
+    if (kind === 'fern') fernSpots.push(entry);
     else shrubSpots.push(entry);
   };
 
@@ -448,9 +421,8 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
           const px = bx + nx * outDist;
           const pz = bz + nz * outDist;
           const roll = plantRng();
-          if (roll < 0.55) pushPlantSpot(px, pz, 'grass', 0.85, 1.35);
-          else if (roll < 0.82) pushPlantSpot(px, pz, 'fern', 0.85, 1.25);
-          else pushPlantSpot(px, pz, 'shrub', 0.85, 1.22);
+          if (roll >= 0.55 && roll < 0.82) pushPlantSpot(px, pz, 'fern', 0.85, 1.25);
+          else if (roll >= 0.82) pushPlantSpot(px, pz, 'shrub', 0.85, 1.22);
         }
       }
     }
@@ -470,9 +442,8 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
         const px = sp.x + sp.nx * offset * side;
         const pz = sp.z + sp.nz * offset * side;
         const roll = plantRng();
-        if (roll < 0.62) pushPlantSpot(px, pz, 'grass', 0.8, 1.28);
-        else if (roll < 0.88) pushPlantSpot(px, pz, 'fern', 0.82, 1.2);
-        else pushPlantSpot(px, pz, 'shrub', 0.8, 1.15);
+        if (roll >= 0.62 && roll < 0.88) pushPlantSpot(px, pz, 'fern', 0.82, 1.2);
+        else if (roll >= 0.88) pushPlantSpot(px, pz, 'shrub', 0.8, 1.15);
       }
     }
   }
@@ -506,7 +477,6 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
     plantBatches.push({ mesh, maxCount: count });
   }
 
-  createPlantBatch('hero_plants_grass', grassGeo, grassMat, grassSpots, 150);
   createPlantBatch('hero_plants_ferns', fernGeo, fernMat, fernSpots, 70);
   createPlantBatch('hero_plants_shrubs', shrubGeo, shrubMat, shrubSpots, 40);
 

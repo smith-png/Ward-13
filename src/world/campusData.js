@@ -663,8 +663,8 @@ function generateSeededTrees() {
   return placed;
 }
 
-// Add or move trees by editing/appending `{ x, z, radius, height, trunkHeight, canopy }` entries below (max 300).
-export const trees = generateSeededTrees();
+// Legacy tree array emptied — live campus trees are loaded strictly from public/data/world.json.
+export const trees = [];
 
 // Add or move benches by editing `{ x, z, rotation }` (rotation in radians around Y).
 export const benches = [

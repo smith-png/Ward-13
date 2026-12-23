@@ -1,11 +1,5 @@
 import * as THREE from 'three';
 import { BarkType, Billboard, LeafType, Tree, TreePreset } from '@dgreenheck/ez-tree';
-import {
-  distSqToSegment,
-  getHospitalDoorCenter,
-  isPointInOrNearPolygon,
-} from './geometryUtils.js';
-import { getGroundHeightAt } from './ground.js';
 import { seededRand } from '../visuals/proceduralTextures.js';
 
 export const TREE_LOD_NEAR_DIST = 30;
@@ -372,116 +366,6 @@ function mapWorldVariantToSpecies(rawVariant) {
 }
 
 /**
- * Compute the 9 deterministic Hero Zone tree placements around the Hospital main door,
- * preserving exact world coordinates.
- */
-function buildHeroTreePlacements(worldData) {
-  const heroZone = getHospitalDoorCenter(worldData);
-  const heroRadiusSq = heroZone.radius * heroZone.radius;
-  const buildings = Array.isArray(worldData.buildings) ? worldData.buildings : [];
-  const footpaths = Array.isArray(worldData.footpaths) ? worldData.footpaths : [];
-  const roads = Array.isArray(worldData.roads) ? worldData.roads : [];
-  const parkingZones = Array.isArray(worldData.parkingZones) ? worldData.parkingZones : [];
-  const props = Array.isArray(worldData.props) ? worldData.props : [];
-
-  function isClearGround(x, z, minWall, minPath, minProp) {
-    const dx = x - heroZone.x;
-    const dz = z - heroZone.z;
-    if (dx * dx + dz * dz > heroRadiusSq) return false;
-
-    for (let i = 0; i < buildings.length; i++) {
-      const b = buildings[i];
-      if (b.footprint && isPointInOrNearPolygon(x, z, b.footprint, minWall)) return false;
-      if (Array.isArray(b.wings)) {
-        for (let w = 0; w < b.wings.length; w++) {
-          if (b.wings[w].footprint && isPointInOrNearPolygon(x, z, b.wings[w].footprint, minWall)) {
-            return false;
-          }
-        }
-      }
-    }
-
-    for (let i = 0; i < footpaths.length; i++) {
-      const f = footpaths[i];
-      const pts = f.points;
-      if (!pts || pts.length < 2) continue;
-      const limit = (f.width || 2.2) * 0.5 + minPath;
-      const lSq = limit * limit;
-      for (let s = 0; s < pts.length - 1; s++) {
-        if (distSqToSegment(x, z, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1]) < lSq) {
-          return false;
-        }
-      }
-    }
-
-    for (let i = 0; i < roads.length; i++) {
-      const r = roads[i];
-      const pts = r.points;
-      if (!pts || pts.length < 2) continue;
-      const limit = (r.width || 5.5) * 0.5 + minPath + 0.35;
-      const lSq = limit * limit;
-      for (let s = 0; s < pts.length - 1; s++) {
-        if (distSqToSegment(x, z, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1]) < lSq) {
-          return false;
-        }
-      }
-    }
-
-    for (let i = 0; i < parkingZones.length; i++) {
-      const pk = parkingZones[i];
-      const px = x - pk.center[0];
-      const pz = z - pk.center[1];
-      const c = Math.cos(-(pk.yaw || 0));
-      const s = Math.sin(-(pk.yaw || 0));
-      const lx = px * c - pz * s;
-      const lz = px * s + pz * c;
-      if (
-        Math.abs(lx) < (pk.width || 10) * 0.5 + minPath &&
-        Math.abs(lz) < (pk.depth || 6) * 0.5 + minPath
-      ) {
-        return false;
-      }
-    }
-
-    const pSq = minProp * minProp;
-    for (let i = 0; i < props.length; i++) {
-      const p = props[i];
-      if (!Array.isArray(p.position)) continue;
-      const pdx = x - p.position[0];
-      const pdz = z - p.position[2];
-      if (pdx * pdx + pdz * pdz < pSq) return false;
-    }
-
-    return true;
-  }
-
-  const treeSpots = [];
-  const treeRng = seededRand(1304);
-  for (let a = 0; a < 36; a++) {
-    for (let r = 11; r <= 37; r += 4) {
-      const ang = (a / 36) * Math.PI * 2;
-      const tx = heroZone.x + Math.cos(ang) * r + (treeRng() - 0.5) * 1.4;
-      const tz = heroZone.z + Math.sin(ang) * r + (treeRng() - 0.5) * 1.4;
-      if (!isClearGround(tx, tz, 4.5, 3.0, 3.0)) continue;
-      if (treeSpots.some((s) => Math.hypot(s.x - tx, s.z - tz) < 10.5)) continue;
-      treeSpots.push({
-        species: SPECIES_KEYS[treeSpots.length % SPECIES_KEYS.length],
-        x: tx,
-        y: getGroundHeightAt(tx, tz, worldData),
-        z: tz,
-        yaw: treeRng() * Math.PI * 2,
-        scale: 0.92 + treeRng() * 0.16,
-        priority: 0,
-        tint: [0.92, 0.96, 0.9],
-      });
-      if (treeSpots.length >= 9) break;
-    }
-    if (treeSpots.length >= 9) break;
-  }
-  return treeSpots;
-}
-
-/**
  * Unified campus-wide Indian broadleaf tree system (Neem, Peepal, Gulmohar).
  * Generates each variant once with @dgreenheck/ez-tree and renders via global InstancedMesh LODs:
  * - 0-30 m: detailed ez-tree (<= 8,000 tris)
@@ -497,22 +381,12 @@ export function createCampusTrees(worldData, scene, materialSystem) {
   const disposables = [];
   const trackedMaterials = [];
 
-  // 1. Collect all tree placements (campus worldData.trees + exact Hero Zone spots)
-  const heroZone = getHospitalDoorCenter(worldData);
-  const heroRadiusSq = heroZone.radius * heroZone.radius;
+  // 1. Collect all tree placements strictly from worldData.trees (no auto-generated trees)
   const placementsBySpecies = {
     neem: [],
     peepal: [],
     gulmohar: [],
   };
-
-  const heroSpots = buildHeroTreePlacements(worldData);
-  for (let i = 0; i < heroSpots.length; i++) {
-    placementsBySpecies[heroSpots[i].species].push({
-      ...heroSpots[i],
-      lodTier: 2,
-    });
-  }
 
   const worldTrees = Array.isArray(worldData.trees) ? worldData.trees : [];
   for (let i = 0; i < worldTrees.length; i++) {
@@ -521,15 +395,11 @@ export function createCampusTrees(worldData, scene, materialSystem) {
     const px = t.position?.[0] ?? 0;
     const py = t.position?.[1] ?? 0;
     const pz = t.position?.[2] ?? 0;
-    const dx = px - heroZone.x;
-    const dz = pz - heroZone.z;
-    if (dx * dx + dz * dz <= heroRadiusSq) continue;
 
     const species = mapWorldVariantToSpecies(t.variant);
     const rawScale = Array.isArray(t.scale) ? t.scale[0] ?? 1 : 1;
-    const clampRange =
-      species === 'peepal' ? [0.91, 1.09] : species === 'gulmohar' ? [0.89, 1.12] : [0.9, 1.1];
-    const scale = THREE.MathUtils.clamp(rawScale, clampRange[0], clampRange[1]);
+    // Allow 3-7 m varied heights relative to species base heights (8 m Gulmohar, 9 m Neem, 11 m Peepal)
+    const scale = THREE.MathUtils.clamp(rawScale, 0.25, 1.15);
 
     placementsBySpecies[species].push({
       species,

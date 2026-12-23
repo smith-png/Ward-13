@@ -152,6 +152,13 @@ export function createEnvironment(scene, renderer = null) {
           boundMaterials.roadMat.color.multiplyScalar(preset.roadTintBoost);
         }
       }
+      if (boundMaterials.bridgeMat) {
+        const bridgeBase = preset.roadTint === 0xffffff ? 0x8a877f : preset.roadTint;
+        boundMaterials.bridgeMat.color.setHex(bridgeBase);
+        if (preset.roadTintBoost && preset.roadTintBoost !== 1.0) {
+          boundMaterials.bridgeMat.color.multiplyScalar(preset.roadTintBoost);
+        }
+      }
       if (boundMaterials.footpathMat && preset.footpathTint !== undefined) {
         boundMaterials.footpathMat.color.setHex(preset.footpathTint);
       }

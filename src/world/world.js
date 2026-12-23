@@ -220,6 +220,7 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
       groundMat: groundRes.groundMat,
       groundsMat: groundRes.groundsMat,
       roadMat: groundRes.roadMat,
+      bridgeMat: groundRes.bridgeMat,
       footpathMat: groundRes.footpathMat,
       lampHeadMat: propShared.lampHeadMat,
     });

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PALETTE, VISUAL_CONFIG } from '../world/config.js';
 import {
+  distSqToSegment,
   getHospitalDoorCenter,
   isPointInOrNearPolygon,
   samplePolylineWithDir,
@@ -42,7 +43,7 @@ function createLitterTexture() {
   const ctx = c.getContext('2d');
   const rng = seededRand(812);
   ctx.clearRect(0, 0, s, s);
-  const colors = ['#594b36', '#4a3d2b', '#6d6247', '#3f4a33', '#7f8079'];
+  const colors = ['#594b36', '#4a3d2b', '#6d6247', '#524535', '#7f8079'];
   for (let i = 0; i < 18; i++) {
     const x = 18 + rng() * (s - 36);
     const y = 18 + rng() * (s - 36);
@@ -146,13 +147,58 @@ export function createSceneDressing(
   const tmpColor = new THREE.Color();
 
   const roads = Array.isArray(worldData.roads) ? worldData.roads : [];
+  const footpaths = Array.isArray(worldData.footpaths) ? worldData.footpaths : [];
+  const streamPts = Array.isArray(worldData.stream?.points) ? worldData.stream.points : [];
   const buildings = Array.isArray(worldData.buildings) ? worldData.buildings : [];
   const props = Array.isArray(worldData.props) ? worldData.props : [];
   const trees = Array.isArray(worldData.trees) ? worldData.trees : [];
 
+  function isOnRoadOrCanal(x, z, roadPad = 0.5, canalHalf = 6.2) {
+    for (let i = 0; i < roads.length; i++) {
+      const r = roads[i];
+      const pts = r.points;
+      if (!pts || pts.length < 2) continue;
+      const lim = (r.width || 6.5) * 0.5 + roadPad;
+      const lSq = lim * lim;
+      for (let s = 0; s < pts.length - 1; s++) {
+        if (distSqToSegment(x, z, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1]) < lSq) {
+          return true;
+        }
+      }
+    }
+    for (let i = 0; i < footpaths.length; i++) {
+      const f = footpaths[i];
+      const pts = f.points;
+      if (!pts || pts.length < 2) continue;
+      const lim = (f.width || 2.2) * 0.5 + roadPad;
+      const lSq = lim * lim;
+      for (let s = 0; s < pts.length - 1; s++) {
+        if (distSqToSegment(x, z, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1]) < lSq) {
+          return true;
+        }
+      }
+    }
+    const cSq = canalHalf * canalHalf;
+    for (let s = 0; s < streamPts.length - 1; s++) {
+      if (
+        distSqToSegment(
+          x,
+          z,
+          streamPts[s][0],
+          streamPts[s][1],
+          streamPts[s + 1][0],
+          streamPts[s + 1][1],
+        ) < cSq
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   // Read exact surface elevations from built ground meshes to avoid floating or z-fighting
-  const roadSurfaceY = findSurfaceYByMaterial(scene, groundRes?.roadMat, 0.12);
-  const grassSurfaceY = findSurfaceYByMaterial(scene, groundRes?.groundMat, 0.0);
+  const roadSurfaceY = findSurfaceYByMaterial(scene, groundRes?.roadMat, 0.11);
+  const groundSurfaceY = findSurfaceYByMaterial(scene, groundRes?.groundMat, 0.0);
 
   const roadSamples = [];
   for (let i = 0; i < roads.length; i++) {
@@ -249,9 +295,9 @@ export function createSceneDressing(
     const dist = 1.6 + rng() * 3.8;
     const lx = t.position[0] + Math.cos(ang) * dist;
     const lz = t.position[2] + Math.sin(ang) * dist;
-    if (isNearAnyBuilding(lx, lz, buildings, 1.0)) continue;
+    if (isNearAnyBuilding(lx, lz, buildings, 1.0) || isOnRoadOrCanal(lx, lz, 0.3, 6.2)) continue;
 
-    dummy.position.set(lx, grassSurfaceY + 0.025, lz);
+    dummy.position.set(lx, groundSurfaceY + 0.025, lz);
     dummy.rotation.set(0, rng() * Math.PI * 2, 0);
     const sc = 0.75 + rng() * 0.9;
     dummy.scale.set(sc, 1, sc);
@@ -299,9 +345,15 @@ export function createSceneDressing(
     const dist = 2.2 + rng() * 4.5;
     const bx = t.position[0] + Math.cos(ang) * dist;
     const bz = t.position[2] + Math.sin(ang) * dist;
-    if (isInHeroZone(bx, bz) || isNearAnyBuilding(bx, bz, buildings, 2.2)) continue;
+    if (
+      isInHeroZone(bx, bz) ||
+      isNearAnyBuilding(bx, bz, buildings, 2.2) ||
+      isOnRoadOrCanal(bx, bz, 0.7, 6.5)
+    ) {
+      continue;
+    }
 
-    dummy.position.set(bx, grassSurfaceY, bz);
+    dummy.position.set(bx, groundSurfaceY, bz);
     dummy.rotation.set(0, rng() * Math.PI * 2, 0);
     const sx = 0.75 + rng() * 0.85;
     const sy = 0.7 + rng() * 0.75;
@@ -350,9 +402,15 @@ export function createSceneDressing(
     const dist = 1.9 + rng() * 4.0;
     const rx = t.position[0] + Math.cos(ang) * dist;
     const rz = t.position[2] + Math.sin(ang) * dist;
-    if (isInHeroZone(rx, rz) || isNearAnyBuilding(rx, rz, buildings, 1.8)) continue;
+    if (
+      isInHeroZone(rx, rz) ||
+      isNearAnyBuilding(rx, rz, buildings, 1.8) ||
+      isOnRoadOrCanal(rx, rz, 0.6, 6.2)
+    ) {
+      continue;
+    }
 
-    dummy.position.set(rx, grassSurfaceY, rz);
+    dummy.position.set(rx, groundSurfaceY, rz);
     dummy.rotation.set(rng() * 0.3, rng() * Math.PI * 2, rng() * 0.3);
     const sc = 0.65 + rng() * 1.1;
     dummy.scale.set(sc, sc * (0.65 + rng() * 0.5), sc);
@@ -404,9 +462,9 @@ export function createSceneDressing(
       const offset = s.width * 0.5 + 1.15;
       const sx = s.x + Math.cos(yaw) * offset * side;
       const sz = s.z - Math.sin(yaw) * offset * side;
-      if (isNearAnyBuilding(sx, sz, buildings, 1.8)) continue;
+      if (isNearAnyBuilding(sx, sz, buildings, 1.8) || isOnRoadOrCanal(sx, sz, 0.45, 6.2)) continue;
 
-      dummy.position.set(sx, grassSurfaceY, sz);
+      dummy.position.set(sx, groundSurfaceY, sz);
       dummy.rotation.set(0, yaw + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5), 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();

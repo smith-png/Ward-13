@@ -56,30 +56,6 @@ function createExtraCampusTextures(size = 256) {
     }
   });
 
-  // Grass with organic muted tones and patches of dirt
-  textures.grass = makeCanvasTexture(size, (ctx, s) => {
-    const rng = seededRand(505);
-    ctx.fillStyle = '#7e8677';
-    ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 16; i++) {
-      const x = rng() * s;
-      const y = rng() * s;
-      const rad = 14 + rng() * 34;
-      const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
-      g.addColorStop(0, 'rgba(116, 102, 84, 0.44)');
-      g.addColorStop(1, 'rgba(116, 102, 84, 0.0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, y, rad, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    for (let i = 0; i < 1800; i++) {
-      const v = 112 + Math.floor((rng() - 0.5) * 40);
-      ctx.fillStyle = `rgba(${v - 6},${v + 8},${v - 10},0.48)`;
-      ctx.fillRect(rng() * s, rng() * s, 2 + rng() * 3, 2 + rng() * 4);
-    }
-  });
-
   // Brushed weathered metal
   textures.metal = makeCanvasTexture(size, (ctx, s) => {
     const rng = seededRand(707);
@@ -212,7 +188,6 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
     bark: pbrLib.bark.map,
     concrete: pbrLib.concrete.map,
     brick: extraTex.brick,
-    grass: extraTex.grass,
     metal: extraTex.metal,
   };
 
@@ -588,33 +563,65 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
   function enhanceWorldMaterials({ groundRes, buildingShared, treeShared, propShared }) {
     if (groundRes) {
       if (groundRes.groundMat) {
-        groundRes.groundMat.roughness = 0.94;
+        groundRes.groundMat.roughness = 0.95;
         patchMaterial(groundRes.groundMat, {
-          surface: 'grass',
-          scale: 0.085,
-          detailStrength: 0.42,
+          surface: 'soil',
+          scale: 0.14,
+          detailStrength: 0.36,
           applyWallAo: false,
+          normalStrength: 0.85,
         });
       }
       if (groundRes.groundsMat) {
-        groundRes.groundsMat.roughness = 0.92;
+        groundRes.groundsMat.roughness = 0.94;
         patchMaterial(groundRes.groundsMat, {
-          surface: 'grass',
-          scale: 0.11,
-          detailStrength: 0.36,
+          surface: 'soil',
+          scale: 0.16,
+          detailStrength: 0.34,
           applyWallAo: false,
+          normalStrength: 0.78,
         });
       }
       if (groundRes.roadMat) {
-        groundRes.roadMat.roughness = 0.84;
-        groundRes.roadMat.metalness = 0.08;
+        groundRes.roadMat.roughness = 0.89;
+        groundRes.roadMat.metalness = 0.03;
         patchMaterial(groundRes.roadMat, {
-          surface: 'asphalt',
+          surface: 'concrete',
           scale: 0.24,
-          detailStrength: 0.45,
-          isRoad: true,
+          detailStrength: 0.34,
+          isRoad: false,
           applyWallAo: false,
-          normalStrength: 0.85,
+          normalStrength: 0.82,
+        });
+      }
+      if (groundRes.bridgeMat) {
+        groundRes.bridgeMat.roughness = 0.88;
+        groundRes.bridgeMat.metalness = 0.03;
+        patchMaterial(groundRes.bridgeMat, {
+          surface: 'concrete',
+          scale: 0.25,
+          detailStrength: 0.34,
+          aoStrength: 0.32,
+          applyWallAo: true,
+          normalStrength: 0.8,
+        });
+      }
+      if (groundRes.waterMat) {
+        patchMaterial(groundRes.waterMat, {
+          surface: null,
+          detailStrength: 0.0,
+          applyWallAo: false,
+        });
+      }
+      if (groundRes.reedsMat) {
+        patchMaterial(groundRes.reedsMat, {
+          surface: null,
+          detailStrength: 0.0,
+          windSway: true,
+          swayStartY: 0.08,
+          swayEndY: 1.25,
+          applyWallAo: false,
+          doubleSideNoFlip: true,
         });
       }
       if (groundRes.footpathMat) {
@@ -634,7 +641,7 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
             patchMaterial(m, {
               surface: 'soil',
               scale: 0.26,
-              detailStrength: 0.38,
+              detailStrength: 0.36,
               applyWallAo: false,
               normalStrength: 0.85,
             });
