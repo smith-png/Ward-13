@@ -165,7 +165,7 @@ export const VISUAL_CONFIG = {
     windowEmissiveIntensity: 2.5,
   },
 
-  // Selective bloom (lamps & lit windows only), vignette, film grain, subtle desaturation, cool shadows
+  // Selective bloom (lamps & lit windows only), vignette, subtle desaturation, cool shadows (no film grain)
   post: {
     enabled: true,
     bloomThreshold: 0.85,
@@ -175,7 +175,7 @@ export const VISUAL_CONFIG = {
     vignetteStrengthNight: 0.25,
     vignetteStrengthDay: 0.25,
     vignetteSoftness: 0.55,
-    grainStrength: 0.04,
+    grainStrength: 0,
     desaturationNight: 0.15,
     desaturationDay: 0.15,
     shadowTealTint: [0.002, 0.007, 0.015],

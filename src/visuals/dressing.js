@@ -279,6 +279,7 @@ export function createSceneDressing(
   const litterMat = new THREE.MeshStandardMaterial({
     map: litterTex,
     alphaTest: 0.3,
+    alphaToCoverage: true,
     roughness: 0.94,
     metalness: 0.0,
     polygonOffset: true,

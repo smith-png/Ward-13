@@ -313,7 +313,13 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <alphatest_fragment>',
         `float dynamicCutoff = mix(0.99, alphaTest, clamp(vPlantFade, 0.0, 1.0));
-        if (vPlantFade <= 0.02 || diffuseColor.a < dynamicCutoff) discard;
+        if (vPlantFade <= 0.02) discard;
+        #ifdef ALPHA_TO_COVERAGE
+          diffuseColor.a = smoothstep(dynamicCutoff, dynamicCutoff + fwidth(diffuseColor.a), diffuseColor.a);
+          if (diffuseColor.a == 0.0) discard;
+        #else
+          if (diffuseColor.a < dynamicCutoff) discard;
+        #endif
         `,
       );
 
@@ -332,7 +338,7 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
         `,
       );
     };
-    mat.customProgramCacheKey = () => 'w13_hero_plant_v1';
+    mat.customProgramCacheKey = () => 'w13_hero_plant_v2';
     mat.needsUpdate = true;
     return mat;
   }
@@ -349,6 +355,7 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
       color: 0xffffff,
       map: fernTex,
       alphaTest: 0.5,
+      alphaToCoverage: true,
       transparent: false,
       side: THREE.DoubleSide,
       roughness: 0.84,
@@ -360,6 +367,7 @@ export function createHeroFoliage(worldData, scene, materialSystem) {
       color: 0xffffff,
       map: shrubTex,
       alphaTest: 0.5,
+      alphaToCoverage: true,
       transparent: false,
       side: THREE.DoubleSide,
       roughness: 0.88,

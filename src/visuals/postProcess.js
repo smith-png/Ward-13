@@ -49,7 +49,21 @@ export function createPostProcessor(renderer, rawRender) {
   let height = Math.max(2, _drawSize.y);
   let bloomScale = 0.25;
 
-  const sceneRT = new THREE.WebGLRenderTarget(width, height, rtParams);
+  function resolveSamplesForTier(tier) {
+    if (!renderer.capabilities?.isWebGL2) return 0;
+    const tierId = tier?.id || VISUAL_CONFIG.defaultQualityTier || 'medium';
+    const requested = tierId === 'high' ? 4 : tierId === 'medium' ? 2 : 0;
+    const maxSamples = renderer.capabilities?.maxSamples ?? 4;
+    return Math.min(requested, maxSamples);
+  }
+
+  let sceneSamples = resolveSamplesForTier(
+    VISUAL_CONFIG.qualityTiers[VISUAL_CONFIG.defaultQualityTier],
+  );
+  let sceneRT = new THREE.WebGLRenderTarget(width, height, {
+    ...rtParams,
+    samples: sceneSamples,
+  });
   const bloomRT_A = new THREE.WebGLRenderTarget(
     Math.max(2, Math.floor(width * bloomScale)),
     Math.max(2, Math.floor(height * bloomScale)),
@@ -138,7 +152,7 @@ export function createPostProcessor(renderer, rawRender) {
     `,
   });
 
-  // Pass 4: Final composite (Bloom + ACES Tone Map + Subtle Desaturation + Cool Shadows + Vignette + Film Grain)
+  // Pass 4: Final composite (Bloom + ACES Tone Map + Subtle Desaturation + Cool Shadows + Vignette, no film grain)
   const compositeUniforms = {
     tDiffuse: { value: sceneRT.texture },
     tBloom: { value: bloomRT_A.texture },
@@ -147,8 +161,6 @@ export function createPostProcessor(renderer, rawRender) {
     uNightFactor: { value: 0.0 },
     uVignetteStrength: { value: cfg.vignetteStrengthDay },
     uVignetteSoftness: { value: cfg.vignetteSoftness },
-    uGrainStrength: { value: cfg.grainStrength ?? 0.04 },
-    uTime: { value: 0.0 },
     uDesaturation: { value: cfg.desaturationDay },
     uShadowTeal: { value: new THREE.Vector3(...cfg.shadowTealTint) },
   };
@@ -172,8 +184,6 @@ export function createPostProcessor(renderer, rawRender) {
       uniform float uNightFactor;
       uniform float uVignetteStrength;
       uniform float uVignetteSoftness;
-      uniform float uGrainStrength;
-      uniform float uTime;
       uniform float uDesaturation;
       uniform vec3 uShadowTeal;
       varying vec2 vUv;
@@ -206,12 +216,6 @@ export function createPostProcessor(renderer, rawRender) {
         vec2 distUv = (vUv - 0.5) * vec2(1.22, 1.0);
         float vig = smoothstep(0.32, 0.32 + uVignetteSoftness, length(distUv));
         col *= 1.0 - vig * uVignetteStrength;
-
-        if (uGrainStrength > 0.0001) {
-          vec2 grainSeed = floor(gl_FragCoord.xy) + fract(uTime * 17.31) * 53.0;
-          float grain = fract(sin(dot(grainSeed, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-          col += grain * uGrainStrength;
-        }
 
         gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
         #include <colorspace_fragment>
@@ -259,7 +263,19 @@ export function createPostProcessor(renderer, rawRender) {
     compositeUniforms.uDesaturation.value = isNightMode
       ? cfg.desaturationNight
       : cfg.desaturationDay;
-    compositeUniforms.uGrainStrength.value = cfg.grainStrength ?? 0.04;
+  }
+
+  function updateSceneRtSamples(nextSamples) {
+    if (nextSamples === sceneSamples) return;
+    sceneSamples = nextSamples;
+    const prevRT = sceneRT;
+    sceneRT = new THREE.WebGLRenderTarget(width, height, {
+      ...rtParams,
+      samples: sceneSamples,
+    });
+    brightMat.uniforms.tDiffuse.value = sceneRT.texture;
+    compositeUniforms.tDiffuse.value = sceneRT.texture;
+    prevRT.dispose();
   }
 
   function resize() {
@@ -283,6 +299,7 @@ export function createPostProcessor(renderer, rawRender) {
   function setVisualTier(tier) {
     enabled = Boolean(cfg.enabled && tier.postProcessing);
     bloomEnabled = Boolean(tier.bloom);
+    updateSceneRtSamples(resolveSamplesForTier(tier));
     const nextScale = tier.bloomScale || 0.25;
     if (Math.abs(nextScale - bloomScale) > 0.01) {
       bloomScale = nextScale;
@@ -332,7 +349,6 @@ export function createPostProcessor(renderer, rawRender) {
 
     const savedExposure = renderer.toneMappingExposure;
     compositeUniforms.uExposure.value = savedExposure;
-    compositeUniforms.uTime.value = (performance.now() * 0.001) % 60.0;
     brightMat.uniforms.uExposure.value = savedExposure;
 
     // 1. Render main 3D scene in linear space

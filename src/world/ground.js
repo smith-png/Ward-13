@@ -813,6 +813,7 @@ export function buildGroundLayers(worldData, scene, renderer, RAPIER, physicsWor
       color: 0xffffff,
       map: reedTex,
       alphaTest: 0.5,
+      alphaToCoverage: true,
       transparent: false,
       side: THREE.DoubleSide,
       roughness: 0.88,
