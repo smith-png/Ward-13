@@ -382,7 +382,7 @@ export function buildPropMetadata(propsData, scene) {
   const LAMP_SPOT_ANGLE = Math.PI / 3; // 60 degrees
   const LAMP_SPOT_PENUMBRA = 0.6;
   const LAMP_SPOT_DECAY = 1.5;
-  const LAMP_SPOT_INTENSITY = 42;
+  const LAMP_SPOT_INTENSITY = 55;
   const LAMP_RANGE_SQ = 46 * 46;
   const FADE_SPEED = 4.0;
 
@@ -514,10 +514,22 @@ export function buildPropMetadata(propsData, scene) {
         assignedSlots[0] = 1;
       }
 
+      // If slot 0 is about to steal a lamp currently held by slot s > 0, defer changing slot s
+      // until slot 0 finishes fading out its old lamp so the target lamp never dips to 0.
+      const deferOldOwnerOfDesired0 =
+        slots[0].targetLamp &&
+        slots[0].lamp !== slots[0].targetLamp &&
+        slots[0].lamp !== null;
+
       // Keep remaining desired lamps in their existing non-shadow slots where possible
       for (let s = 1; s < LAMP_POOL_SIZE; s++) {
         const cur = slots[s].lamp;
         if (!cur) continue;
+        if (deferOldOwnerOfDesired0 && cur === slots[0].targetLamp) {
+          slots[s].targetLamp = cur;
+          assignedSlots[s] = 1;
+          continue;
+        }
         for (let k = 0; k < LAMP_POOL_SIZE; k++) {
           if (!assignedDesired[k] && desired[k] === cur) {
             slots[s].targetLamp = cur;
@@ -570,9 +582,14 @@ export function buildPropMetadata(propsData, scene) {
         spot.intensity = 0;
         continue;
       }
+      // Crossfade down smoothly if slot 0 is actively fading up onto the same lamp
+      let handoffScale = 1.0;
+      if (s > 0 && slots[0].lamp === slot.lamp) {
+        handoffScale = Math.max(0, 1.0 - slots[0].weight);
+      }
       const dist = Math.hypot(slot.lamp.x - camX, slot.lamp.z - camZ);
       const distFade = 1.0 - THREE.MathUtils.smoothstep(dist, 24, 44);
-      spot.intensity = LAMP_SPOT_INTENSITY * distFade * slot.weight;
+      spot.intensity = LAMP_SPOT_INTENSITY * distFade * slot.weight * handoffScale;
     }
   }
 
@@ -628,65 +645,30 @@ export function buildPropColliders(propsData, RAPIER, physicsWorld) {
 }
 
 /**
- * Build per-chunk instanced props (split into structural always-visible props and detail LOD0 props)
- * plus any custom GLB-backed prop entries.
+ * Render all standard (non-model) campus props globally via 1 merged structural mesh +
+ * 1 InstancedMesh per prop type (plus 1 global lamp-head InstancedMesh) so the entire
+ * campus renders in <= 8 prop draw calls instead of ~35 per-chunk draw calls.
  */
-export function buildChunkProps(
-  chunkId,
-  propsInChunk,
-  shared,
-  assetLoader,
-  densityMultiplier,
-  structuralParent,
-  detailParent,
-) {
-  const meshes = [];
-  const modelHandles = [];
-  const scalableBatches = [];
+export function createCampusProps(worldData, scene, shared) {
+  const group = new THREE.Group();
+  group.name = 'ward13_campus_props';
+  scene.add(group);
 
-  if (!propsInChunk || propsInChunk.length === 0) {
-    return {
-      updateDensity() {},
-      dispose() {},
-    };
-  }
-
+  const propsData = Array.isArray(worldData.props) ? worldData.props : [];
   const byType = new Map();
-  for (let i = 0; i < propsInChunk.length; i++) {
-    const p = propsInChunk[i];
-    const targetGroup = STRUCTURAL_TYPES.has(p.type) ? structuralParent : detailParent;
-
-    if (p.model && assetLoader) {
-      modelHandles.push(
-        assetLoader.attachModel(
-          p.model,
-          targetGroup,
-          {
-            position: p.position,
-            rotation: p.rotation,
-            scale: p.scale,
-          },
-          {
-            name: `prop_model_${p.id}`,
-            castShadow: false,
-            receiveShadow: true,
-            fallbackSize: [1.5, 1.5, 1.5],
-          },
-        ),
-      );
-      continue;
-    }
-
+  for (let i = 0; i < propsData.length; i++) {
+    const p = propsData[i];
+    if (p.model) continue;
     if (!byType.has(p.type)) byType.set(p.type, []);
     byType.get(p.type).push(p);
   }
 
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
+  const disposables = [];
+  const scalableBatches = [];
   const structuralGeos = [];
-  const staticGeosToDispose = [];
 
-  // Lamp posts: bake poles into merged structural prop mesh, keep heads instanced with fixed 1-in-3 lit flag
   const lampsList = byType.get('lampPost');
   if (lampsList && lampsList.length > 0) {
     const headGeo = shared.geometries.lampHead.clone();
@@ -695,16 +677,16 @@ export function buildChunkProps(
       litArray[i] = isWorkingLampId(lampsList[i].id) ? 1.0 : 0.0;
     }
     headGeo.setAttribute('aW13LampLit', new THREE.InstancedBufferAttribute(litArray, 1));
-    staticGeosToDispose.push(headGeo);
+    disposables.push(headGeo);
 
     const headMesh = new THREE.InstancedMesh(headGeo, shared.lampHeadMat, lampsList.length);
-    headMesh.name = `chunk_${chunkId}_lamp_heads`;
+    headMesh.name = 'campus_lamp_heads';
     headMesh.frustumCulled = true;
 
     for (let i = 0; i < lampsList.length; i++) {
       const l = lampsList[i];
-      const h = l.height || l.scale[1] || 5.2;
-      const yaw = l.rotation[1] || 0;
+      const h = l.height || l.scale?.[1] || 5.2;
+      const yaw = l.rotation?.[1] || 0;
 
       dummy.position.set(l.position[0], l.position[1] || 0, l.position[2]);
       dummy.rotation.set(0, yaw, 0);
@@ -729,8 +711,8 @@ export function buildChunkProps(
     headMesh.computeBoundingBox();
     headMesh.computeBoundingSphere();
 
-    structuralParent.add(headMesh);
-    meshes.push(headMesh);
+    group.add(headMesh);
+    disposables.push(headMesh);
   }
 
   byType.forEach((list, type) => {
@@ -738,13 +720,12 @@ export function buildChunkProps(
     const geo = shared.geometries[type];
     if (!geo) return;
 
-    const isStructural = STRUCTURAL_TYPES.has(type);
-    if (isStructural) {
+    if (STRUCTURAL_TYPES.has(type)) {
       for (let i = 0; i < list.length; i++) {
         const item = list[i];
         dummy.position.set(item.position[0], item.position[1] || 0, item.position[2]);
-        dummy.rotation.set(item.rotation[0] || 0, item.rotation[1] || 0, item.rotation[2] || 0);
-        dummy.scale.set(item.scale[0] || 1, item.scale[1] || 1, item.scale[2] || 1);
+        dummy.rotation.set(item.rotation?.[0] || 0, item.rotation?.[1] || 0, item.rotation?.[2] || 0);
+        dummy.scale.set(item.scale?.[0] || 1, item.scale?.[1] || 1, item.scale?.[2] || 1);
         dummy.updateMatrix();
         const cloned = geo.clone();
         cloned.applyMatrix4(dummy.matrix);
@@ -753,10 +734,10 @@ export function buildChunkProps(
       return;
     }
 
-    list.sort((a, b) => a.priority - b.priority);
+    list.sort((a, b) => (a.priority ?? 0.5) - (b.priority ?? 0.5));
 
     const mesh = new THREE.InstancedMesh(geo, shared.sharedPropMat, list.length);
-    mesh.name = `chunk_${chunkId}_prop_${type}`;
+    mesh.name = `campus_prop_${type}`;
     mesh.castShadow = false;
     mesh.receiveShadow = true;
     mesh.frustumCulled = true;
@@ -765,8 +746,8 @@ export function buildChunkProps(
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
       dummy.position.set(item.position[0], item.position[1] || 0, item.position[2]);
-      dummy.rotation.set(item.rotation[0] || 0, item.rotation[1] || 0, item.rotation[2] || 0);
-      dummy.scale.set(item.scale[0] || 1, item.scale[1] || 1, item.scale[2] || 1);
+      dummy.rotation.set(item.rotation?.[0] || 0, item.rotation?.[1] || 0, item.rotation?.[2] || 0);
+      dummy.scale.set(item.scale?.[0] || 1, item.scale?.[1] || 1, item.scale?.[2] || 1);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
 
@@ -780,15 +761,9 @@ export function buildChunkProps(
     mesh.computeBoundingBox();
     mesh.computeBoundingSphere();
 
-    let visibleCount = 0;
-    for (let i = 0; i < list.length; i++) {
-      if (list[i].priority <= densityMultiplier) visibleCount++;
-    }
-    mesh.count = visibleCount;
+    group.add(mesh);
+    disposables.push(mesh);
     scalableBatches.push({ mesh, list });
-
-    detailParent.add(mesh);
-    meshes.push(mesh);
   });
 
   if (structuralGeos.length > 0) {
@@ -798,41 +773,85 @@ export function buildChunkProps(
     mergedStructural.computeBoundingSphere();
 
     const structuralMesh = new THREE.Mesh(mergedStructural, shared.sharedPropMat);
-    structuralMesh.name = `chunk_${chunkId}_props_structural`;
+    structuralMesh.name = 'campus_props_structural';
     structuralMesh.castShadow = false;
     structuralMesh.receiveShadow = true;
     structuralMesh.frustumCulled = true;
-    structuralParent.add(structuralMesh);
-    staticGeosToDispose.push(mergedStructural);
+    group.add(structuralMesh);
+    disposables.push(mergedStructural);
   }
 
-  function updateDensity(nextDensity) {
+  function setDensity(nextDensity) {
+    const clamped = Math.max(0.1, Math.min(1.0, nextDensity));
     for (let b = 0; b < scalableBatches.length; b++) {
       const batch = scalableBatches[b];
       let count = 0;
       for (let i = 0; i < batch.list.length; i++) {
-        if (batch.list[i].priority <= nextDensity) count++;
+        if ((batch.list[i].priority ?? 0.5) <= clamped) count++;
       }
       batch.mesh.count = count;
+      batch.mesh.visible = count > 0;
     }
   }
 
   function dispose() {
-    for (let i = 0; i < modelHandles.length; i++) {
-      modelHandles[i].dispose();
+    scene.remove(group);
+    for (let i = 0; i < disposables.length; i++) {
+      disposables[i].dispose();
     }
-    for (let i = 0; i < staticGeosToDispose.length; i++) {
-      staticGeosToDispose[i].dispose();
-    }
-    staticGeosToDispose.length = 0;
-    for (let i = 0; i < meshes.length; i++) {
-      meshes[i].dispose();
-    }
-    meshes.length = 0;
   }
 
   return {
-    updateDensity,
+    setDensity,
     dispose,
+  };
+}
+
+/**
+ * Chunk prop hook retained only for optional custom GLB prop overrides (p.model);
+ * standard props are rendered globally via createCampusProps().
+ */
+export function buildChunkProps(
+  _chunkId,
+  propsInChunk,
+  _shared,
+  assetLoader,
+  densityMultiplier,
+  structuralParent,
+  detailParent,
+) {
+  const modelHandles = [];
+  if (Array.isArray(propsInChunk) && assetLoader) {
+    for (let i = 0; i < propsInChunk.length; i++) {
+      const p = propsInChunk[i];
+      if (!p.model || p.priority > densityMultiplier) continue;
+      const targetGroup = STRUCTURAL_TYPES.has(p.type) ? structuralParent : detailParent;
+      modelHandles.push(
+        assetLoader.attachModel(
+          p.model,
+          targetGroup,
+          {
+            position: p.position,
+            rotation: p.rotation,
+            scale: p.scale,
+          },
+          {
+            name: `prop_model_${p.id}`,
+            castShadow: false,
+            receiveShadow: true,
+            fallbackSize: [1.5, 1.5, 1.5],
+          },
+        ),
+      );
+    }
+  }
+
+  return {
+    updateDensity() {},
+    dispose() {
+      for (let i = 0; i < modelHandles.length; i++) {
+        modelHandles[i].dispose();
+      }
+    },
   };
 }

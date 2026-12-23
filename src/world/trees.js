@@ -22,34 +22,32 @@ function buildSpeciesOptionPair(speciesKey) {
     hi.seed = 41207;
     hi.bark.type = BarkType.Oak;
     hi.branch.levels = 3;
-    hi.branch.length = { 0: 36, 1: 27, 2: 17, 3: 6.0 };
+    hi.branch.length = { 0: 36, 1: 17.55, 2: 11.05, 3: 6.5 };
     hi.branch.radius = { 0: 2.3, 1: 0.72, 2: 0.68, 3: 0.6 };
-    hi.branch.angle = { 1: 60, 2: 46, 3: 38 };
-    hi.branch.children = { 0: 5, 1: 3, 2: 2 };
-    hi.branch.start = { 1: 0.68, 2: 0.34, 3: 0.18 };
-    hi.branch.sections = { 0: 5, 1: 3, 2: 2, 3: 2 };
+    hi.branch.angle = { 1: 33, 2: 26, 3: 22 };
+    hi.branch.children = { 0: 4, 1: 2, 2: 1 };
+    hi.branch.start = { 1: 0.50, 2: 0.14, 3: 0.06 };
+    hi.branch.sections = { 0: 5, 1: 4, 2: 3, 3: 2 };
     hi.branch.segments = { 0: 7, 1: 4, 2: 3, 3: 3 };
-    hi.branch.gnarliness = { 0: 0.03, 1: 0.08, 2: 0.08, 3: 0.06 };
-    hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: -0.008 };
+    hi.branch.gnarliness = { 0: 0.025, 1: 0.06, 2: 0.07, 3: 0.05 };
+    hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: 0.044 };
     hi.branch.taper = { 0: 0.58, 1: 0.58, 2: 0.68, 3: 0.75 };
     hi.leaves = {
       type: LeafType.Ash,
       billboard: Billboard.Double,
-      angle: 45,
-      count: 14,
-      start: 0.22,
-      size: 5.2,
-      sizeVariance: 0.4,
+      angle: 46,
+      count: 24,
+      start: 0.02,
+      size: 6.5,
+      sizeVariance: 0.35,
       tint: 0xffffff,
       alphaTest: 0.5,
     };
 
     const mid = JSON.parse(JSON.stringify(hi));
-    mid.branch.sections = { 0: 3, 1: 2, 2: 1, 3: 1 };
-    mid.branch.segments = { 0: 5, 1: 3, 2: 3, 3: 3 };
-    mid.branch.children = { 0: 5, 1: 2, 2: 1 };
-    mid.leaves.count = 4;
-    mid.leaves.size = 8.6;
+    mid.branch.segments = { 0: 5, 1: 3, 2: 2, 3: 2 };
+    mid.leaves.count = 8;
+    mid.leaves.size = 6.9;
 
     return {
       hi,
@@ -57,8 +55,8 @@ function buildSpeciesOptionPair(speciesKey) {
       targetHeight: 6.0, // 4.5-6.5 m with placement scale
       scaleClamp: [0.72, 1.12],
       foliageMode: 1,
-      leafColor: 0xc2d0ba,
-      barkColor: 0x917f6d,
+      leafColor: 0x3f5a2e,
+      barkColor: 0x4a3b2e,
     };
   }
 
@@ -67,34 +65,32 @@ function buildSpeciesOptionPair(speciesKey) {
     hi.seed = 23399;
     hi.bark.type = BarkType.Oak;
     hi.branch.levels = 3;
-    hi.branch.length = { 0: 36, 1: 33, 2: 20, 3: 7.0 };
-    hi.branch.radius = { 0: 3.9, 1: 0.84, 2: 0.72, 3: 0.66 };
-    hi.branch.angle = { 1: 64, 2: 44, 3: 34 };
-    hi.branch.children = { 0: 5, 1: 3, 2: 2 };
-    hi.branch.start = { 1: 0.66, 2: 0.3, 3: 0.16 };
-    hi.branch.sections = { 0: 5, 1: 3, 2: 2, 3: 2 };
-    hi.branch.segments = { 0: 8, 1: 4, 2: 3, 3: 3 };
-    hi.branch.gnarliness = { 0: 0.03, 1: 0.08, 2: 0.08, 3: 0.05 };
-    hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: -0.011 };
+    hi.branch.length = { 0: 36, 1: 21.45, 2: 13.0, 3: 7.2 };
+    hi.branch.radius = { 0: 3.4, 1: 0.80, 2: 0.70, 3: 0.62 };
+    hi.branch.angle = { 1: 27, 2: 22, 3: 18 };
+    hi.branch.children = { 0: 4, 1: 2, 2: 1 };
+    hi.branch.start = { 1: 0.26, 2: 0.12, 3: 0.05 };
+    hi.branch.sections = { 0: 5, 1: 4, 2: 3, 3: 2 };
+    hi.branch.segments = { 0: 7, 1: 4, 2: 3, 3: 3 };
+    hi.branch.gnarliness = { 0: 0.025, 1: 0.06, 2: 0.07, 3: 0.05 };
+    hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: 0.052 };
     hi.branch.taper = { 0: 0.62, 1: 0.54, 2: 0.66, 3: 0.75 };
     hi.leaves = {
       type: LeafType.Aspen,
       billboard: Billboard.Double,
-      angle: 42,
-      count: 14,
-      start: 0.2,
-      size: 5.8,
-      sizeVariance: 0.4,
+      angle: 44,
+      count: 24,
+      start: 0.02,
+      size: 6.5,
+      sizeVariance: 0.35,
       tint: 0xffffff,
       alphaTest: 0.5,
     };
 
     const mid = JSON.parse(JSON.stringify(hi));
-    mid.branch.sections = { 0: 3, 1: 2, 2: 1, 3: 1 };
-    mid.branch.segments = { 0: 5, 1: 3, 2: 3, 3: 3 };
-    mid.branch.children = { 0: 5, 1: 2, 2: 1 };
-    mid.leaves.count = 4;
-    mid.leaves.size = 9.4;
+    mid.branch.segments = { 0: 5, 1: 3, 2: 2, 3: 2 };
+    mid.leaves.count = 8;
+    mid.leaves.size = 6.9;
 
     return {
       hi,
@@ -102,44 +98,42 @@ function buildSpeciesOptionPair(speciesKey) {
       targetHeight: 6.5, // 4.8-6.9 m with placement scale
       scaleClamp: [0.72, 1.12],
       foliageMode: 2,
-      leafColor: 0xd0d9c8,
-      barkColor: 0x998977,
+      leafColor: 0x3f5a2e,
+      barkColor: 0x4a3b2e,
     };
   }
 
-  // gulmohar (Oak Medium preset, wide flat umbrella crown, fine ash leaves, green only - no flowers)
+  // gulmohar (Oak Medium preset, rounded shade crown, fine ash leaves, green only - no flowers)
   const hi = clonePreset('Oak Medium');
   hi.seed = 35729;
   hi.bark.type = BarkType.Willow;
   hi.branch.levels = 3;
-  hi.branch.length = { 0: 36, 1: 31, 2: 18, 3: 5.5 };
+  hi.branch.length = { 0: 36, 1: 20.15, 2: 11.7, 3: 6.2 };
   hi.branch.radius = { 0: 2.1, 1: 0.74, 2: 0.68, 3: 0.6 };
-  hi.branch.angle = { 1: 68, 2: 36, 3: 30 };
-  hi.branch.children = { 0: 5, 1: 3, 2: 2 };
-  hi.branch.start = { 1: 0.74, 2: 0.42, 3: 0.25 };
-  hi.branch.sections = { 0: 5, 1: 3, 2: 2, 3: 2 };
+  hi.branch.angle = { 1: 38, 2: 24, 3: 20 };
+  hi.branch.children = { 0: 4, 1: 2, 2: 1 };
+  hi.branch.start = { 1: 0.56, 2: 0.14, 3: 0.06 };
+  hi.branch.sections = { 0: 5, 1: 4, 2: 3, 3: 2 };
   hi.branch.segments = { 0: 7, 1: 4, 2: 3, 3: 3 };
   hi.branch.gnarliness = { 0: 0.02, 1: 0.05, 2: 0.06, 3: 0.04 };
-  hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: -0.01 };
+  hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: 0.044 };
   hi.branch.taper = { 0: 0.58, 1: 0.56, 2: 0.68, 3: 0.75 };
   hi.leaves = {
     type: LeafType.Ash,
     billboard: Billboard.Double,
-    angle: 55,
-    count: 14,
-    start: 0.28,
-    size: 5.0,
-    sizeVariance: 0.36,
+    angle: 50,
+    count: 24,
+    start: 0.02,
+    size: 6.5,
+    sizeVariance: 0.35,
     tint: 0xffffff,
     alphaTest: 0.5,
   };
 
   const mid = JSON.parse(JSON.stringify(hi));
-  mid.branch.sections = { 0: 3, 1: 2, 2: 1, 3: 1 };
-  mid.branch.segments = { 0: 5, 1: 3, 2: 3, 3: 3 };
-  mid.branch.children = { 0: 5, 1: 2, 2: 1 };
-  mid.leaves.count = 4;
-  mid.leaves.size = 8.2;
+  mid.branch.segments = { 0: 5, 1: 3, 2: 2, 3: 2 };
+  mid.leaves.count = 8;
+  mid.leaves.size = 6.9;
 
   return {
     hi,
@@ -147,8 +141,8 @@ function buildSpeciesOptionPair(speciesKey) {
     targetHeight: 5.2, // 4.1-5.7 m with placement scale
     scaleClamp: [0.72, 1.12],
     foliageMode: 1,
-    leafColor: 0xbfd0b4,
-    barkColor: 0x8f8374,
+    leafColor: 0x3f5a2e,
+    barkColor: 0x4a3b2e,
   };
 }
 
@@ -282,10 +276,10 @@ function bakeTreeBillboardTexture(barkGeo, leafGeo, bounds, speciesKey) {
       const { i0, i1, i2 } = barkTris[k];
       const nz = bNorm ? (bNorm.getZ(i0) + bNorm.getZ(i1) + bNorm.getZ(i2)) / 3 : 0.4;
       const ny = bNorm ? (bNorm.getY(i0) + bNorm.getY(i1) + bNorm.getY(i2)) / 3 : 0.2;
-      const shade = THREE.MathUtils.clamp(0.58 + nz * 0.26 + ny * 0.16, 0.36, 1.0);
-      const r = Math.round(78 * shade);
-      const g = Math.round(64 * shade);
-      const b = Math.round(52 * shade);
+      const shade = THREE.MathUtils.clamp(0.72 + nz * 0.22 + ny * 0.14, 0.48, 1.08);
+      const r = Math.round(74 * shade);
+      const g = Math.round(59 * shade);
+      const b = Math.round(46 * shade);
       ctx.fillStyle = `rgb(${r},${g},${b})`;
       ctx.strokeStyle = `rgb(${r},${g},${b})`;
       ctx.lineWidth = 0.8;
@@ -324,12 +318,7 @@ function bakeTreeBillboardTexture(barkGeo, leafGeo, bounds, speciesKey) {
     }
     quads.sort((p, q) => p.cz - q.cz);
 
-    const tones =
-      speciesKey === 'peepal'
-        ? ['#4e5442', '#555b47', '#5a604c', '#5f6650']
-        : speciesKey === 'gulmohar'
-          ? ['#50624c', '#566a53', '#5b7057', '#61775d']
-          : ['#51624f', '#586a55', '#5d705b', '#637760'];
+    const tones = ['#374f28', '#3c562c', '#3f5a2e', '#466433'];
 
     const leafCountPerQuad = speciesKey === 'peepal' ? 4 : 5;
     for (let q = 0; q < quads.length; q++) {
@@ -511,6 +500,7 @@ export function createCampusTrees(worldData, scene, materialSystem) {
         swayEndY: specCfg.targetHeight,
         aoStrength: 0.25,
         applyWallAo: true,
+        barkNormalize: true,
       });
       materialSystem.patchMaterial(leafMat, {
         surface: null,

@@ -263,6 +263,10 @@ export function createPostProcessor(renderer, rawRender) {
     compositeUniforms.uDesaturation.value = isNightMode
       ? cfg.desaturationNight
       : cfg.desaturationDay;
+    const tealTint = isNightMode
+      ? (cfg.shadowTealTintNight || [0, 0, 0])
+      : (cfg.shadowTealTint || [0.002, 0.007, 0.015]);
+    compositeUniforms.uShadowTeal.value.set(tealTint[0], tealTint[1], tealTint[2]);
   }
 
   function updateSceneRtSamples(nextSamples) {

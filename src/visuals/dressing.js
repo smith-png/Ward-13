@@ -15,26 +15,6 @@ function seededRand(seed) {
   };
 }
 
-function createPuddleAlphaTexture() {
-  const s = 128;
-  const c = document.createElement('canvas');
-  c.width = s;
-  c.height = s;
-  const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, s, s);
-  const g = ctx.createRadialGradient(s * 0.5, s * 0.5, s * 0.14, s * 0.5, s * 0.5, s * 0.48);
-  g.addColorStop(0.0, 'rgba(255,255,255,0.92)');
-  g.addColorStop(0.68, 'rgba(255,255,255,0.72)');
-  g.addColorStop(1.0, 'rgba(255,255,255,0.0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.ellipse(s * 0.5, s * 0.5, s * 0.46, s * 0.36, 0.25, 0, Math.PI * 2);
-  ctx.fill();
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 function createLitterTexture() {
   const s = 128;
   const c = document.createElement('canvas');
@@ -222,54 +202,6 @@ export function createSceneDressing(
     const dz = z - heroZone.z;
     return dx * dx + dz * dz <= heroRadiusSq;
   };
-
-  // --- 1. REFLECTIVE PUDDLE DECALS (1 InstancedMesh) ---
-  const puddleTex = createPuddleAlphaTexture();
-  disposables.push(puddleTex);
-  const puddleCount = Math.min(cfg.maxPuddles, roadSamples.length);
-  let puddleMat = null;
-  if (puddleCount > 0) {
-    const puddleGeo = new THREE.CircleGeometry(1, 8);
-    puddleGeo.rotateX(-Math.PI / 2);
-    puddleMat = new THREE.MeshStandardMaterial({
-      color: 0x162936,
-      alphaMap: puddleTex,
-      transparent: true,
-      opacity: 0.72,
-      roughness: 0.06,
-      metalness: 0.65,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    });
-    const puddleMesh = new THREE.InstancedMesh(puddleGeo, puddleMat, puddleCount);
-    puddleMesh.name = 'ward13_puddles';
-    puddleMesh.receiveShadow = true;
-
-    const step = Math.max(1, Math.floor(roadSamples.length / puddleCount));
-    let placed = 0;
-    for (let i = 0; i < roadSamples.length && placed < puddleCount; i += step) {
-      const s = roadSamples[i];
-      const lateral = (rng() - 0.5) * Math.max(1.2, s.width * 0.52);
-      const px = s.x + lateral;
-      const pz = s.z + (rng() - 0.5) * 2.2;
-      if (isInHeroZone(px, pz) || isNearAnyBuilding(px, pz, buildings, 1.4)) continue;
-
-      dummy.position.set(px, roadSurfaceY + 0.015, pz);
-      dummy.rotation.set(0, rng() * Math.PI * 2, 0);
-      dummy.scale.set(1.1 + rng() * 1.6, 1, 0.8 + rng() * 1.15);
-      dummy.updateMatrix();
-      puddleMesh.setMatrixAt(placed++, dummy.matrix);
-    }
-    puddleMesh.count = placed;
-    puddleMesh.instanceMatrix.needsUpdate = true;
-    puddleMesh.computeBoundingBox();
-    puddleMesh.computeBoundingSphere();
-    group.add(puddleMesh);
-    disposables.push(puddleGeo, puddleMat);
-    densityBatches.push({ mesh: puddleMesh, maxCount: placed });
-  }
 
   // --- 2. SCATTERED LEAVES & LITTER DECALS (1 InstancedMesh) ---
   const litterTex = createLitterTexture();
@@ -785,10 +717,6 @@ export function createSceneDressing(
     }
     if (haloMat) {
       haloMat.uniforms.uFogDensity.value = activeFogDensity;
-    }
-    if (puddleMat) {
-      puddleMat.color.setHex(isNightMode ? 0x132634 : 0x5c6970);
-      puddleMat.opacity = isNightMode ? 0.78 : 0.45;
     }
     syncVisibility();
   }

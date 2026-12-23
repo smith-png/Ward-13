@@ -1,209 +1,15 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { VISUAL_CONFIG, isWorkingLampId } from '../world/config.js';
-import {
-  distSqToSegment,
-  getHospitalDoorCenter,
-  isPointInOrNearPolygon,
-} from '../world/geometryUtils.js';
+import { getHospitalDoorCenter } from '../world/geometryUtils.js';
 import { getGroundHeightAt } from '../world/ground.js';
 import { seededRand } from './proceduralTextures.js';
 
-function createHeroEnvTexture(renderer) {
-  const w = 128;
-  const h = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-
-  // Moody overcast/night equirectangular reflection sky + dark wet ground
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0.0, '#09111b');
-  grad.addColorStop(0.38, '#16242c');
-  grad.addColorStop(0.5, '#25353d');
-  grad.addColorStop(0.53, '#0b1116');
-  grad.addColorStop(1.0, '#06090c');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
-
-  // Faint moonlight reflection patch
-  const moonGrad = ctx.createRadialGradient(w * 0.28, h * 0.22, 1, w * 0.28, h * 0.22, 14);
-  moonGrad.addColorStop(0.0, 'rgba(185, 210, 232, 0.72)');
-  moonGrad.addColorStop(0.5, 'rgba(120, 152, 178, 0.22)');
-  moonGrad.addColorStop(1.0, 'rgba(80, 110, 130, 0.0)');
-  ctx.fillStyle = moonGrad;
-  ctx.fillRect(0, 0, w, h);
-
-  // Warm amber streetlamp glow spot for puddle highlights
-  const lampGrad = ctx.createRadialGradient(w * 0.72, h * 0.42, 1, w * 0.72, h * 0.42, 12);
-  lampGrad.addColorStop(0.0, 'rgba(255, 178, 92, 0.85)');
-  lampGrad.addColorStop(0.45, 'rgba(255, 152, 68, 0.25)');
-  lampGrad.addColorStop(1.0, 'rgba(255, 132, 48, 0.0)');
-  ctx.fillStyle = lampGrad;
-  ctx.fillRect(0, 0, w, h);
-
-  const eqTex = new THREE.CanvasTexture(canvas);
-  eqTex.mapping = THREE.EquirectangularReflectionMapping;
-  eqTex.colorSpace = THREE.SRGBColorSpace;
-  eqTex.needsUpdate = true;
-
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-  const envRT = pmrem.fromEquirectangular(eqTex);
-  pmrem.dispose();
-  eqTex.dispose();
-  return envRT;
-}
-
-function createRippleNormalTexture(size = 128) {
-  const data = new Uint8Array(size * size * 4);
-  const heightField = new Float32Array(size * size);
-  const rng = seededRand(8801);
-
-  // Overlapping periodic concentric raindrop rings + fine capillary ripples
-  const rings = [];
-  for (let i = 0; i < 12; i++) {
-    rings.push({
-      cx: rng() * size,
-      cy: rng() * size,
-      r: 10 + rng() * 18,
-      amp: 0.35 + rng() * 0.45,
-      freq: 0.45 + rng() * 0.35,
-    });
-  }
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      let h =
-        Math.sin((x / size) * Math.PI * 2 * 3 + Math.cos((y / size) * Math.PI * 2 * 2)) * 0.16 +
-        Math.cos((y / size) * Math.PI * 2 * 4 - Math.sin((x / size) * Math.PI * 2 * 2)) * 0.14;
-
-      for (let i = 0; i < rings.length; i++) {
-        const rg = rings[i];
-        let dx = x - rg.cx;
-        let dy = y - rg.cy;
-        if (dx > size * 0.5) dx -= size;
-        if (dx < -size * 0.5) dx += size;
-        if (dy > size * 0.5) dy -= size;
-        if (dy < -size * 0.5) dy += size;
-        const d = Math.hypot(dx, dy);
-        if (d < rg.r * 1.45) {
-          const env = Math.exp(-Math.pow((d - rg.r * 0.55) / (rg.r * 0.45), 2));
-          h += Math.sin(d * rg.freq) * env * rg.amp;
-        }
-      }
-      heightField[y * size + x] = h;
-    }
-  }
-
-  const strength = 2.6;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const xm = (x - 1 + size) % size;
-      const xp = (x + 1) % size;
-      const ym = (y - 1 + size) % size;
-      const yp = (y + 1) % size;
-      const dx = (heightField[y * size + xp] - heightField[y * size + xm]) * strength;
-      const dy = (heightField[yp * size + x] - heightField[ym * size + x]) * strength;
-      const invLen = 1 / Math.hypot(-dx, -dy, 1.0);
-      const nx = -dx * invLen;
-      const ny = -dy * invLen;
-      const nz = 1.0 * invLen;
-      const idx = (y * size + x) * 4;
-      data[idx + 0] = Math.round((nx * 0.5 + 0.5) * 255);
-      data[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
-      data[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
-      data[idx + 3] = 255;
-    }
-  }
-
-  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.NoColorSpace;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function createFlowMapTexture(size = 64) {
-  const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    const v = (y / size) * Math.PI * 2;
-    for (let x = 0; x < size; x++) {
-      const u = (x / size) * Math.PI * 2;
-      const fx = Math.sin(u + Math.cos(v * 2.0)) * 0.5 + 0.5;
-      const fy = Math.cos(v - Math.sin(u * 2.0)) * 0.5 + 0.5;
-      const idx = (y * size + x) * 4;
-      data[idx + 0] = Math.round(fx * 255);
-      data[idx + 1] = Math.round(fy * 255);
-      data[idx + 2] = 128;
-      data[idx + 3] = 255;
-    }
-  }
-  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.NoColorSpace;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearFilter;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function buildOrganicPuddleGeometry(cx, y, cz, rx, rz, yaw, seed) {
-  const rng = seededRand(seed);
-  const segs = 28;
-  const p1 = rng() * Math.PI * 2;
-  const p2 = rng() * Math.PI * 2;
-  const cYaw = Math.cos(yaw);
-  const sYaw = Math.sin(yaw);
-
-  const positions = [];
-  const normals = [];
-  const uvs = [];
-
-  const ringPts = [];
-  const ringUvs = [];
-  for (let i = 0; i <= segs; i++) {
-    const a = (i / segs) * Math.PI * 2;
-    const lobe = 0.82 + 0.12 * Math.sin(a * 3 + p1) + 0.08 * Math.cos(a * 5 + p2);
-    const lx = Math.cos(a) * rx * lobe;
-    const lz = Math.sin(a) * rz * lobe;
-    const wx = cx + lx * cYaw - lz * sYaw;
-    const wz = cz + lx * sYaw + lz * cYaw;
-    ringPts.push([wx, wz]);
-    ringUvs.push([0.5 + Math.cos(a) * 0.48 * lobe, 0.5 + Math.sin(a) * 0.48 * lobe]);
-  }
-
-  for (let i = 0; i < segs; i++) {
-    const a = ringPts[i];
-    const b = ringPts[i + 1];
-    const ua = ringUvs[i];
-    const ub = ringUvs[i + 1];
-
-    positions.push(cx, y, cz, b[0], y, b[1], a[0], y, a[1]);
-    normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
-    uvs.push(0.5, 0.5, ub[0], ub[1], ua[0], ua[1]);
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  return geo;
-}
-
 /**
- * Hero Zone (40 m radius around Hospital main door) Water & Atmosphere:
- * - 3 low-roughness puddles with a small procedural PMREM environment map + scrolling flow-map ripples
+ * Hero Zone (40 m radius around Hospital main door) Atmosphere:
  * - Slow drifting ground mist particles (hidden when Fog toggle is Off or Low quality)
- * - Soft additive light cone + warm PointLight under each hero lamp (night only, hidden when Fog Off)
+ * - Soft additive light cones under working hero lamps (instanced, night only, hidden when Fog Off)
  */
-export function createHeroAtmosphere(worldData, scene, renderer, materialSystem, propMeta) {
+export function createHeroAtmosphere(worldData, scene, renderer) {
   const heroZone = getHospitalDoorCenter(worldData);
   const heroRadiusSq = heroZone.radius * heroZone.radius;
   const group = new THREE.Group();
@@ -211,195 +17,9 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
   scene.add(group);
 
   const disposables = [];
-  const buildings = Array.isArray(worldData.buildings) ? worldData.buildings : [];
   const props = Array.isArray(worldData.props) ? worldData.props : [];
-  const footpaths = Array.isArray(worldData.footpaths) ? worldData.footpaths : [];
-  const parkingZones = Array.isArray(worldData.parkingZones) ? worldData.parkingZones : [];
 
-  function isPuddleSpotClear(x, z) {
-    if (Math.hypot(x - heroZone.x, z - heroZone.z) > heroZone.radius - 2.0) return false;
-    for (let i = 0; i < buildings.length; i++) {
-      const b = buildings[i];
-      if (b.footprint && isPointInOrNearPolygon(x, z, b.footprint, 2.0)) return false;
-      if (Array.isArray(b.wings)) {
-        for (let w = 0; w < b.wings.length; w++) {
-          if (b.wings[w].footprint && isPointInOrNearPolygon(x, z, b.wings[w].footprint, 2.0)) {
-            return false;
-          }
-        }
-      }
-    }
-    for (let i = 0; i < parkingZones.length; i++) {
-      const pk = parkingZones[i];
-      const px = x - pk.center[0];
-      const pz = z - pk.center[1];
-      const c = Math.cos(-(pk.yaw || 0));
-      const s = Math.sin(-(pk.yaw || 0));
-      const lx = px * c - pz * s;
-      const lz = px * s + pz * c;
-      if (
-        Math.abs(lx) < (pk.width || 10) * 0.5 + 1.4 &&
-        Math.abs(lz) < (pk.depth || 6) * 0.5 + 1.4
-      ) {
-        return false;
-      }
-    }
-    for (let i = 0; i < props.length; i++) {
-      const p = props[i];
-      if (!Array.isArray(p.position)) continue;
-      if (Math.hypot(x - p.position[0], z - p.position[2]) < 2.2) return false;
-    }
-    for (let i = 0; i < footpaths.length; i++) {
-      const f = footpaths[i];
-      const pts = f.points;
-      if (!pts || pts.length < 2) continue;
-      const halfW = (f.width || 2.2) * 0.5;
-      for (let s = 0; s < pts.length - 1; s++) {
-        const dSq = distSqToSegment(x, z, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1]);
-        // Keep puddles clear of footpath edge step seams so one side doesn't hang off
-        if (dSq > (halfW - 0.6) ** 2 && dSq < (halfW + 1.4) ** 2) return false;
-      }
-    }
-    return true;
-  }
-
-  // --- 1. SMALL PROCEDURAL ENVIRONMENT MAP + 3 FLOW-MAP RIPPLED PUDDLES ---
-  const heroEnvRT = createHeroEnvTexture(renderer);
-  const rippleNormalMap = createRippleNormalTexture(128);
-  const flowMap = createFlowMapTexture(64);
-  disposables.push(heroEnvRT, rippleNormalMap, flowMap);
-
-  const puddleCandidates = [
-    { x: 157.5, z: -28.0, rx: 1.95, rz: 1.35, yaw: 0.22, seed: 9101 }, // Right outside Hospital door
-    { x: 145.0, z: -28.5, rx: 2.25, rz: 1.55, yaw: -0.34, seed: 9102 }, // Forecourt dirt
-    { x: 137.9, z: -18.2, rx: 1.85, rz: 1.3, yaw: 0.55, seed: 9103 }, // Near hero lamp_68
-  ];
-
-  const puddleGeos = [];
-  for (let i = 0; i < puddleCandidates.length; i++) {
-    const c = puddleCandidates[i];
-    if (!isPuddleSpotClear(c.x, c.z)) continue;
-    const baseY = getGroundHeightAt(c.x, c.z, worldData);
-    puddleGeos.push(
-      buildOrganicPuddleGeometry(c.x, baseY + 0.018, c.z, c.rx, c.rz, c.yaw, c.seed),
-    );
-  }
-
-  const puddleMat = new THREE.MeshStandardMaterial({
-    color: 0x162229,
-    roughness: 0.045,
-    metalness: 0.36,
-    envMap: heroEnvRT.texture,
-    envMapIntensity: 1.35,
-    transparent: true,
-    opacity: 0.88,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
-
-  const sharedUniforms = materialSystem?.sharedUniforms;
-  puddleMat.onBeforeCompile = (shader) => {
-    if (sharedUniforms) {
-      Object.assign(shader.uniforms, sharedUniforms);
-    } else {
-      shader.uniforms.uW13Time = { value: 0 };
-      shader.uniforms.uW13HeightFogColor = { value: new THREE.Color(0x10181c) };
-      shader.uniforms.uW13HeightFogDensity = { value: 0 };
-      shader.uniforms.uW13HeightFogFalloff = { value: 0.34 };
-      shader.uniforms.uW13HeightFogBase = { value: 0 };
-      shader.uniforms.uW13LegacyMode = { value: 0 };
-    }
-    shader.uniforms.uHeroRippleMap = { value: rippleNormalMap };
-    shader.uniforms.uHeroFlowMap = { value: flowMap };
-
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <common>',
-      `#include <common>
-      varying vec3 vW13WorldPos;
-      varying vec2 vPuddleUv;
-      `,
-    );
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <worldpos_vertex>',
-      `#include <worldpos_vertex>
-      vW13WorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-      vPuddleUv = uv;
-      `,
-    );
-
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <common>',
-      `#include <common>
-      uniform float uW13Time;
-      uniform vec3 uW13HeightFogColor;
-      uniform float uW13HeightFogDensity;
-      uniform float uW13HeightFogFalloff;
-      uniform float uW13HeightFogBase;
-      uniform float uW13LegacyMode;
-      uniform sampler2D uHeroRippleMap;
-      uniform sampler2D uHeroFlowMap;
-      varying vec3 vW13WorldPos;
-      varying vec2 vPuddleUv;
-      `,
-    );
-
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
-      float radialD = length(vPuddleUv - 0.5) * 2.0;
-      float edgeMask = 1.0 - smoothstep(0.62, 0.98, radialD);
-      diffuseColor.a *= edgeMask;
-      `,
-    );
-
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_maps>',
-      `#include <normal_fragment_maps>
-      vec2 flow = (texture2D(uHeroFlowMap, vW13WorldPos.xz * 0.24).rg * 2.0 - 1.0) * 0.14;
-      vec2 ripUvA = vW13WorldPos.xz * 0.62 + flow + vec2(uW13Time * 0.055, -uW13Time * 0.042);
-      vec2 ripUvB = vW13WorldPos.xz * 0.95 - flow * 0.75 + vec2(-uW13Time * 0.046, uW13Time * 0.052);
-      vec3 rA = texture2D(uHeroRippleMap, ripUvA).xyz * 2.0 - 1.0;
-      vec3 rB = texture2D(uHeroRippleMap, ripUvB).xyz * 2.0 - 1.0;
-      vec2 rComb = (rA.xy + rB.xy) * 0.34;
-      vec3 worldRippleN = normalize(vec3(rComb.x, 1.0, rComb.y));
-      vec3 viewRippleN = normalize((viewMatrix * vec4(worldRippleN, 0.0)).xyz);
-      normal = normalize(mix(normal, viewRippleN, 0.92));
-      `,
-    );
-
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <fog_fragment>',
-      `#include <fog_fragment>
-      #ifdef USE_FOG
-        if (uW13LegacyMode < 0.5 && uW13HeightFogDensity > 0.0001) {
-          float w13H = max(0.0, vW13WorldPos.y - uW13HeightFogBase);
-          float hFall = exp(-w13H * uW13HeightFogFalloff);
-          float gArg = vFogDepth * uW13HeightFogDensity * hFall;
-          float groundMist = clamp(1.0 - exp(-gArg * gArg), 0.0, 0.88);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, uW13HeightFogColor, groundMist);
-        }
-      #endif
-      `,
-    );
-  };
-  puddleMat.customProgramCacheKey = () => 'w13_hero_puddle_v1';
-
-  const mergedPuddleGeo = mergeGeometries(puddleGeos, false);
-  for (let i = 0; i < puddleGeos.length; i++) puddleGeos[i].dispose();
-  mergedPuddleGeo.computeBoundingBox();
-  mergedPuddleGeo.computeBoundingSphere();
-
-  const puddleMesh = new THREE.Mesh(mergedPuddleGeo, puddleMat);
-  puddleMesh.name = 'hero_puddles';
-  puddleMesh.receiveShadow = true;
-  puddleMesh.castShadow = false;
-  puddleMesh.renderOrder = 1;
-  group.add(puddleMesh);
-  disposables.push(mergedPuddleGeo, puddleMat);
-
-  // --- 2. SLOW GROUND MIST PARTICLES IN HERO ZONE (1 Points draw call) ---
+  // --- 1. SLOW GROUND MIST PARTICLES IN HERO ZONE (1 Points draw call) ---
   const mistCount = 88;
   const mistRng = seededRand(9201);
   const mistPositions = new Float32Array(mistCount * 3);
@@ -426,8 +46,8 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
     uTime: { value: 0 },
     uHeroCenter: { value: new THREE.Vector2(heroZone.x, heroZone.z) },
     uHeroRadius: { value: heroZone.radius },
-    uMistColor: { value: new THREE.Color(0x10181c) },
-    uOpacity: { value: 0.16 },
+    uMistColor: { value: new THREE.Color(0x070a10) },
+    uOpacity: { value: 0.025 },
     uPixelRatio: { value: 1.0 },
   };
 
@@ -489,7 +109,7 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
   group.add(mistPoints);
   disposables.push(mistGeo, mistMat);
 
-  // --- 3. SOFT ADDITIVE LIGHT CONE UNDER WORKING HERO LAMPS ---
+  // --- 2. SOFT ADDITIVE LIGHT CONES UNDER WORKING HERO LAMPS (1 InstancedMesh draw call) ---
   const heroLamps = [];
   for (let i = 0; i < props.length; i++) {
     const p = props[i];
@@ -501,10 +121,9 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
     }
   }
 
-  const lampCones = [];
-  let lampConeMat = null;
+  let lampConesMesh = null;
   if (heroLamps.length > 0) {
-    lampConeMat = new THREE.ShaderMaterial({
+    const lampConeMat = new THREE.ShaderMaterial({
       uniforms: {
         uColor: { value: new THREE.Color(0xdce8ff) },
         uOpacity: { value: 0.05 },
@@ -520,8 +139,14 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
         varying vec3 vViewDir;
         void main() {
           vUv = uv;
-          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-          vViewNormal = normalize(normalMatrix * normal);
+          vec4 localPos = vec4(position, 1.0);
+          vec3 localNorm = normal;
+          #ifdef USE_INSTANCING
+            localPos = instanceMatrix * localPos;
+            localNorm = mat3(instanceMatrix) * localNorm;
+          #endif
+          vec4 mvPos = modelViewMatrix * localPos;
+          vViewNormal = normalize(normalMatrix * localNorm);
           vViewDir = normalize(-mvPos.xyz);
           gl_Position = projectionMatrix * mvPos;
         }
@@ -542,8 +167,14 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
         }
       `,
     });
-    disposables.push(lampConeMat);
 
+    const coneGeo = new THREE.ConeGeometry(1.65, 1.0, 20, 1, true);
+    lampConesMesh = new THREE.InstancedMesh(coneGeo, lampConeMat, heroLamps.length);
+    lampConesMesh.name = 'hero_lamp_cones';
+    lampConesMesh.renderOrder = 3;
+    lampConesMesh.visible = false;
+
+    const dummy = new THREE.Object3D();
     for (let i = 0; i < heroLamps.length; i++) {
       const l = heroLamps[i];
       const h = l.height || l.scale?.[1] || 5.2;
@@ -553,16 +184,18 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
       const hoodZ = l.position[2] + Math.cos(yaw) * 0.62;
       const coneHeight = Math.max(2.0, hoodY - getGroundHeightAt(hoodX, hoodZ, worldData) - 0.12);
 
-      const coneGeo = new THREE.ConeGeometry(1.65, coneHeight, 24, 1, true);
-      const coneMesh = new THREE.Mesh(coneGeo, lampConeMat);
-      coneMesh.name = `hero_lamp_cone_${l.id}`;
-      coneMesh.position.set(hoodX, hoodY - coneHeight * 0.5, hoodZ);
-      coneMesh.renderOrder = 3;
-      coneMesh.visible = false;
-      group.add(coneMesh);
-      disposables.push(coneGeo);
-      lampCones.push(coneMesh);
+      dummy.position.set(hoodX, hoodY - coneHeight * 0.5, hoodZ);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, coneHeight, 1);
+      dummy.updateMatrix();
+      lampConesMesh.setMatrixAt(i, dummy.matrix);
     }
+    lampConesMesh.instanceMatrix.needsUpdate = true;
+    lampConesMesh.computeBoundingBox();
+    lampConesMesh.computeBoundingSphere();
+
+    group.add(lampConesMesh);
+    disposables.push(coneGeo, lampConeMat);
   }
 
   let isNightMode = false;
@@ -574,12 +207,15 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
   function syncHeroLampsAndVisibility() {
     group.visible = !legacyMode;
     mistPoints.visible =
-      !legacyMode && VISUAL_CONFIG.fog.enabled && envFogEnabled && mistTierEnabled;
+      !legacyMode &&
+      isNightMode &&
+      VISUAL_CONFIG.fog.enabled &&
+      envFogEnabled &&
+      mistTierEnabled;
 
-    const showLampCones =
-      !legacyMode && isNightMode && envFogEnabled && lampHaloTierEnabled;
-    for (let i = 0; i < lampCones.length; i++) {
-      lampCones[i].visible = showLampCones;
+    if (lampConesMesh) {
+      lampConesMesh.visible =
+        !legacyMode && isNightMode && envFogEnabled && lampHaloTierEnabled;
     }
   }
 
@@ -590,8 +226,6 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
       mistUniforms.uMistColor.value.copy(envSync.fogColor);
     }
     mistUniforms.uOpacity.value = isNightMode ? 0.025 : 0.0;
-    puddleMat.envMapIntensity = isNightMode ? 1.35 : 0.8;
-    puddleMat.color.setHex(isNightMode ? 0x162229 : 0x3b4950);
     syncHeroLampsAndVisibility();
   }
 

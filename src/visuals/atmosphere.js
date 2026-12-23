@@ -299,7 +299,7 @@ export function createAtmosphere(scene) {
         float r2 = dot(c, c);
         if (r2 > 0.25) discard;
         float soft = exp(-r2 * 14.0);
-        vec3 col = mix(vec3(0.72, 0.78, 0.80), vec3(0.86, 0.84, 0.76), uNightFactor);
+        vec3 col = mix(vec3(0.72, 0.78, 0.80), vec3(0.888, 0.871, 0.807), uNightFactor);
         gl_FragColor = vec4(col, soft * vAlpha * mix(0.25, 0.72, uNightFactor));
       }
     `,
@@ -330,7 +330,8 @@ export function createAtmosphere(scene) {
   function syncVisibility() {
     skyMesh.visible = !legacyMode && cfgSky.enabled;
     starPoints.visible = !legacyMode && cfgSky.enabled && isNightMode;
-    fogMesh.visible = !legacyMode && cfgFog.enabled && fogLayerEnabled && envFogEnabled;
+    fogMesh.visible =
+      !legacyMode && cfgFog.enabled && fogLayerEnabled && envFogEnabled && fogMat.opacity > 0.0001;
     dustPoints.visible = !legacyMode && cfgDress.enabled && particlesEnabled;
   }
 

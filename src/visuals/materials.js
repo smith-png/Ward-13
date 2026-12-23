@@ -250,6 +250,7 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
       foliageMode = 0,
       doubleSideNoFlip = false,
       leafFill = false,
+      barkNormalize = false,
       lampHeadMode = false,
     } = options;
 
@@ -257,7 +258,7 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
     const surfaceTex = pbrSet ? pbrSet.map : surface && textures[surface] ? textures[surface] : null;
     const hasPbrNormals = Boolean(pbrSet && material.isMeshStandardMaterial);
     const roadRoughPatch = Boolean((isRoad || hasPbrNormals) && material.isMeshStandardMaterial);
-    const cacheKey = `w13_v6_${surfaceTex ? 't' : 'n'}_${hasPbrNormals ? 'p' : 'x'}_${roadRoughPatch ? 'r' : 'x'}_${windowMode ? 'w' : 'x'}_${windSway ? 's' : 'x'}_${applyWallAo ? 'a' : 'x'}_f${foliageMode}_${doubleSideNoFlip ? 'd' : 'x'}_${leafFill ? 'l' : 'x'}_${lampHeadMode ? 'h' : 'x'}`;
+    const cacheKey = `w13_v7_${surfaceTex ? 't' : 'n'}_${hasPbrNormals ? 'p' : 'x'}_${roadRoughPatch ? 'r' : 'x'}_${windowMode ? 'w' : 'x'}_${windSway ? 's' : 'x'}_${applyWallAo ? 'a' : 'x'}_f${foliageMode}_${doubleSideNoFlip ? 'd' : 'x'}_${leafFill ? 'l' : 'x'}_${barkNormalize ? 'b' : 'x'}_${lampHeadMode ? 'h' : 'x'}`;
 
     const prevCompile = material.onBeforeCompile;
     material.customProgramCacheKey = () => cacheKey;
@@ -415,16 +416,34 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
           '#include <map_fragment>',
           `#include <map_fragment>
           if (uW13FoliageMode > 1.5) {
-            // Remap yellow/gold aspen leaf blades to muted dark Peepal green while keeping woody stems dark
-            float leafMask = smoothstep(0.02, 0.14, diffuseColor.r - diffuseColor.b);
-            float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-            vec3 peepalGreen = vec3(0.21, 0.34, 0.16) * (0.55 + lum * 0.95);
-            diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.62, 0.66, 0.58), peepalGreen, leafMask);
+            #ifdef USE_MAP
+              // Remap yellow/gold aspen leaf blades to dull green (#3F5A2E) while keeping woody stems #4A3B2E
+              float leafMask = smoothstep(0.02, 0.14, sampledDiffuseColor.r - sampledDiffuseColor.b);
+              float leafLum = dot(sampledDiffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+              float leafShade = clamp(0.58 + leafLum * 0.68, 0.44, 1.14);
+              vec3 stemCol = vec3(0.068, 0.044, 0.027) * clamp(0.60 + leafLum * 0.80, 0.42, 1.10);
+              diffuseColor.rgb = mix(stemCol, diffuse * leafShade, leafMask);
+            #endif
           } else if (uW13FoliageMode > 0.5) {
-            // Desaturate and deepen broadleaf ash foliage to muted dark green
-            float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), 0.28) * vec3(0.56, 0.68, 0.52);
+            #ifdef USE_MAP
+              // Preserve leaf blade texture contrast around dull green (#3F5A2E)
+              float leafLum = dot(sampledDiffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+              float leafShade = clamp(0.60 + leafLum * 0.66, 0.46, 1.14);
+              diffuseColor.rgb = diffuse * leafShade;
+            #endif
           }
+          `,
+        );
+      } else if (barkNormalize) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          #ifdef USE_MAP
+            // Normalize bark grain around #4A3B2E so trunk colour reads accurately
+            float barkLum = dot(sampledDiffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            float barkShade = clamp(0.58 + barkLum * 1.35, 0.48, 1.22);
+            diffuseColor.rgb = diffuse * barkShade;
+          #endif
           `,
         );
       }

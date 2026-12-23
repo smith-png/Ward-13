@@ -17,6 +17,7 @@ import { createCampusTrees, createTreeSharedResources } from './trees.js';
 import {
   buildPropColliders,
   buildPropMetadata,
+  createCampusProps,
   createPropSharedResources,
 } from './props.js';
 import { createChunkManager } from './chunkManager.js';
@@ -128,20 +129,19 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
   const buildingLabels = buildBuildingLabelTargets(worldData.buildings);
   const propMeta = buildPropMetadata(worldData.props, scene);
 
-  // 2c. Cheap instanced scene dressing + Hero Zone plants, puddles, mist, lamp cones & campus Indian broadleaf trees
+  // 2c. Cheap instanced scene dressing + Hero Zone plants, mist, lamp cones & campus Indian broadleaf trees
   const sceneDressing = createSceneDressing(worldData, scene, materialSystem, {
     groundRes,
     propMeta,
   });
   const campusTrees = createCampusTrees(worldData, scene, materialSystem);
   trackedMaterials.push(...campusTrees.trackedMaterials);
+  const campusProps = createCampusProps(worldData, scene, propShared);
   const heroFoliage = createHeroFoliage(worldData, scene, materialSystem);
   const heroAtmosphere = createHeroAtmosphere(
     worldData,
     scene,
     renderer,
-    materialSystem,
-    propMeta,
   );
 
   // 3. Chunk streaming manager (buildings + custom models + props with LOD & background loading)
@@ -249,10 +249,12 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
       const step = AUTO_STEPS[autoStepIndex];
       chunkManager.setQuality(step);
       campusTrees.setDensity(step.treeDensity);
+      campusProps.setDensity(step.propDensity);
     } else {
       const preset = QUALITY_PRESETS[qualityMode] || QUALITY_PRESETS.high;
       chunkManager.setQuality(preset);
       campusTrees.setDensity(preset.treeDensity);
+      campusProps.setDensity(preset.propDensity);
     }
   }
 
@@ -381,6 +383,7 @@ export function createWorld(worldData, scene, renderer, RAPIER, physicsWorld, en
 
   function dispose() {
     chunkManager.dispose();
+    campusProps.dispose();
     campusTrees.dispose();
     heroAtmosphere.dispose();
     heroFoliage.dispose();

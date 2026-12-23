@@ -90,14 +90,14 @@ export const VISUAL_CONFIG = {
       dirPosition: [110, 175, 85],
     },
     night: {
-      bgHex: 0x06080d,
-      fogColor: 0x111720,
-      fogDensity: 0.018,
+      bgHex: 0x070a10,
+      fogColor: 0x070a10,
+      fogDensity: 0.008,
       fogBrightness: 1.0,
       exposure: 1.05,
       hemiSky: 0x2a3550,
       hemiGround: 0x141210,
-      hemiIntensity: 0.35,
+      hemiIntensity: 0.5,
       ambientColor: 0x080c10,
       ambientIntensity: 0.04,
       dirColor: 0x9cb4cf,
@@ -109,14 +109,14 @@ export const VISUAL_CONFIG = {
   // Height-based ground fog (stacks cleanly on top of existing Three.js FogExp2, concentrated below 2 m)
   fog: {
     enabled: true,
-    nightHeightDensity: 0.026,
+    nightHeightDensity: 0.012,
     dayHeightDensity: 0.004,
     heightFalloff: 0.85, // Tight ground haze below ~2 m
     heightBaseY: 0.0,
     driftSpriteCount: 34, // 1 InstancedMesh draw call
     driftRadius: 42,
     driftSpeed: 0.65,
-    driftOpacityNight: 0.030,
+    driftOpacityNight: 0.0,
     driftOpacityDay: 0.0,
   },
 
@@ -124,8 +124,8 @@ export const VISUAL_CONFIG = {
   sky: {
     enabled: true,
     radius: 340,
-    nightZenith: 0x06080d,
-    nightHorizon: 0x111720, // Matches lighting.night.fogColor
+    nightZenith: 0x030408,
+    nightHorizon: 0x070a10, // Matches lighting.night.fogColor
     dayZenith: 0x76818a,
     dayHorizon: 0x9aa1a6, // Matches lighting.day.fogColor
     moonDirection: [-0.52, 0.44, -0.73],
@@ -162,10 +162,10 @@ export const VISUAL_CONFIG = {
     roadWetnessDay: 0.08,
     windowLitRatio: 0.125, // ~1 in 8 windows softly lit at night
     windowFlickerRatio: 0, // Zero blinking windows
-    windowEmissiveIntensity: 2.5,
+    windowEmissiveIntensity: 1.6,
   },
 
-  // Selective bloom (lamps & lit windows only), vignette, subtle desaturation, cool shadows (no film grain)
+  // Selective bloom (lamps & lit windows only), vignette, subtle desaturation, cool day shadows (no film grain)
   post: {
     enabled: true,
     bloomThreshold: 0.85,
@@ -179,13 +179,13 @@ export const VISUAL_CONFIG = {
     desaturationNight: 0.15,
     desaturationDay: 0.15,
     shadowTealTint: [0.002, 0.007, 0.015],
+    shadowTealTintNight: [0, 0, 0],
     chromaticAberrationMax: 0.0,
   },
 
   // Instanced cheap scene dressing & ambient animation
   dressing: {
     enabled: true,
-    maxPuddles: 28,
     maxLitterDecals: 110,
     maxBushes: 64,
     maxRocks: 48,
@@ -194,7 +194,7 @@ export const VISUAL_CONFIG = {
     lampHaloSize: 1.35,
     lampHaloOpacity: 0.34,
     lampPoolRadius: 7.0,
-    lampPoolOpacity: 0.26,
+    lampPoolOpacity: 0.45,
     dustParticleCount: 96,
     dustRadius: 11,
   },
@@ -319,7 +319,7 @@ export function isWorkingLampId(idOrIndex) {
 }
 
 export const BUDGET = {
-  maxDrawCalls: 100,
+  maxDrawCalls: 90,
   maxTriangles: 500000,
   maxPixelRatioMobile: 1.5,
   chunkSize: 60,

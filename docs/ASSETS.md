@@ -41,7 +41,7 @@ Track every external library, font, and asset used in this project along with it
 | Seeded 512px PBR textures (color, normal, roughness: plaster, asphalt, soil, bark, concrete, window rain streaks) | `src/visuals/proceduralTextures.js`, `src/visuals/materials.js` | Procedurally generated in code | Project original |
 | Campus & Hero Zone Indian broadleaf trees (`neem`, `peepal`, `gulmohar`: 0–30 m detail, 30–70 m mid LOD, >70 m projected 256px billboards) | `src/world/trees.js` | `@dgreenheck/ez-tree@1.1.0` + Project original billboard baker | MIT / Project original |
 | Hero Zone alpha-cut grass tufts, ferns, and shrubs (256px canvas) | `src/visuals/heroFoliage.js` | Procedurally generated Three.js geometry & 2D Canvas | Project original |
-| Hero Zone equirectangular PMREM reflection map, flow/ripple water normal maps (64/128px DataTexture), slow mist particles & additive lamp cones | `src/visuals/heroAtmosphere.js` | Procedurally generated Three.js geometry & DataTexture/Canvas | Project original |
+| Hero Zone slow mist particles & instanced additive lamp cones | `src/visuals/heroAtmosphere.js` | Procedurally generated Three.js geometry & 2D Canvas | Project original |
 
 ## External 3D Models / Audio / Textures
 
