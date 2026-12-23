@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PALETTE } from './config.js';
+import { PALETTE, isWorkingLampId } from './config.js';
 import { normalizeForMerge } from './geometryUtils.js';
 
 function createLampPoleGeo() {
@@ -289,6 +289,7 @@ export function createPropSharedResources() {
 
   const lampHeadMat = new THREE.MeshStandardMaterial({
     color: PALETTE.lampHeadOff,
+    vertexColors: true,
     emissive: 0x000000,
     emissiveIntensity: 0,
     roughness: 0.4,
@@ -356,6 +357,7 @@ export function buildPropMetadata(propsData, scene) {
     } else if (p.type === 'lampPost') {
       const height = p.height || p.scale[1] || 5.2;
       const yaw = p.rotation[1] || 0;
+      const isWorking = isWorkingLampId(p.id);
       lamps.push({
         id: p.id,
         x: p.position[0],
@@ -363,77 +365,214 @@ export function buildPropMetadata(propsData, scene) {
         height,
         yaw,
         hoodX: p.position[0] + Math.sin(yaw) * 0.62,
-        hoodY: (p.position[1] || 0) + height - 0.35,
+        hoodY: (p.position[1] || 0) + height - 0.14,
         hoodZ: p.position[2] + Math.cos(yaw) * 0.62,
-        isLit: false,
-        explicitLit: false,
+        isWorking,
+        isLit: isWorking,
+        explicitLit: isWorking,
         light: null,
       });
     }
   }
 
-  // Fixed reusable pool of shadowless PointLights (pre-added for 0 runtime shader recompiles, 0 shadows, 0 draw calls)
-  const LAMP_POOL_SIZE = 4;
-  const LAMP_RANGE_SQ = 38 * 38;
-  const lampPool = [];
-  for (let i = 0; i < LAMP_POOL_SIZE; i++) {
-    const pt = new THREE.PointLight(0xffb25c, 0, 22, 1.45);
-    pt.castShadow = false;
-    pt.visible = true;
-    scene.add(pt);
-    lampPool.push(pt);
-  }
-  const bestSlots = new Array(LAMP_POOL_SIZE);
-  const bestDistSq = new Float64Array(LAMP_POOL_SIZE);
+  // Fixed pool of 3 reusable SpotLights moved to nearest working lamps (only slot 0 casts shadows)
+  const LAMP_POOL_SIZE = 3;
+  const LAMP_SPOT_COLOR = 0xdce8ff;
+  const LAMP_SPOT_RANGE = 22;
+  const LAMP_SPOT_ANGLE = Math.PI / 3; // 60 degrees
+  const LAMP_SPOT_PENUMBRA = 0.6;
+  const LAMP_SPOT_DECAY = 1.5;
+  const LAMP_SPOT_INTENSITY = 42;
+  const LAMP_RANGE_SQ = 46 * 46;
+  const FADE_SPEED = 4.0;
 
-  function updateNearbyLamps(camX, camZ, isNight) {
+  const spotPool = [];
+  const slots = [];
+  for (let i = 0; i < LAMP_POOL_SIZE; i++) {
+    const spot = new THREE.SpotLight(
+      LAMP_SPOT_COLOR,
+      0,
+      LAMP_SPOT_RANGE,
+      LAMP_SPOT_ANGLE,
+      LAMP_SPOT_PENUMBRA,
+      LAMP_SPOT_DECAY,
+    );
+    spot.castShadow = i === 0;
+    if (i === 0) {
+      spot.shadow.mapSize.set(512, 512);
+      spot.shadow.camera.near = 0.6;
+      spot.shadow.camera.far = LAMP_SPOT_RANGE;
+      spot.shadow.bias = -0.0006;
+      spot.shadow.normalBias = 0.04;
+    }
+    spot.visible = true;
+    scene.add(spot);
+    scene.add(spot.target);
+    spotPool.push(spot);
+    slots.push({ lamp: null, targetLamp: null, weight: 0 });
+  }
+
+  const desired = new Array(LAMP_POOL_SIZE);
+  const desiredDistSq = new Float64Array(LAMP_POOL_SIZE);
+  const assignedDesired = new Uint8Array(LAMP_POOL_SIZE);
+  const assignedSlots = new Uint8Array(LAMP_POOL_SIZE);
+  let hasInitialized = false;
+  let lastCamX = 0;
+  let lastCamZ = 0;
+
+  function placeSpotAtLamp(spot, lamp) {
+    spot.position.set(lamp.hoodX, lamp.hoodY, lamp.hoodZ);
+    spot.target.position.set(
+      lamp.hoodX + Math.sin(lamp.yaw) * 0.05,
+      Math.max(0, lamp.hoodY - 5.0),
+      lamp.hoodZ + Math.cos(lamp.yaw) * 0.05,
+    );
+    spot.target.updateMatrixWorld();
+  }
+
+  function updateNearbyLamps(camX, camZ, isNight, dt = 0.016) {
+    spotPool[0].castShadow = Boolean(isNight && lamps.length > 0);
     if (!isNight || lamps.length === 0) {
-      for (let i = 0; i < lampPool.length; i++) {
-        lampPool[i].intensity = 0;
+      for (let i = 0; i < LAMP_POOL_SIZE; i++) {
+        spotPool[i].intensity = 0;
+        slots[i].lamp = null;
+        slots[i].targetLamp = null;
+        slots[i].weight = 0;
       }
+      hasInitialized = false;
       return;
     }
 
+    const stepDt = THREE.MathUtils.clamp(Number(dt) || 0.016, 0.001, 0.1);
+    const snap =
+      !hasInitialized || Math.hypot(camX - lastCamX, camZ - lastCamZ) > 25;
+    hasInitialized = true;
+    lastCamX = camX;
+    lastCamZ = camZ;
+
     for (let s = 0; s < LAMP_POOL_SIZE; s++) {
-      bestSlots[s] = null;
-      bestDistSq[s] = Infinity;
+      desired[s] = null;
+      desiredDistSq[s] = Infinity;
     }
 
     for (let i = 0; i < lamps.length; i++) {
       const lamp = lamps[i];
+      if (!lamp.isLit) continue;
       const dx = lamp.x - camX;
       const dz = lamp.z - camZ;
       const dSq = dx * dx + dz * dz;
-      if (dSq > LAMP_RANGE_SQ && !lamp.explicitLit) continue;
-
-      // Prioritize explicitly lit lamps slightly, otherwise sort strictly by proximity
-      const score = lamp.explicitLit ? dSq * 0.25 : dSq;
-      if (score >= bestDistSq[LAMP_POOL_SIZE - 1]) continue;
+      if (dSq > LAMP_RANGE_SQ) continue;
+      if (dSq >= desiredDistSq[LAMP_POOL_SIZE - 1]) continue;
 
       let insertIdx = LAMP_POOL_SIZE - 1;
-      while (insertIdx > 0 && score < bestDistSq[insertIdx - 1]) {
-        bestDistSq[insertIdx] = bestDistSq[insertIdx - 1];
-        bestSlots[insertIdx] = bestSlots[insertIdx - 1];
+      while (insertIdx > 0 && dSq < desiredDistSq[insertIdx - 1]) {
+        desiredDistSq[insertIdx] = desiredDistSq[insertIdx - 1];
+        desired[insertIdx] = desired[insertIdx - 1];
         insertIdx--;
       }
-      bestDistSq[insertIdx] = score;
-      bestSlots[insertIdx] = lamp;
+      desiredDistSq[insertIdx] = dSq;
+      desired[insertIdx] = lamp;
+    }
+
+    if (snap) {
+      for (let s = 0; s < LAMP_POOL_SIZE; s++) {
+        slots[s].lamp = desired[s];
+        slots[s].targetLamp = desired[s];
+        slots[s].weight = desired[s] ? 1 : 0;
+        if (desired[s]) placeSpotAtLamp(spotPool[s], desired[s]);
+      }
+    } else {
+      for (let s = 0; s < LAMP_POOL_SIZE; s++) {
+        assignedDesired[s] = 0;
+        assignedSlots[s] = 0;
+        slots[s].targetLamp = null;
+      }
+
+      // Slot 0 (shadow-caster) uses 6 m hysteresis before swapping away from a top-3 lamp
+      const currentShadowLamp = slots[0].lamp;
+      let keepSlot0Idx = -1;
+      if (currentShadowLamp && desired[0]) {
+        for (let k = 0; k < LAMP_POOL_SIZE; k++) {
+          if (desired[k] === currentShadowLamp) {
+            const curDist = Math.hypot(currentShadowLamp.x - camX, currentShadowLamp.z - camZ);
+            const bestDist = Math.sqrt(desiredDistSq[0]);
+            if (curDist - bestDist < 6.0) {
+              keepSlot0Idx = k;
+            }
+            break;
+          }
+        }
+      }
+
+      if (keepSlot0Idx >= 0) {
+        slots[0].targetLamp = desired[keepSlot0Idx];
+        assignedDesired[keepSlot0Idx] = 1;
+        assignedSlots[0] = 1;
+      } else if (desired[0]) {
+        slots[0].targetLamp = desired[0];
+        assignedDesired[0] = 1;
+        assignedSlots[0] = 1;
+      }
+
+      // Keep remaining desired lamps in their existing non-shadow slots where possible
+      for (let s = 1; s < LAMP_POOL_SIZE; s++) {
+        const cur = slots[s].lamp;
+        if (!cur) continue;
+        for (let k = 0; k < LAMP_POOL_SIZE; k++) {
+          if (!assignedDesired[k] && desired[k] === cur) {
+            slots[s].targetLamp = cur;
+            assignedDesired[k] = 1;
+            assignedSlots[s] = 1;
+            break;
+          }
+        }
+      }
+
+      // Fill any leftover slots with leftover desired lamps
+      for (let s = 0; s < LAMP_POOL_SIZE; s++) {
+        if (assignedSlots[s]) continue;
+        for (let k = 0; k < LAMP_POOL_SIZE; k++) {
+          if (!assignedDesired[k] && desired[k]) {
+            slots[s].targetLamp = desired[k];
+            assignedDesired[k] = 1;
+            assignedSlots[s] = 1;
+            break;
+          }
+        }
+      }
+
+      // Fade out old lamp before moving spot, then fade in target lamp
+      for (let s = 0; s < LAMP_POOL_SIZE; s++) {
+        const slot = slots[s];
+        if (slot.lamp !== slot.targetLamp) {
+          if (slot.lamp) {
+            slot.weight = Math.max(0, slot.weight - FADE_SPEED * stepDt);
+          } else {
+            slot.weight = 0;
+          }
+          if (slot.weight <= 0.001) {
+            slot.lamp = slot.targetLamp;
+            slot.weight = 0;
+            if (slot.lamp) placeSpotAtLamp(spotPool[s], slot.lamp);
+          }
+        } else if (slot.lamp) {
+          slot.weight = Math.min(1, slot.weight + FADE_SPEED * stepDt);
+        } else {
+          slot.weight = 0;
+        }
+      }
     }
 
     for (let s = 0; s < LAMP_POOL_SIZE; s++) {
-      const lamp = bestSlots[s];
-      const pt = lampPool[s];
-      if (!lamp) {
-        pt.intensity = 0;
+      const slot = slots[s];
+      const spot = spotPool[s];
+      if (!slot.lamp || slot.weight <= 0.001) {
+        spot.intensity = 0;
         continue;
       }
-      const dist = Math.hypot(lamp.x - camX, lamp.z - camZ);
-      const fade = lamp.explicitLit
-        ? 1.0 - THREE.MathUtils.smoothstep(dist, 34, 48)
-        : 1.0 - THREE.MathUtils.smoothstep(dist, 26, 38);
-      pt.position.set(lamp.hoodX, lamp.hoodY, lamp.hoodZ);
-      pt.color.setHex(0xffb25c);
-      pt.intensity = 34 * fade;
+      const dist = Math.hypot(slot.lamp.x - camX, slot.lamp.z - camZ);
+      const distFade = 1.0 - THREE.MathUtils.smoothstep(dist, 24, 44);
+      spot.intensity = LAMP_SPOT_INTENSITY * distFade * slot.weight;
     }
   }
 
@@ -452,11 +591,12 @@ export function buildPropMetadata(propsData, scene) {
   }
 
   function disposeLamps() {
-    for (let i = 0; i < lampPool.length; i++) {
-      scene.remove(lampPool[i]);
-      lampPool[i].dispose();
+    for (let i = 0; i < spotPool.length; i++) {
+      scene.remove(spotPool[i]);
+      scene.remove(spotPool[i].target);
+      spotPool[i].dispose();
     }
-    lampPool.length = 0;
+    spotPool.length = 0;
   }
 
   return {
@@ -546,10 +686,18 @@ export function buildChunkProps(
   const structuralGeos = [];
   const staticGeosToDispose = [];
 
-  // Lamp posts: bake poles into merged structural prop mesh, keep emissive heads instanced
+  // Lamp posts: bake poles into merged structural prop mesh, keep heads instanced with fixed 1-in-3 lit flag
   const lampsList = byType.get('lampPost');
   if (lampsList && lampsList.length > 0) {
-    const headMesh = new THREE.InstancedMesh(shared.geometries.lampHead, shared.lampHeadMat, lampsList.length);
+    const headGeo = shared.geometries.lampHead.clone();
+    const litArray = new Float32Array(lampsList.length);
+    for (let i = 0; i < lampsList.length; i++) {
+      litArray[i] = isWorkingLampId(lampsList[i].id) ? 1.0 : 0.0;
+    }
+    headGeo.setAttribute('aW13LampLit', new THREE.InstancedBufferAttribute(litArray, 1));
+    staticGeosToDispose.push(headGeo);
+
+    const headMesh = new THREE.InstancedMesh(headGeo, shared.lampHeadMat, lampsList.length);
     headMesh.name = `chunk_${chunkId}_lamp_heads`;
     headMesh.frustumCulled = true;
 

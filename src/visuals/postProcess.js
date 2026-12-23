@@ -138,7 +138,7 @@ export function createPostProcessor(renderer, rawRender) {
     `,
   });
 
-  // Pass 4: Final composite (Bloom + ACES Tone Map + Subtle Desaturation + Vignette, no grain or CA)
+  // Pass 4: Final composite (Bloom + ACES Tone Map + Subtle Desaturation + Cool Shadows + Vignette + Film Grain)
   const compositeUniforms = {
     tDiffuse: { value: sceneRT.texture },
     tBloom: { value: bloomRT_A.texture },
@@ -147,6 +147,8 @@ export function createPostProcessor(renderer, rawRender) {
     uNightFactor: { value: 0.0 },
     uVignetteStrength: { value: cfg.vignetteStrengthDay },
     uVignetteSoftness: { value: cfg.vignetteSoftness },
+    uGrainStrength: { value: cfg.grainStrength ?? 0.04 },
+    uTime: { value: 0.0 },
     uDesaturation: { value: cfg.desaturationDay },
     uShadowTeal: { value: new THREE.Vector3(...cfg.shadowTealTint) },
   };
@@ -170,6 +172,8 @@ export function createPostProcessor(renderer, rawRender) {
       uniform float uNightFactor;
       uniform float uVignetteStrength;
       uniform float uVignetteSoftness;
+      uniform float uGrainStrength;
+      uniform float uTime;
       uniform float uDesaturation;
       uniform vec3 uShadowTeal;
       varying vec2 vUv;
@@ -197,13 +201,19 @@ export function createPostProcessor(renderer, rawRender) {
         col = mix(col, vec3(luma), uDesaturation * midMask);
 
         float shadowMask = pow(1.0 - clamp(luma, 0.0, 1.0), 2.2);
-        col += uShadowTeal * shadowMask * mix(0.22, 1.0, uNightFactor);
+        col += uShadowTeal * shadowMask * mix(0.28, 1.0, uNightFactor);
 
         vec2 distUv = (vUv - 0.5) * vec2(1.22, 1.0);
         float vig = smoothstep(0.32, 0.32 + uVignetteSoftness, length(distUv));
         col *= 1.0 - vig * uVignetteStrength;
 
-        gl_FragColor = vec4(max(col, 0.0), 1.0);
+        if (uGrainStrength > 0.0001) {
+          vec2 grainSeed = floor(gl_FragCoord.xy) + fract(uTime * 17.31) * 53.0;
+          float grain = fract(sin(dot(grainSeed, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+          col += grain * uGrainStrength;
+        }
+
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
         #include <colorspace_fragment>
       }
     `,
@@ -249,6 +259,7 @@ export function createPostProcessor(renderer, rawRender) {
     compositeUniforms.uDesaturation.value = isNightMode
       ? cfg.desaturationNight
       : cfg.desaturationDay;
+    compositeUniforms.uGrainStrength.value = cfg.grainStrength ?? 0.04;
   }
 
   function resize() {
@@ -321,6 +332,7 @@ export function createPostProcessor(renderer, rawRender) {
 
     const savedExposure = renderer.toneMappingExposure;
     compositeUniforms.uExposure.value = savedExposure;
+    compositeUniforms.uTime.value = (performance.now() * 0.001) % 60.0;
     brightMat.uniforms.uExposure.value = savedExposure;
 
     // 1. Render main 3D scene in linear space

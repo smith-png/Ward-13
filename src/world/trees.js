@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { BarkType, Billboard, LeafType, Tree, TreePreset } from '@dgreenheck/ez-tree';
 import { seededRand } from '../visuals/proceduralTextures.js';
 
-export const TREE_LOD_NEAR_DIST = 30;
-export const TREE_LOD_MID_DIST = 70;
+export const TREE_LOD_NEAR_DIST = 35;
+export const TREE_LOD_MID_DIST = 90;
 const TREE_LOD_HYSTERESIS = 3.5;
 
 const SPECIES_KEYS = ['neem', 'peepal', 'gulmohar'];
@@ -25,10 +25,10 @@ function buildSpeciesOptionPair(speciesKey) {
     hi.branch.length = { 0: 36, 1: 27, 2: 17, 3: 6.0 };
     hi.branch.radius = { 0: 2.3, 1: 0.72, 2: 0.68, 3: 0.6 };
     hi.branch.angle = { 1: 60, 2: 46, 3: 38 };
-    hi.branch.children = { 0: 6, 1: 3, 2: 2 };
+    hi.branch.children = { 0: 5, 1: 3, 2: 2 };
     hi.branch.start = { 1: 0.68, 2: 0.34, 3: 0.18 };
-    hi.branch.sections = { 0: 6, 1: 4, 2: 3, 3: 2 };
-    hi.branch.segments = { 0: 8, 1: 5, 2: 4, 3: 3 };
+    hi.branch.sections = { 0: 5, 1: 3, 2: 2, 3: 2 };
+    hi.branch.segments = { 0: 7, 1: 4, 2: 3, 3: 3 };
     hi.branch.gnarliness = { 0: 0.03, 1: 0.08, 2: 0.08, 3: 0.06 };
     hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: -0.008 };
     hi.branch.taper = { 0: 0.58, 1: 0.58, 2: 0.68, 3: 0.75 };
@@ -36,26 +36,26 @@ function buildSpeciesOptionPair(speciesKey) {
       type: LeafType.Ash,
       billboard: Billboard.Double,
       angle: 45,
-      count: 12,
+      count: 14,
       start: 0.22,
-      size: 5.0,
+      size: 5.2,
       sizeVariance: 0.4,
       tint: 0xffffff,
       alphaTest: 0.5,
     };
 
     const mid = JSON.parse(JSON.stringify(hi));
-    mid.branch.sections = { 0: 4, 1: 2, 2: 1, 3: 1 };
+    mid.branch.sections = { 0: 3, 1: 2, 2: 1, 3: 1 };
     mid.branch.segments = { 0: 5, 1: 3, 2: 3, 3: 3 };
     mid.branch.children = { 0: 5, 1: 2, 2: 1 };
-    mid.leaves.count = 5;
-    mid.leaves.size = 8.2;
+    mid.leaves.count = 4;
+    mid.leaves.size = 8.6;
 
     return {
       hi,
       mid,
-      targetHeight: 9.0, // 8-10 m
-      scaleClamp: [0.9, 1.1],
+      targetHeight: 6.0, // 4.5-6.5 m with placement scale
+      scaleClamp: [0.72, 1.12],
       foliageMode: 1,
       leafColor: 0xc2d0ba,
       barkColor: 0x917f6d,
@@ -70,10 +70,10 @@ function buildSpeciesOptionPair(speciesKey) {
     hi.branch.length = { 0: 36, 1: 33, 2: 20, 3: 7.0 };
     hi.branch.radius = { 0: 3.9, 1: 0.84, 2: 0.72, 3: 0.66 };
     hi.branch.angle = { 1: 64, 2: 44, 3: 34 };
-    hi.branch.children = { 0: 6, 1: 3, 2: 2 };
+    hi.branch.children = { 0: 5, 1: 3, 2: 2 };
     hi.branch.start = { 1: 0.66, 2: 0.3, 3: 0.16 };
-    hi.branch.sections = { 0: 7, 1: 4, 2: 3, 3: 2 };
-    hi.branch.segments = { 0: 9, 1: 5, 2: 4, 3: 3 };
+    hi.branch.sections = { 0: 5, 1: 3, 2: 2, 3: 2 };
+    hi.branch.segments = { 0: 8, 1: 4, 2: 3, 3: 3 };
     hi.branch.gnarliness = { 0: 0.03, 1: 0.08, 2: 0.08, 3: 0.05 };
     hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: -0.011 };
     hi.branch.taper = { 0: 0.62, 1: 0.54, 2: 0.66, 3: 0.75 };
@@ -81,26 +81,26 @@ function buildSpeciesOptionPair(speciesKey) {
       type: LeafType.Aspen,
       billboard: Billboard.Double,
       angle: 42,
-      count: 12,
+      count: 14,
       start: 0.2,
-      size: 5.6,
+      size: 5.8,
       sizeVariance: 0.4,
       tint: 0xffffff,
       alphaTest: 0.5,
     };
 
     const mid = JSON.parse(JSON.stringify(hi));
-    mid.branch.sections = { 0: 4, 1: 2, 2: 1, 3: 1 };
+    mid.branch.sections = { 0: 3, 1: 2, 2: 1, 3: 1 };
     mid.branch.segments = { 0: 5, 1: 3, 2: 3, 3: 3 };
     mid.branch.children = { 0: 5, 1: 2, 2: 1 };
-    mid.leaves.count = 5;
-    mid.leaves.size = 9.0;
+    mid.leaves.count = 4;
+    mid.leaves.size = 9.4;
 
     return {
       hi,
       mid,
-      targetHeight: 11.0, // 10-12 m
-      scaleClamp: [0.91, 1.09],
+      targetHeight: 6.5, // 4.8-6.9 m with placement scale
+      scaleClamp: [0.72, 1.12],
       foliageMode: 2,
       leafColor: 0xd0d9c8,
       barkColor: 0x998977,
@@ -115,10 +115,10 @@ function buildSpeciesOptionPair(speciesKey) {
   hi.branch.length = { 0: 36, 1: 31, 2: 18, 3: 5.5 };
   hi.branch.radius = { 0: 2.1, 1: 0.74, 2: 0.68, 3: 0.6 };
   hi.branch.angle = { 1: 68, 2: 36, 3: 30 };
-  hi.branch.children = { 0: 6, 1: 3, 2: 2 };
+  hi.branch.children = { 0: 5, 1: 3, 2: 2 };
   hi.branch.start = { 1: 0.74, 2: 0.42, 3: 0.25 };
-  hi.branch.sections = { 0: 6, 1: 4, 2: 3, 3: 2 };
-  hi.branch.segments = { 0: 8, 1: 5, 2: 4, 3: 3 };
+  hi.branch.sections = { 0: 5, 1: 3, 2: 2, 3: 2 };
+  hi.branch.segments = { 0: 7, 1: 4, 2: 3, 3: 3 };
   hi.branch.gnarliness = { 0: 0.02, 1: 0.05, 2: 0.06, 3: 0.04 };
   hi.branch.force = { direction: { x: 0, y: 1, z: 0 }, strength: -0.01 };
   hi.branch.taper = { 0: 0.58, 1: 0.56, 2: 0.68, 3: 0.75 };
@@ -126,26 +126,26 @@ function buildSpeciesOptionPair(speciesKey) {
     type: LeafType.Ash,
     billboard: Billboard.Double,
     angle: 55,
-    count: 12,
+    count: 14,
     start: 0.28,
-    size: 4.8,
+    size: 5.0,
     sizeVariance: 0.36,
     tint: 0xffffff,
     alphaTest: 0.5,
   };
 
   const mid = JSON.parse(JSON.stringify(hi));
-  mid.branch.sections = { 0: 4, 1: 2, 2: 1, 3: 1 };
+  mid.branch.sections = { 0: 3, 1: 2, 2: 1, 3: 1 };
   mid.branch.segments = { 0: 5, 1: 3, 2: 3, 3: 3 };
   mid.branch.children = { 0: 5, 1: 2, 2: 1 };
-  mid.leaves.count = 5;
-  mid.leaves.size = 7.8;
+  mid.leaves.count = 4;
+  mid.leaves.size = 8.2;
 
   return {
     hi,
     mid,
-    targetHeight: 8.0, // 7-9 m
-    scaleClamp: [0.89, 1.12],
+    targetHeight: 5.2, // 4.1-5.7 m with placement scale
+    scaleClamp: [0.72, 1.12],
     foliageMode: 1,
     leafColor: 0xbfd0b4,
     barkColor: 0x8f8374,
@@ -168,6 +168,19 @@ function generateScaledEzTree(opts, targetHeight) {
     aoMap: srcBarkMat.aoMap || null,
   };
   const leafMap = srcLeafMat.map || null;
+  Object.values(barkMaps).forEach((tex) => {
+    if (!tex) return;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+  });
+  if (leafMap) {
+    leafMap.generateMipmaps = true;
+    leafMap.minFilter = THREE.LinearMipmapLinearFilter;
+    leafMap.anisotropy = 4;
+    leafMap.needsUpdate = true;
+  }
 
   srcBarkMat.dispose();
   srcLeafMat.dispose();
@@ -343,7 +356,10 @@ function bakeTreeBillboardTexture(barkGeo, leafGeo, bounds, speciesKey) {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
 }
@@ -368,9 +384,9 @@ function mapWorldVariantToSpecies(rawVariant) {
 /**
  * Unified campus-wide Indian broadleaf tree system (Neem, Peepal, Gulmohar).
  * Generates each variant once with @dgreenheck/ez-tree and renders via global InstancedMesh LODs:
- * - 0-30 m: detailed ez-tree (<= 8,000 tris)
- * - 30-70 m: coarse ez-tree (<= 1,500 tris)
- * - > 70 m: orthographic billboard of the same tree (2 tris)
+ * - 0-35 m: detailed ez-tree
+ * - 35-90 m: simple ez-tree
+ * - > 90 m: orthographic billboard of the same tree (8 tris)
  * Worst-case total tree draw calls across entire scene: <= 18 (max 15 main + max 3 shadow <= 20).
  */
 export function createCampusTrees(worldData, scene, materialSystem) {
@@ -398,8 +414,8 @@ export function createCampusTrees(worldData, scene, materialSystem) {
 
     const species = mapWorldVariantToSpecies(t.variant);
     const rawScale = Array.isArray(t.scale) ? t.scale[0] ?? 1 : 1;
-    // Allow 3-7 m varied heights relative to species base heights (8 m Gulmohar, 9 m Neem, 11 m Peepal)
-    const scale = THREE.MathUtils.clamp(rawScale, 0.25, 1.15);
+    // Keep 4-7 m heights relative to species base heights (5.2 m Gulmohar, 6.0 m Neem, 6.5 m Peepal)
+    const scale = THREE.MathUtils.clamp(rawScale, 0.72, 1.12);
 
     placementsBySpecies[species].push({
       species,

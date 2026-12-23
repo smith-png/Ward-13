@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { VISUAL_CONFIG } from '../world/config.js';
+import { VISUAL_CONFIG, isWorkingLampId } from '../world/config.js';
 import {
   distSqToSegment,
   getHospitalDoorCenter,
@@ -489,11 +489,11 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
   group.add(mistPoints);
   disposables.push(mistGeo, mistMat);
 
-  // --- 3. SOFT ADDITIVE LIGHT CONE UNDER EACH HERO LAMP ---
+  // --- 3. SOFT ADDITIVE LIGHT CONE UNDER WORKING HERO LAMPS ---
   const heroLamps = [];
   for (let i = 0; i < props.length; i++) {
     const p = props[i];
-    if (p.type !== 'lampPost' || !Array.isArray(p.position)) continue;
+    if (p.type !== 'lampPost' || !Array.isArray(p.position) || !isWorkingLampId(p.id)) continue;
     const dx = p.position[0] - heroZone.x;
     const dz = p.position[2] - heroZone.z;
     if (dx * dx + dz * dz <= heroRadiusSq) {
@@ -506,8 +506,8 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
   if (heroLamps.length > 0) {
     lampConeMat = new THREE.ShaderMaterial({
       uniforms: {
-        uColor: { value: new THREE.Color(0xffb25c) },
-        uOpacity: { value: 0.07 },
+        uColor: { value: new THREE.Color(0xdce8ff) },
+        uOpacity: { value: 0.05 },
       },
       transparent: true,
       blending: THREE.AdditiveBlending,
@@ -580,17 +580,6 @@ export function createHeroAtmosphere(worldData, scene, renderer, materialSystem,
       !legacyMode && isNightMode && envFogEnabled && lampHaloTierEnabled;
     for (let i = 0; i < lampCones.length; i++) {
       lampCones[i].visible = showLampCones;
-    }
-
-    if (propMeta && typeof propMeta.setLampLit === 'function') {
-      const litAtNight = !legacyMode && isNightMode;
-      for (let i = 0; i < heroLamps.length; i++) {
-        propMeta.setLampLit(heroLamps[i].id, litAtNight, {
-          color: 0xffb25c,
-          intensity: 14,
-          distance: 20,
-        });
-      }
     }
   }
 

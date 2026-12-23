@@ -140,67 +140,55 @@ function buildTextureSet(size, seed, paintFn, normalStrength = 2.6) {
  * stained plaster, cracked asphalt, soil, bark, and concrete, plus rain-streak decal texture.
  */
 export function createProceduralTextureLibrary(size = 512) {
-  // 1. Stained plaster (subtle dampness patches, micro-trowel pits, muted stains)
+  // 1. Soft weathered plaster (broad subtle tonal drift, 60% reduced contrast, no streaks/grit)
   const plaster = buildTextureSet(
     size,
     2021,
-    (u, v, a, b, c, d, out) => {
-      const fbm = a * 0.45 + b * 0.3 + c * 0.16 + d * 0.09;
-      const stainWave = a * 0.7 + b * 0.3;
-      const dampStreak = Math.max(0, 1 - Math.abs(Math.sin((u * 3.0 + a * 0.6) * Math.PI)) * 3.4);
-      const stain = Math.max(0, (stainWave - 0.52) * 1.45) + dampStreak * (0.28 + 0.35 * (1 - v));
-      const base = 152 + (fbm - 0.5) * 32 - stain * 42;
-      out.r = base + 2;
-      out.g = base + 1;
-      out.b = base - 4 - stain * 4;
-      out.h = fbm * 0.75 + d * 0.25 - dampStreak * 0.12;
-      out.rough = THREE.MathUtils.clamp(0.84 + (0.5 - fbm) * 0.16 - stain * 0.14, 0.56, 0.96);
+    (_u, v, a, b, _c, _d, out) => {
+      const broad = a * 0.65 + b * 0.35;
+      const stain = Math.max(0, (broad - 0.54) * 1.1) + (1 - v) * 0.14;
+      const base = 152 + (broad - 0.5) * 13 - stain * 15;
+      out.r = base + 1;
+      out.g = base;
+      out.b = base - 2 - stain * 2;
+      out.h = broad * 0.85 - stain * 0.08;
+      out.rough = THREE.MathUtils.clamp(0.86 + (0.5 - broad) * 0.08, 0.72, 0.95);
     },
-    2.2,
+    0.85,
   );
 
-  // 2. Cracked asphalt (mineral aggregate + branching dark fracture seams)
+  // 2. Smooth weathered asphalt (broad soft variation, zero drawn cracks or high-freq grit)
   const asphalt = buildTextureSet(
     size,
     4041,
-    (u, v, a, b, c, d, out) => {
-      const warpU = u + (a - 0.5) * 0.14 + (b - 0.5) * 0.04;
-      const warpV = v + (b - 0.5) * 0.14 + (c - 0.5) * 0.03;
-      const ridge1 = Math.abs(Math.sin(warpU * Math.PI * 2.0) * 0.65 + Math.cos(warpV * Math.PI * 2.0) * 0.35);
-      const ridge2 = Math.abs(Math.cos((warpU + warpV) * Math.PI * 3.0));
-      const crackA = 1 - THREE.MathUtils.smoothstep(ridge1, 0.012, 0.032);
-      const crackB = (1 - THREE.MathUtils.smoothstep(ridge2, 0.008, 0.022)) * 0.75;
-      const crack = Math.max(crackA, crackB);
-
-      const grit = c * 0.55 + d * 0.45;
-      const vBase = 86 + (a - 0.5) * 18 + (grit - 0.5) * 34;
-      const darkened = vBase * (1 - crack * 0.62);
-      out.r = darkened;
-      out.g = darkened + 2;
-      out.b = darkened + 5;
-      out.h = grit * 0.55 + b * 0.25 - crack * 0.65;
-      out.rough = THREE.MathUtils.clamp(0.76 + (grit - 0.5) * 0.24 - a * 0.12 + crack * 0.18, 0.45, 0.96);
+    (_u, _v, a, b, _c, _d, out) => {
+      const broad = a * 0.65 + b * 0.35;
+      const vBase = 88 + (broad - 0.5) * 12;
+      out.r = vBase;
+      out.g = vBase + 1;
+      out.b = vBase + 3;
+      out.h = broad * 0.6;
+      out.rough = THREE.MathUtils.clamp(0.82 + (0.5 - broad) * 0.1, 0.68, 0.94);
     },
-    3.4,
+    0.9,
   );
 
-  // 3. Soil (rich damp earth, pebble pockets, humus variation)
+  // 3. Calm soil (broad soft earth variation, zero pebble dots, 60% reduced contrast)
   const soil = buildTextureSet(
     size,
     6061,
-    (u, v, a, b, c, d, out) => {
-      const clump = a * 0.45 + b * 0.35 + c * 0.2;
-      const pebble = d > 0.84 ? (d - 0.84) * 3.2 : 0;
-      const r = 82 + (clump - 0.5) * 34 + pebble * 28;
-      const g = 70 + (clump - 0.5) * 28 + pebble * 22;
-      const bl = 56 + (clump - 0.5) * 22 + pebble * 18;
+    (_u, _v, a, b, _c, _d, out) => {
+      const broad = a * 0.65 + b * 0.35;
+      const r = 84 + (broad - 0.5) * 13;
+      const g = 71 + (broad - 0.5) * 11;
+      const bl = 57 + (broad - 0.5) * 9;
       out.r = r;
       out.g = g;
       out.b = bl;
-      out.h = clump * 0.7 + pebble * 0.3;
-      out.rough = THREE.MathUtils.clamp(0.88 + (0.5 - clump) * 0.18 - pebble * 0.15, 0.65, 0.98);
+      out.h = broad * 0.65;
+      out.rough = THREE.MathUtils.clamp(0.9 + (0.5 - broad) * 0.08, 0.78, 0.97);
     },
-    3.6,
+    0.9,
   );
 
   // 4. Tree bark (vertical ridges, deep bark fissures, muted moss hints)
@@ -222,23 +210,20 @@ export function createProceduralTextureLibrary(size = 512) {
     4.4,
   );
 
-  // 5. Concrete (poured panel slabs, aggregate, weathered edges)
+  // 5. Concrete (broad soft variation, zero drawn panel crack/seam lines, 60% reduced contrast)
   const concrete = buildTextureSet(
     size,
     9091,
-    (u, v, a, b, c, d, out) => {
-      const fbm = a * 0.4 + b * 0.3 + c * 0.2 + d * 0.1;
-      const seamU = Math.min(u, 1 - u, Math.abs(u - 0.5));
-      const seamV = Math.min(v, 1 - v, Math.abs(v - 0.5));
-      const seam = 1 - THREE.MathUtils.smoothstep(Math.min(seamU, seamV), 0.004, 0.012);
-      const val = (134 + (fbm - 0.5) * 28) * (1 - seam * 0.35);
+    (_u, _v, a, b, _c, _d, out) => {
+      const broad = a * 0.65 + b * 0.35;
+      const val = 136 + (broad - 0.5) * 11;
       out.r = val - 1;
       out.g = val;
-      out.b = val + 2;
-      out.h = fbm * 0.8 - seam * 0.35;
-      out.rough = THREE.MathUtils.clamp(0.84 + (0.5 - fbm) * 0.18 + seam * 0.1, 0.62, 0.96);
+      out.b = val + 1;
+      out.h = broad * 0.65;
+      out.rough = THREE.MathUtils.clamp(0.86 + (0.5 - broad) * 0.08, 0.74, 0.95);
     },
-    2.5,
+    0.8,
   );
 
   // Rain-streak decal texture for under Hero Zone windows
@@ -261,7 +246,10 @@ export function createProceduralTextureLibrary(size = 512) {
   }
   const rainStreakMap = new THREE.CanvasTexture(rainCanvas);
   rainStreakMap.colorSpace = THREE.SRGBColorSpace;
-  rainStreakMap.anisotropy = 2;
+  rainStreakMap.generateMipmaps = true;
+  rainStreakMap.minFilter = THREE.LinearMipmapLinearFilter;
+  rainStreakMap.magFilter = THREE.LinearFilter;
+  rainStreakMap.anisotropy = 4;
   rainStreakMap.needsUpdate = true;
 
   function dispose() {

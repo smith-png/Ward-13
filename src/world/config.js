@@ -32,7 +32,7 @@ export const PALETTE = {
   water: 0x0b161b,
   lampPole: 0x2c343d,
   lampHeadOff: 0x38414b,
-  lampHeadOn: 0xffb25c,
+  lampHeadOn: 0xdce8ff,
   benchWood: 0x5e4432,
   benchFrame: 0x2e353d,
   boundaryWall: 0x7a7770,
@@ -75,9 +75,9 @@ export const VISUAL_CONFIG = {
   // Lighting & base fog presets (mirrored into LOOK below for backwards compatibility)
   lighting: {
     day: {
-      bgHex: 0x9aa3a8,
-      fogColor: 0x9aa3a8,
-      fogDensity: 0.0058,
+      bgHex: 0x9aa1a6,
+      fogColor: 0x9aa1a6,
+      fogDensity: 0.006,
       fogBrightness: 1.0,
       exposure: 1.15,
       hemiSky: 0xc2ccd4,
@@ -90,13 +90,13 @@ export const VISUAL_CONFIG = {
       dirPosition: [110, 175, 85],
     },
     night: {
-      bgHex: 0x070b0e,
-      fogColor: 0x070b0e,
-      fogDensity: 0.016,
+      bgHex: 0x06080d,
+      fogColor: 0x111720,
+      fogDensity: 0.018,
       fogBrightness: 1.0,
       exposure: 1.05,
-      hemiSky: 0x162230,
-      hemiGround: 0x06090c,
+      hemiSky: 0x2a3550,
+      hemiGround: 0x141210,
       hemiIntensity: 0.35,
       ambientColor: 0x080c10,
       ambientIntensity: 0.04,
@@ -106,17 +106,17 @@ export const VISUAL_CONFIG = {
     },
   },
 
-  // Height-based ground fog (stacks cleanly on top of existing Three.js FogExp2)
+  // Height-based ground fog (stacks cleanly on top of existing Three.js FogExp2, concentrated below 2 m)
   fog: {
     enabled: true,
-    nightHeightDensity: 0.010,
-    dayHeightDensity: 0.006,
-    heightFalloff: 0.34, // Higher = mist stays tighter to the floor
+    nightHeightDensity: 0.026,
+    dayHeightDensity: 0.004,
+    heightFalloff: 0.85, // Tight ground haze below ~2 m
     heightBaseY: 0.0,
     driftSpriteCount: 34, // 1 InstancedMesh draw call
     driftRadius: 42,
     driftSpeed: 0.65,
-    driftOpacityNight: 0.025,
+    driftOpacityNight: 0.030,
     driftOpacityDay: 0.0,
   },
 
@@ -124,10 +124,10 @@ export const VISUAL_CONFIG = {
   sky: {
     enabled: true,
     radius: 340,
-    nightZenith: 0x020407,
-    nightHorizon: 0x070b0e, // Matches lighting.night.fogColor
+    nightZenith: 0x06080d,
+    nightHorizon: 0x111720, // Matches lighting.night.fogColor
     dayZenith: 0x76818a,
-    dayHorizon: 0x9aa3a8, // Matches lighting.day.fogColor
+    dayHorizon: 0x9aa1a6, // Matches lighting.day.fogColor
     moonDirection: [-0.52, 0.44, -0.73],
     moonSize: 0.014,
     moonGlowStrength: 0.22,
@@ -137,7 +137,7 @@ export const VISUAL_CONFIG = {
 
   // Flashlight spotlight & fake volumetric Fresnel fog cone (preserves battery & torch logic)
   flashlight: {
-    warmColor: 0xffe4be,
+    warmColor: 0xf2f0e8,
     baseIntensity: 45,
     distance: 30,
     coneAngle: Math.PI / 5.0,
@@ -157,27 +157,28 @@ export const VISUAL_CONFIG = {
     textureSize: 512, // Shared procedural CanvasTextures (512px)
     aoHeight: 1.8, // Ground-contact AO reach on walls (metres)
     aoStrength: 0.42, // Grounded darkening at wall bases
-    surfaceDetailStrength: 0.36,
+    surfaceDetailStrength: 0.14,
     roadWetnessNight: 0.62, // Damp specular sheen on asphalt at night
     roadWetnessDay: 0.08,
-    windowLitRatio: 0.04, // ~4% of windows softly lit at night
+    windowLitRatio: 0.125, // ~1 in 8 windows softly lit at night
     windowFlickerRatio: 0, // Zero blinking windows
-    windowEmissiveIntensity: 4.0,
+    windowEmissiveIntensity: 2.5,
   },
 
-  // Selective bloom (lamps & lit windows only), vignette, subtle desaturation (no film grain or CA)
+  // Selective bloom (lamps & lit windows only), vignette, film grain, subtle desaturation, cool shadows
   post: {
     enabled: true,
     bloomThreshold: 0.85,
     bloomSoftKnee: 0.05,
-    bloomStrengthNight: 0.35,
-    bloomStrengthDay: 0.35,
-    vignetteStrengthNight: 0.35,
-    vignetteStrengthDay: 0.35,
+    bloomStrengthNight: 0.5,
+    bloomStrengthDay: 0.5,
+    vignetteStrengthNight: 0.25,
+    vignetteStrengthDay: 0.25,
     vignetteSoftness: 0.55,
+    grainStrength: 0.04,
     desaturationNight: 0.15,
     desaturationDay: 0.15,
-    shadowTealTint: [0.000, 0.004, 0.008],
+    shadowTealTint: [0.002, 0.007, 0.015],
     chromaticAberrationMax: 0.0,
   },
 
@@ -190,8 +191,10 @@ export const VISUAL_CONFIG = {
     maxRocks: 48,
     maxSignboards: 14,
     maxPowerLineSpans: 75,
-    lampHaloSize: 1.85,
-    lampHaloOpacity: 0.20,
+    lampHaloSize: 1.35,
+    lampHaloOpacity: 0.34,
+    lampPoolRadius: 7.0,
+    lampPoolOpacity: 0.26,
     dustParticleCount: 96,
     dustRadius: 11,
   },
@@ -294,12 +297,26 @@ export const LOOK = {
     roadTintBoost: 1.0,
     footpathTint: 0x6b7075,
     lampHeadHex: PALETTE.lampHeadOn,
-    lampEmissiveHex: 0xffb25c,
-    lampEmissiveIntensity: 2.8,
+    lampEmissiveHex: 0xdce8ff,
+    lampEmissiveIntensity: 2.5,
     flashlightDefaultOn: true,
     allowShadows: true,
   },
 };
+
+/**
+ * Deterministic ~1 in 3 fixed selection of working campus streetlamps (no flicker, no random drift).
+ */
+export function isWorkingLampId(idOrIndex) {
+  if (typeof idOrIndex === 'number' && Number.isFinite(idOrIndex)) {
+    return ((Math.trunc(idOrIndex) % 3) + 3) % 3 === 1;
+  }
+  const match = String(idOrIndex || '').match(/(\d+)$/);
+  if (match) {
+    return Number(match[1]) % 3 === 1;
+  }
+  return false;
+}
 
 export const BUDGET = {
   maxDrawCalls: 100,

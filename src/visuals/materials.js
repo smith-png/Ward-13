@@ -14,7 +14,10 @@ function makeCanvasTexture(size, drawFn, { repeat = 1, isColor = true } = {}) {
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeat, repeat);
   tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  tex.anisotropy = 2;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
 }
@@ -37,10 +40,10 @@ function createFallbackNormalTexture() {
 function createExtraCampusTextures(size = 256) {
   const textures = {};
 
-  // Stylised brick (subtle mortar courses)
+  // Stylised brick (subtle soft courses, 60% reduced contrast)
   textures.brick = makeCanvasTexture(size, (ctx, s) => {
     const rng = seededRand(303);
-    ctx.fillStyle = '#6c6864';
+    ctx.fillStyle = '#7b7671';
     ctx.fillRect(0, 0, s, s);
     const rows = 8;
     const cols = 4;
@@ -49,21 +52,21 @@ function createExtraCampusTextures(size = 256) {
     for (let r = 0; r < rows; r++) {
       const offset = (r % 2) * (cw * 0.5);
       for (let c = -1; c <= cols; c++) {
-        const shade = 128 + Math.floor((rng() - 0.5) * 26);
-        ctx.fillStyle = `rgb(${shade + 8},${shade - 2},${shade - 6})`;
+        const shade = 128 + Math.floor((rng() - 0.5) * 10);
+        ctx.fillStyle = `rgb(${shade + 3},${shade - 1},${shade - 2})`;
         ctx.fillRect(c * cw + offset + 2, r * rh + 2, cw - 4, rh - 4);
       }
     }
   });
 
-  // Brushed weathered metal
+  // Soft weathered metal (60% reduced contrast)
   textures.metal = makeCanvasTexture(size, (ctx, s) => {
     const rng = seededRand(707);
     ctx.fillStyle = '#868d94';
     ctx.fillRect(0, 0, s, s);
     for (let y = 0; y < s; y += 2) {
-      const v = 126 + Math.floor((rng() - 0.5) * 28);
-      ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+      const v = 128 + Math.floor((rng() - 0.5) * 11);
+      ctx.fillStyle = `rgb(${v},${v + 1},${v + 2})`;
       ctx.fillRect(0, y, s, 2);
     }
   });
@@ -110,8 +113,8 @@ function inferMaterialProfile(mat) {
   if (name.includes('roof')) {
     return {
       surface: 'concrete',
-      scale: 0.18,
-      detailStrength: 0.34,
+      scale: 0.068, // ~14.7 m tile
+      detailStrength: 0.14,
       aoStrength: 0.18,
       roughness: 0.88,
       metalness: 0.05,
@@ -126,8 +129,8 @@ function inferMaterialProfile(mat) {
   ) {
     return {
       surface: 'metal',
-      scale: 0.35,
-      detailStrength: 0.28,
+      scale: 0.08, // 12.5 m tile
+      detailStrength: 0.11,
       aoStrength: 0.28,
       roughness: 0.48,
       metalness: 0.42,
@@ -142,8 +145,8 @@ function inferMaterialProfile(mat) {
   ) {
     return {
       surface: 'concrete',
-      scale: 0.25,
-      detailStrength: 0.38,
+      scale: 0.072, // ~13.9 m tile
+      detailStrength: 0.15,
       aoStrength: 0.42,
       roughness: 0.9,
       metalness: 0.03,
@@ -153,8 +156,8 @@ function inferMaterialProfile(mat) {
   if (name.includes('brick') || name.includes('hostel')) {
     return {
       surface: 'brick',
-      scale: 0.28,
-      detailStrength: 0.34,
+      scale: 0.075, // ~13.3 m tile
+      detailStrength: 0.14,
       aoStrength: 0.38,
       roughness: 0.9,
       metalness: 0.02,
@@ -163,7 +166,7 @@ function inferMaterialProfile(mat) {
 
   return {
     surface: mat.vertexColors ? 'plaster' : 'concrete',
-    scale: 0.22,
+    scale: 0.072, // ~13.9 m tile
     detailStrength: VISUAL_CONFIG.materials.surfaceDetailStrength,
     aoStrength: VISUAL_CONFIG.materials.aoStrength,
     roughness: Math.max(mat.roughness ?? 0.85, 0.78),
@@ -247,13 +250,14 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
       foliageMode = 0,
       doubleSideNoFlip = false,
       leafFill = false,
+      lampHeadMode = false,
     } = options;
 
     const pbrSet = surface && pbrSets[surface] ? pbrSets[surface] : null;
     const surfaceTex = pbrSet ? pbrSet.map : surface && textures[surface] ? textures[surface] : null;
     const hasPbrNormals = Boolean(pbrSet && material.isMeshStandardMaterial);
     const roadRoughPatch = Boolean((isRoad || hasPbrNormals) && material.isMeshStandardMaterial);
-    const cacheKey = `w13_v5_${surfaceTex ? 't' : 'n'}_${hasPbrNormals ? 'p' : 'x'}_${roadRoughPatch ? 'r' : 'x'}_${windowMode ? 'w' : 'x'}_${windSway ? 's' : 'x'}_${applyWallAo ? 'a' : 'x'}_f${foliageMode}_${doubleSideNoFlip ? 'd' : 'x'}_${leafFill ? 'l' : 'x'}`;
+    const cacheKey = `w13_v6_${surfaceTex ? 't' : 'n'}_${hasPbrNormals ? 'p' : 'x'}_${roadRoughPatch ? 'r' : 'x'}_${windowMode ? 'w' : 'x'}_${windSway ? 's' : 'x'}_${applyWallAo ? 'a' : 'x'}_f${foliageMode}_${doubleSideNoFlip ? 'd' : 'x'}_${leafFill ? 'l' : 'x'}_${lampHeadMode ? 'h' : 'x'}`;
 
     const prevCompile = material.onBeforeCompile;
     material.customProgramCacheKey = () => cacheKey;
@@ -298,6 +302,12 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
         varying float vW13WinSeed;
         varying float vW13WinUvY;
         ` : ''}
+        ${lampHeadMode ? `
+        #ifdef USE_INSTANCING
+          attribute float aW13LampLit;
+        #endif
+        varying float vW13LampLit;
+        ` : ''}
         `,
       );
 
@@ -338,6 +348,12 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
           vW13WinSeed = aW13WinSeed;
         #endif
         ` : ''}
+        ${lampHeadMode ? `
+        vW13LampLit = 1.0;
+        #ifdef USE_INSTANCING
+          vW13LampLit = aW13LampLit;
+        #endif
+        ` : ''}
         `,
       );
 
@@ -375,6 +391,9 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
         ${windowMode ? `
         varying float vW13WinSeed;
         varying float vW13WinUvY;
+        ` : ''}
+        ${lampHeadMode ? `
+        varying float vW13LampLit;
         ` : ''}
 
         vec2 w13PlanarUv(vec3 wp, vec3 wn, float sc) {
@@ -444,6 +463,14 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
             diffuseColor.rgb *= mix(1.0, 0.74, wetMask);
           }
         }
+        ${lampHeadMode ? `
+        #ifdef USE_COLOR
+          float w13HoodColorMask = smoothstep(0.4, 0.75, vColor.r);
+          if (vW13LampLit < 0.5 && w13HoodColorMask > 0.5) {
+            diffuseColor.rgb *= vec3(0.045, 0.056, 0.072);
+          }
+        #endif
+        ` : ''}
         `,
       );
 
@@ -517,16 +544,16 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
         );
       }
 
-      if (windowMode || leafFill) {
+      if (windowMode || leafFill || lampHeadMode) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
           ${windowMode ? `
           if (uW13LegacyMode < 0.5 && uW13NightFactor > 0.02 && vW13WinSeed > uW13WindowLitCutoff) {
-            float warmVar = fract(vW13WinSeed * 23.7);
-            vec3 warmCol = mix(vec3(1.0, 0.66, 0.30), vec3(0.84, 0.88, 0.74), warmVar * 0.45);
-            float paneGrad = 0.65 + 0.35 * vW13WinUvY;
-            totalEmissiveRadiance += warmCol * (0.55 + 0.45 * warmVar) * paneGrad * uW13WindowEmissive * uW13NightFactor;
+            float steadyVar = 0.86 + 0.14 * fract(vW13WinSeed * 23.7);
+            vec3 winCol = vec3(0.807, 0.871, 1.0);
+            float paneGrad = 0.78 + 0.22 * vW13WinUvY;
+            totalEmissiveRadiance += winCol * steadyVar * paneGrad * uW13WindowEmissive * uW13NightFactor;
           }
           ` : ''}
           ${leafFill ? `
@@ -534,6 +561,13 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
             float fillAmt = mix(0.25, 0.04, uW13NightFactor);
             totalEmissiveRadiance += diffuseColor.rgb * fillAmt;
           }
+          ` : ''}
+          ${lampHeadMode ? `
+          float w13HoodEmissiveMask = 1.0;
+          #ifdef USE_COLOR
+            w13HoodEmissiveMask = smoothstep(0.4, 0.75, vColor.r);
+          #endif
+          totalEmissiveRadiance *= step(0.5, vW13LampLit) * w13HoodEmissiveMask;
           ` : ''}
           `,
         );
@@ -566,20 +600,20 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
         groundRes.groundMat.roughness = 0.95;
         patchMaterial(groundRes.groundMat, {
           surface: 'soil',
-          scale: 0.14,
-          detailStrength: 0.36,
+          scale: 0.0625, // 16 m tile
+          detailStrength: 0.14,
           applyWallAo: false,
-          normalStrength: 0.85,
+          normalStrength: 0.34,
         });
       }
       if (groundRes.groundsMat) {
         groundRes.groundsMat.roughness = 0.94;
         patchMaterial(groundRes.groundsMat, {
           surface: 'soil',
-          scale: 0.16,
-          detailStrength: 0.34,
+          scale: 0.065, // 15.4 m tile
+          detailStrength: 0.14,
           applyWallAo: false,
-          normalStrength: 0.78,
+          normalStrength: 0.32,
         });
       }
       if (groundRes.roadMat) {
@@ -587,11 +621,11 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
         groundRes.roadMat.metalness = 0.03;
         patchMaterial(groundRes.roadMat, {
           surface: 'concrete',
-          scale: 0.24,
-          detailStrength: 0.34,
+          scale: 0.068, // 14.7 m tile
+          detailStrength: 0.14,
           isRoad: false,
           applyWallAo: false,
-          normalStrength: 0.82,
+          normalStrength: 0.32,
         });
       }
       if (groundRes.bridgeMat) {
@@ -599,11 +633,11 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
         groundRes.bridgeMat.metalness = 0.03;
         patchMaterial(groundRes.bridgeMat, {
           surface: 'concrete',
-          scale: 0.25,
-          detailStrength: 0.34,
+          scale: 0.072, // 13.9 m tile
+          detailStrength: 0.14,
           aoStrength: 0.32,
           applyWallAo: true,
-          normalStrength: 0.8,
+          normalStrength: 0.32,
         });
       }
       if (groundRes.waterMat) {
@@ -628,10 +662,10 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
         groundRes.footpathMat.roughness = 0.88;
         patchMaterial(groundRes.footpathMat, {
           surface: 'concrete',
-          scale: 0.32,
-          detailStrength: 0.38,
+          scale: 0.075, // 13.3 m tile
+          detailStrength: 0.15,
           applyWallAo: false,
-          normalStrength: 0.72,
+          normalStrength: 0.3,
         });
       }
       if (Array.isArray(groundRes.trackedMaterials)) {
@@ -640,10 +674,10 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
           if (!patchedMaterials.has(m)) {
             patchMaterial(m, {
               surface: 'soil',
-              scale: 0.26,
-              detailStrength: 0.36,
+              scale: 0.072, // 13.9 m tile
+              detailStrength: 0.14,
               applyWallAo: false,
-              normalStrength: 0.85,
+              normalStrength: 0.34,
             });
           }
         }
@@ -677,7 +711,7 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
           aoStrength: profile.aoStrength,
           windowMode: Boolean(profile.windowMode),
           applyWallAo: !profile.windowMode && !profile.skipWallAo,
-          normalStrength: profile.surface === 'plaster' ? 0.65 : 0.78,
+          normalStrength: 0.32,
         });
       }
     }
@@ -690,6 +724,7 @@ export function createMaterialSystem(heroZone = { x: 158, z: -31, radius: 40 }) 
             surface: null,
             detailStrength: 0.0,
             applyWallAo: false,
+            lampHeadMode: true,
           });
           continue;
         }

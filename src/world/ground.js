@@ -30,6 +30,29 @@ const Y_DIRT = 0.055;
 const Y_ROAD = 0.085;
 const Y_FOOTPATH = 0.115;
 
+function makePeriodicGridNoise(seed, gridSize) {
+  const rng = createRng(seed);
+  const g = new Float32Array(gridSize * gridSize);
+  for (let i = 0; i < g.length; i++) g[i] = rng();
+  return (u, v) => {
+    const x = (((u % 1) + 1) % 1) * gridSize;
+    const y = (((v % 1) + 1) % 1) * gridSize;
+    const x0 = Math.floor(x);
+    const y0 = Math.floor(y);
+    const x1 = (x0 + 1) % gridSize;
+    const y1 = (y0 + 1) % gridSize;
+    const fx = x - x0;
+    const fy = y - y0;
+    const sx = fx * fx * (3 - 2 * fx);
+    const sy = fy * fy * (3 - 2 * fy);
+    const a = g[y0 * gridSize + x0];
+    const b = g[y0 * gridSize + x1];
+    const c = g[y1 * gridSize + x0];
+    const d = g[y1 * gridSize + x1];
+    return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
+  };
+}
+
 function createStonyDirtTexture(maxAnisotropy) {
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -37,43 +60,37 @@ function createStonyDirtTexture(maxAnisotropy) {
   canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  // Neutral high-value stony grit texture so PALETTE.baseDirt (#55452F) + soil PBR set exact brown dirt
-  ctx.fillStyle = '#eae6df';
-  ctx.fillRect(0, 0, size, size);
-
-  const img = ctx.getImageData(0, 0, size, size);
+  // Broad soft dirt variation (60% lower contrast, zero high-freq grit or dot scatter)
+  const img = ctx.createImageData(size, size);
   const data = img.data;
-  const rng = createRng(4201);
+  const n1 = makePeriodicGridNoise(4201, 6);
+  const n2 = makePeriodicGridNoise(4217, 12);
 
-  for (let i = 0; i < data.length; i += 4) {
-    const grit = (rng() - 0.5) * 32;
-    const pebble = rng() > 0.9 ? (rng() > 0.5 ? 18 : -44) : 0;
-    const d = grit + pebble;
-    data[i] = THREE.MathUtils.clamp(234 + d, 145, 255);
-    data[i + 1] = THREE.MathUtils.clamp(228 + d * 0.96, 138, 252);
-    data[i + 2] = THREE.MathUtils.clamp(218 + d * 0.9, 128, 245);
-    data[i + 3] = 255;
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const idx = (y * size + x) * 4;
+      const broad = n1(u, v) * 0.65 + n2(u, v) * 0.35;
+      const d = (broad - 0.5) * 14;
+      data[idx] = THREE.MathUtils.clamp(Math.round(234 + d), 195, 252);
+      data[idx + 1] = THREE.MathUtils.clamp(Math.round(228 + d * 0.96), 188, 248);
+      data[idx + 2] = THREE.MathUtils.clamp(Math.round(218 + d * 0.9), 178, 240);
+      data[idx + 3] = 255;
+    }
   }
   ctx.putImageData(img, 0, 0);
-
-  // Subtle scattered small stones
-  for (let i = 0; i < 160; i++) {
-    const x = rng() * size;
-    const y = rng() * size;
-    const r = 1.0 + rng() * 2.4;
-    const shade = Math.round(145 + rng() * 55);
-    ctx.fillStyle = `rgb(${shade + 6},${shade},${shade - 8})`;
-    ctx.beginPath();
-    ctx.ellipse(x, y, r * 1.2, r * 0.85, rng() * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
-  }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(1, 1);
-  texture.anisotropy = Math.min(4, maxAnisotropy);
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = Math.min(4, maxAnisotropy || 4);
+  texture.needsUpdate = true;
   return texture;
 }
 
@@ -89,55 +106,39 @@ function createRoadTexture(maxAnisotropy) {
   const g0 = Math.round(base.g * 255);
   const b0 = Math.round(base.b * 255);
 
-  ctx.fillStyle = `rgb(${r0},${g0},${b0})`;
-  ctx.fillRect(0, 0, size, size);
-
-  const img = ctx.getImageData(0, 0, size, size);
+  const img = ctx.createImageData(size, size);
   const data = img.data;
-  const rng = createRng(99);
+  const n1 = makePeriodicGridNoise(99, 6);
+  const n2 = makePeriodicGridNoise(131, 12);
 
   for (let y = 0; y < size; y++) {
+    const v = y / size;
     for (let x = 0; x < size; x++) {
-      const idx = (y * size + x) * 4;
       const u = x / size;
+      const idx = (y * size + x) * 4;
       const edgeDist = Math.abs(u - 0.5) * 2;
-      const edgeWear = 1 - Math.pow(edgeDist, 5) * 0.1;
-      const n = (rng() - 0.5) * 22;
+      const edgeWear = 1 - Math.pow(edgeDist, 5) * 0.04;
+      const broad = n1(u, v) * 0.65 + n2(u, v) * 0.35;
+      const n = (broad - 0.5) * 11;
 
-      data[idx] = THREE.MathUtils.clamp((r0 + n) * edgeWear, 82, 185);
-      data[idx + 1] = THREE.MathUtils.clamp((g0 + n) * edgeWear, 80, 182);
-      data[idx + 2] = THREE.MathUtils.clamp((b0 + n) * edgeWear, 74, 174);
+      data[idx] = THREE.MathUtils.clamp(Math.round((r0 + n) * edgeWear), 96, 178);
+      data[idx + 1] = THREE.MathUtils.clamp(Math.round((g0 + n) * edgeWear), 94, 175);
+      data[idx + 2] = THREE.MathUtils.clamp(Math.round((b0 + n) * edgeWear), 88, 168);
       data[idx + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
-
-  // Branching hairline concrete cracks
-  ctx.lineCap = 'round';
-  for (let c = 0; c < 14; c++) {
-    let cx = rng() * size;
-    let cy = rng() * size;
-    let ang = rng() * Math.PI * 2;
-    const steps = 6 + Math.floor(rng() * 8);
-    ctx.strokeStyle = `rgba(62, 60, 56, ${(0.35 + rng() * 0.28).toFixed(2)})`;
-    ctx.lineWidth = 0.8 + rng() * 1.1;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    for (let s = 0; s < steps; s++) {
-      ang += (rng() - 0.5) * 0.9;
-      cx += Math.cos(ang) * (7 + rng() * 10);
-      cy += Math.sin(ang) * (7 + rng() * 10);
-      ctx.lineTo(cx, cy);
-    }
-    ctx.stroke();
-  }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(1, 1);
-  texture.anisotropy = Math.min(4, maxAnisotropy);
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = Math.min(4, maxAnisotropy || 4);
+  texture.needsUpdate = true;
   return texture;
 }
 
@@ -178,7 +179,10 @@ function createReedTexture(maxAnisotropy) {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(2, maxAnisotropy);
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(4, maxAnisotropy || 4);
   tex.needsUpdate = true;
   return tex;
 }
@@ -258,7 +262,7 @@ function computeMiteredOffsetPolylines(points, offsets) {
   return { pts, cumLen, rails };
 }
 
-function pushUpwardQuad(positions, normals, uvs, a, b, c, d, uvScale = 0.12) {
+function pushUpwardQuad(positions, normals, uvs, a, b, c, d, uvScale = 0.0625) {
   const ux = b[0] - a[0];
   const uy = b[1] - a[1];
   const uz = b[2] - a[2];
@@ -527,7 +531,7 @@ function findHostelWalkBridgePose(worldData) {
   return null;
 }
 
-function buildSlopedApproachRibbon(p0, p1, width, y0, y1, uvLengthScale = 0.14) {
+function buildSlopedApproachRibbon(p0, p1, width, y0, y1, uvLengthScale = 0.0625) {
   const dx = p1[0] - p0[0];
   const dz = p1[1] - p0[1];
   const len = Math.hypot(dx, dz);
@@ -604,7 +608,7 @@ function buildBridgeGeometry(pose) {
         uScale = sx;
         vScale = sy;
       }
-      uv.setXY(i, uv.getX(i) * uScale * 0.2, uv.getY(i) * vScale * 0.2);
+      uv.setXY(i, uv.getX(i) * uScale * 0.0625, uv.getY(i) * vScale * 0.0625);
     }
     uv.needsUpdate = true;
   };
@@ -748,7 +752,7 @@ export function buildGroundLayers(worldData, scene, renderer, RAPIER, physicsWor
   for (let i = 0; i < gPos.count; i++) {
     const wx = gPos.getX(i);
     const wz = gPos.getZ(i);
-    if (gUv) gUv.setXY(i, wx * 0.14, wz * 0.14);
+    if (gUv) gUv.setXY(i, wx * 0.0625, wz * 0.0625);
     if (gNorm) gNorm.setXYZ(i, 0, 1, 0);
   }
   if (gUv) gUv.needsUpdate = true;
@@ -784,7 +788,7 @@ export function buildGroundLayers(worldData, scene, renderer, RAPIER, physicsWor
     scene.add(canalMesh);
     disposables.push(canalData.geo);
 
-    const waterGeo = createPolylineRibbonGeometry(streamPts, CANAL_WATER_WIDTH, CANAL_WATER_Y, 0.12);
+    const waterGeo = createPolylineRibbonGeometry(streamPts, CANAL_WATER_WIDTH, CANAL_WATER_Y, 0.0625);
     if (waterGeo) {
       waterMat = new THREE.MeshStandardMaterial({
         color: PALETTE.water,
@@ -1105,7 +1109,7 @@ export function buildGroundLayers(worldData, scene, renderer, RAPIER, physicsWor
   const roadGeos = [];
   for (let i = 0; i < worldData.roads.length; i++) {
     const r = worldData.roads[i];
-    const rGeo = createPolylineRibbonGeometry(r.points, r.width, Y_ROAD + i * 0.004, 0.14);
+    const rGeo = createPolylineRibbonGeometry(r.points, r.width, Y_ROAD + i * 0.004, 0.0625);
     if (rGeo) roadGeos.push(normalizeForMerge(rGeo));
   }
 
@@ -1142,7 +1146,7 @@ export function buildGroundLayers(worldData, scene, renderer, RAPIER, physicsWor
           hwWidth,
           Y_ROAD,
           0.0,
-          0.14,
+          0.0625,
         );
         if (gA) roadGeos.push(normalizeForMerge(gA));
       }
@@ -1157,12 +1161,12 @@ export function buildGroundLayers(worldData, scene, renderer, RAPIER, physicsWor
           hwWidth,
           Y_ROAD,
           0.0,
-          0.14,
+          0.0625,
         );
         if (gB) roadGeos.push(normalizeForMerge(gB));
       }
     } else {
-      const hwGeo = createPolylineRibbonGeometry(hostelWalk.points, hwWidth, Y_ROAD + 0.02, 0.14);
+      const hwGeo = createPolylineRibbonGeometry(hostelWalk.points, hwWidth, Y_ROAD + 0.02, 0.0625);
       if (hwGeo) roadGeos.push(normalizeForMerge(hwGeo));
     }
   }
@@ -1205,7 +1209,7 @@ export function buildGroundLayers(worldData, scene, renderer, RAPIER, physicsWor
   for (let i = 0; i < worldData.footpaths.length; i++) {
     const fp = worldData.footpaths[i];
     if (fp.id === 'hostel_walk') continue;
-    const fpGeo = createPolylineRibbonGeometry(fp.points, fp.width || 2.2, Y_FOOTPATH + i * 0.004, 0.2);
+    const fpGeo = createPolylineRibbonGeometry(fp.points, fp.width || 2.2, Y_FOOTPATH + i * 0.004, 0.07);
     if (fpGeo) footpathGeos.push(normalizeForMerge(fpGeo));
   }
   if (footpathGeos.length > 0) {

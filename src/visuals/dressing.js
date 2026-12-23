@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PALETTE, VISUAL_CONFIG } from '../world/config.js';
+import { PALETTE, VISUAL_CONFIG, isWorkingLampId } from '../world/config.js';
 import {
   distSqToSegment,
   getHospitalDoorCenter,
@@ -198,6 +198,7 @@ export function createSceneDressing(
 
   // Read exact surface elevations from built ground meshes to avoid floating or z-fighting
   const roadSurfaceY = findSurfaceYByMaterial(scene, groundRes?.roadMat, 0.11);
+  const footpathSurfaceY = findSurfaceYByMaterial(scene, groundRes?.footpathMat, 0.115);
   const groundSurfaceY = findSurfaceYByMaterial(scene, groundRes?.groundMat, 0.0);
 
   const roadSamples = [];
@@ -486,23 +487,32 @@ export function createSceneDressing(
     densityBatches.push({ mesh: signBoards, maxCount: placed });
   }
 
-  // --- 5. STREETLAMP HALOS (1 InstancedMesh) + MERGED SAGGING POWER LINES (1 LineSegments) ---
+  // --- 5. STREETLAMP POOLS & GLOW SPRITES (1-in-3 working) + POWER LINES ---
   const lampPositions = [];
   const lampSeen = new Set();
+  const workingLamps = [];
+  const workingSeen = new Set();
   const addLampPos = (x, y, z) => {
     const key = `${Math.round(x * 2)}_${Math.round(z * 2)}`;
     if (lampSeen.has(key)) return;
     lampSeen.add(key);
     lampPositions.push([x, y, z]);
   };
+  const addWorkingLamp = (hoodX, hoodY, hoodZ) => {
+    const key = `${Math.round(hoodX * 2)}_${Math.round(hoodZ * 2)}`;
+    if (workingSeen.has(key)) return;
+    workingSeen.add(key);
+    workingLamps.push({ hoodX, hoodY, hoodZ });
+  };
 
-  if (Array.isArray(propMeta?.lamps)) {
+  if (Array.isArray(propMeta?.lamps) && propMeta.lamps.length > 0) {
     for (let i = 0; i < propMeta.lamps.length; i++) {
       const l = propMeta.lamps[i];
       if (typeof l.x === 'number' && typeof l.z === 'number') {
         addLampPos(l.x, (l.y || 0) + 5.2, l.z);
-      } else if (Array.isArray(l.position)) {
-        addLampPos(l.position[0], (l.position[1] || 0) + 5.2, l.position[2]);
+        if (l.isWorking) {
+          addWorkingLamp(l.hoodX ?? l.x, l.hoodY ?? 5.06, l.hoodZ ?? l.z);
+        }
       }
     }
   }
@@ -511,7 +521,16 @@ export function createSceneDressing(
     const type = String(p.type || p.kind || p.id || '').toLowerCase();
     if (type.includes('lamp') || type.includes('light')) {
       if (Array.isArray(p.position)) {
-        addLampPos(p.position[0], (p.position[1] || 0) + 5.2, p.position[2]);
+        const h = p.height || p.scale?.[1] || 5.2;
+        const yaw = p.rotation?.[1] || 0;
+        addLampPos(p.position[0], (p.position[1] || 0) + h, p.position[2]);
+        if (isWorkingLampId(p.id)) {
+          addWorkingLamp(
+            p.position[0] + Math.sin(yaw) * 0.62,
+            (p.position[1] || 0) + h - 0.14,
+            p.position[2] + Math.cos(yaw) * 0.62,
+          );
+        }
       }
     }
   }
@@ -577,45 +596,144 @@ export function createSceneDressing(
     }
   }
 
-  // Warm sodium foggy streetlight halos (visible at night only, 1 draw call, 0 real-time lights)
+  // Soft 7 m radius instanced ground pools & cold #DCE8FF glow sprites for working lamps (2 draw calls total)
+  let poolMesh = null;
+  let poolMat = null;
   let haloMesh = null;
-  const flickeringLampIndices = [];
-  if (lampPositions.length > 0) {
+  let haloMat = null;
+
+  if (workingLamps.length > 0) {
+    const poolRadius = cfg.lampPoolRadius || 7.0;
+    const poolGeo = new THREE.PlaneGeometry(poolRadius * 2, poolRadius * 2);
+    poolGeo.rotateX(-Math.PI / 2);
+    const poolY = Math.max(roadSurfaceY, footpathSurfaceY, 0.115) + 0.015;
+
+    poolMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(0xdce8ff) },
+        uOpacity: { value: cfg.lampPoolOpacity ?? 0.26 },
+        uFogDensity: { value: VISUAL_CONFIG.lighting.night.fogDensity },
+      },
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      vertexShader: `
+        varying vec2 vUv;
+        varying float vViewDist;
+        void main() {
+          vUv = uv;
+          vec4 localPos = vec4(position, 1.0);
+          #ifdef USE_INSTANCING
+            localPos = instanceMatrix * localPos;
+          #endif
+          vec4 mvPos = modelViewMatrix * localPos;
+          vViewDist = length(mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        uniform float uFogDensity;
+        varying vec2 vUv;
+        varying float vViewDist;
+        void main() {
+          float d = length(vUv - 0.5) * 2.0;
+          if (d >= 1.0) discard;
+          float edge = 1.0 - smoothstep(0.0, 1.0, d);
+          float falloff = pow(edge, 2.2) * 0.72 + pow(edge, 4.0) * 0.28;
+          float fogAtten = uFogDensity > 0.0001 ? exp(-pow(vViewDist * uFogDensity, 2.0)) : 1.0;
+          float alpha = falloff * uOpacity * fogAtten;
+          gl_FragColor = vec4(uColor, alpha);
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+
+    poolMesh = new THREE.InstancedMesh(poolGeo, poolMat, workingLamps.length);
+    poolMesh.name = 'ward13_lamp_pools';
+    poolMesh.visible = false;
+    poolMesh.renderOrder = 1;
+
+    for (let i = 0; i < workingLamps.length; i++) {
+      const wl = workingLamps[i];
+      dummy.position.set(wl.hoodX, poolY, wl.hoodZ);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      poolMesh.setMatrixAt(i, dummy.matrix);
+    }
+    poolMesh.instanceMatrix.needsUpdate = true;
+    poolMesh.computeBoundingBox();
+    poolMesh.computeBoundingSphere();
+    group.add(poolMesh);
+    disposables.push(poolGeo, poolMat);
+
     const haloTex = createHaloTexture();
     disposables.push(haloTex);
     const haloGeo = new THREE.PlaneGeometry(cfg.lampHaloSize, cfg.lampHaloSize);
-    const haloMat = new THREE.MeshBasicMaterial({
-      map: haloTex,
-      color: 0xffb25c,
+    haloMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: haloTex },
+        uColor: { value: new THREE.Color(0xdce8ff) },
+        uOpacity: { value: cfg.lampHaloOpacity },
+        uFogDensity: { value: VISUAL_CONFIG.lighting.night.fogDensity },
+      },
       transparent: true,
-      opacity: cfg.lampHaloOpacity,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
-      fog: true,
+      fog: false,
+      vertexShader: `
+        varying vec2 vUv;
+        varying float vViewDist;
+        void main() {
+          vUv = uv;
+          vec4 localPos = vec4(position, 1.0);
+          #ifdef USE_INSTANCING
+            localPos = instanceMatrix * localPos;
+          #endif
+          vec4 mvPos = modelViewMatrix * localPos;
+          vViewDist = length(mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        uniform float uFogDensity;
+        varying vec2 vUv;
+        varying float vViewDist;
+        void main() {
+          float texA = texture2D(uMap, vUv).a;
+          float fogAtten = uFogDensity > 0.0001 ? exp(-pow(vViewDist * uFogDensity, 2.0)) : 1.0;
+          float alpha = texA * uOpacity * fogAtten;
+          if (alpha < 0.002) discard;
+          gl_FragColor = vec4(uColor, alpha);
+          #include <colorspace_fragment>
+        }
+      `,
     });
 
-    haloMesh = new THREE.InstancedMesh(haloGeo, haloMat, lampPositions.length);
+    haloMesh = new THREE.InstancedMesh(haloGeo, haloMat, workingLamps.length);
     haloMesh.name = 'ward13_lamp_halos';
     haloMesh.visible = false;
     haloMesh.renderOrder = 3;
 
-    for (let i = 0; i < lampPositions.length; i++) {
-      const lp = lampPositions[i];
-      dummy.position.set(lp[0], lp[1] - 0.15, lp[2]);
+    for (let i = 0; i < workingLamps.length; i++) {
+      const wl = workingLamps[i];
+      dummy.position.set(wl.hoodX, wl.hoodY - 0.06, wl.hoodZ);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       haloMesh.setMatrixAt(i, dummy.matrix);
-      tmpColor.setHex(0xffffff);
-      haloMesh.setColorAt(i, tmpColor);
-
-      if (rng() < VISUAL_CONFIG.animation.lampFlickerRate) {
-        flickeringLampIndices.push({ index: i, phase: rng() * 50, speed: 6 + rng() * 14 });
-      }
     }
     haloMesh.instanceMatrix.needsUpdate = true;
-    if (haloMesh.instanceColor) haloMesh.instanceColor.needsUpdate = true;
     haloMesh.computeBoundingBox();
     haloMesh.computeBoundingSphere();
     group.add(haloMesh);
@@ -625,8 +743,10 @@ export function createSceneDressing(
   let halosEnabled = true;
   let isNightMode = false;
   let envFogEnabled = true;
+  let envFogDensity = VISUAL_CONFIG.lighting.night.fogDensity;
   let legacyMode = !cfg.enabled;
   let lastBillboardUpdate = -1;
+  let lastUpdateElapsed = -1;
 
   const _quat = new THREE.Quaternion();
   const _pos = new THREE.Vector3();
@@ -635,9 +755,12 @@ export function createSceneDressing(
 
   function syncVisibility() {
     group.visible = cfg.enabled && !legacyMode;
+    if (poolMesh) {
+      poolMesh.visible = cfg.enabled && !legacyMode && isNightMode;
+    }
     if (haloMesh) {
       haloMesh.visible =
-        cfg.enabled && !legacyMode && halosEnabled && isNightMode && envFogEnabled;
+        cfg.enabled && !legacyMode && halosEnabled && isNightMode;
     }
   }
 
@@ -645,11 +768,22 @@ export function createSceneDressing(
     if (typeof isNightOrSync === 'object' && isNightOrSync !== null) {
       isNightMode = Boolean(isNightOrSync.isNight);
       envFogEnabled = isNightOrSync.fogEnabled !== false;
+      if (typeof isNightOrSync.fogDensity === 'number') {
+        envFogDensity = isNightOrSync.fogDensity;
+      }
     } else {
       isNightMode = Boolean(isNightOrSync);
       if (fogEnabledArg !== undefined) {
         envFogEnabled = Boolean(fogEnabledArg);
       }
+    }
+    const activeFogDensity =
+      VISUAL_CONFIG.fog.enabled && envFogEnabled ? envFogDensity : 0.0;
+    if (poolMat) {
+      poolMat.uniforms.uFogDensity.value = activeFogDensity;
+    }
+    if (haloMat) {
+      haloMat.uniforms.uFogDensity.value = activeFogDensity;
     }
     if (puddleMat) {
       puddleMat.color.setHex(isNightMode ? 0x132634 : 0x5c6970);
@@ -674,11 +808,18 @@ export function createSceneDressing(
   }
 
   function update(elapsed, camera) {
+    const dt =
+      lastUpdateElapsed >= 0
+        ? THREE.MathUtils.clamp(elapsed - lastUpdateElapsed, 0.001, 0.1)
+        : 0.016;
+    lastUpdateElapsed = elapsed;
+
     if (camera && propMeta && typeof propMeta.updateNearbyLamps === 'function') {
       propMeta.updateNearbyLamps(
         camera.position.x,
         camera.position.z,
         cfg.enabled && !legacyMode && isNightMode,
+        dt,
       );
     }
     if (!cfg.enabled || legacyMode || !haloMesh || !haloMesh.visible || !camera) return;
@@ -686,24 +827,13 @@ export function createSceneDressing(
     if (elapsed - lastBillboardUpdate > 0.05) {
       lastBillboardUpdate = elapsed;
       _quat.copy(camera.quaternion);
-      for (let i = 0; i < lampPositions.length; i++) {
-        const lp = lampPositions[i];
-        _pos.set(lp[0], lp[1] - 0.15, lp[2]);
+      for (let i = 0; i < workingLamps.length; i++) {
+        const wl = workingLamps[i];
+        _pos.set(wl.hoodX, wl.hoodY - 0.06, wl.hoodZ);
         _mat.compose(_pos, _quat, _scale);
         haloMesh.setMatrixAt(i, _mat);
       }
       haloMesh.instanceMatrix.needsUpdate = true;
-    }
-
-    if (flickeringLampIndices.length > 0 && haloMesh.instanceColor) {
-      for (let i = 0; i < flickeringLampIndices.length; i++) {
-        const f = flickeringLampIndices[i];
-        const wave = Math.sin(elapsed * f.speed + f.phase) * Math.sin(elapsed * 2.3 + f.phase);
-        const level = wave < -0.45 ? 0.2 : 0.85 + 0.15 * Math.sin(elapsed * 3.1 + f.phase);
-        tmpColor.setRGB(level, level * 0.73, level * 0.4);
-        haloMesh.setColorAt(f.index, tmpColor);
-      }
-      haloMesh.instanceColor.needsUpdate = true;
     }
   }
 
